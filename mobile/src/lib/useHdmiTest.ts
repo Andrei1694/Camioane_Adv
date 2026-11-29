@@ -7,12 +7,13 @@ import type { HdmiStatus } from '../../modules/hdmi-player'
 import { useSession } from '../auth/session'
 import { deleteVideoCopy, loadSampleVideo, pickVideo } from './hdmiFiles'
 import type { HdmiVideo, SampleVideo } from './hdmiFiles'
+import { releaseHdmi } from './releaseHdmi'
 import { takeHdmiResult } from '../features/screen/hdmiResults'
 import { defaultPlacement } from '../features/hdmi-placement/placement'
 import { useHdmiPlacement } from '../features/hdmi-placement/useHdmiPlacement'
 
 const initialStatus: HdmiStatus = { sessionId: '', display: null, playback: 'idle', error: null, index: null, count: 0,
-  video: null, placement: defaultPlacement, modes: [], pattern: false }
+  video: null, placement: defaultPlacement, modes: [], pattern: 'off' }
 const cacheWarning = 'A temporary video could not be removed. Your phone can clear it from the app cache.'
 const releaseWarning = 'The previous HDMI test could not finish cleanup. A temporary video may remain in the app cache.'
 let nextSession = 0
@@ -27,18 +28,6 @@ interface PlaybackSession {
   status: HdmiStatus
   file: HdmiVideo | null
   files: Set<HdmiVideo>
-}
-
-async function releaseSession(player: NonNullable<typeof hdmiPlayer>, id: string) {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      await player.release(id)
-      return true
-    } catch {
-      // Native retains failed teardown resources so the second call can retry.
-    }
-  }
-  return false
 }
 
 function preparationDetachedFiles(failure: unknown) {
@@ -147,7 +136,7 @@ export function useHdmiTest(initialSample: SampleVideo = 'flower', resultId?: st
       if (!current.alive || next.sessionId !== current.id) return
       current.status = next
       setStatus(next)
-      if (next.playback !== 'playing' && next.playback !== 'buffering' && !next.pattern) setWakeWarning(null)
+      if (next.playback !== 'playing' && next.playback !== 'buffering' && next.pattern === 'off') setWakeWarning(null)
       // Native emits a terminal media error only after detaching its readers.
       // Preparation failures are cleaned up by selectVideo after its promise settles.
       if (next.playback === 'error' && current.file) {
@@ -191,7 +180,7 @@ export function useHdmiTest(initialSample: SampleVideo = 'flower', resultId?: st
       }
       // Wait only for startup. Release must cancel pending preparation itself.
       void startup.then(async () => {
-        if (!await releaseSession(player!, current.id)) {
+        if (!await releaseHdmi(player!, current.id)) {
           pendingCleanupWarning = releaseWarning
           return
         }
@@ -205,7 +194,7 @@ export function useHdmiTest(initialSample: SampleVideo = 'flower', resultId?: st
 
   // Every activation has its own tag: a late completion after pause or navigation
   // cannot disable the wake lock of a resumed or newly opened session.
-  const keepingAwake = status.playback === 'playing' || status.playback === 'buffering' || status.pattern
+  const keepingAwake = status.playback === 'playing' || status.playback === 'buffering' || status.pattern !== 'off'
   useEffect(() => {
     const current = session.current
     if (!keepingAwake || !current?.alive || current.id !== status.sessionId) return
@@ -254,7 +243,7 @@ export function useHdmiTest(initialSample: SampleVideo = 'flower', resultId?: st
     current.busy = true
     setBusy(true)
     setError('')
-    try { await hdmiPlayer.setPattern(current.id, enabled) } catch {
+    try { await hdmiPlayer.setPattern(current.id, enabled ? 'grid' : 'off', []) } catch {
       if (current.alive) setError('The calibration grid could not be updated. Check HDMI and try again.')
     } finally {
       current.busy = false

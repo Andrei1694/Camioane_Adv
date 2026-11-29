@@ -99,15 +99,22 @@ Use Node.js 24+ and npm. Run each command from inside its package.
 - `src/auth/session.ts` and `src/lib/api.ts` port the web client's session store and fetch client: same runtime decoding, 15 s timeout, stale-response drop and 401 sign-out. The token and its expiry persist in `expo-secure-store` under `camioane.session.v1`, and writes are chained so they land in order.
 - Expo Router reads routes from `src/app/`. The root `_layout.tsx` holds the splash screen until fonts and the saved session load, then uses `Stack.Protected` to choose between `(app)` and `sign-in`. `(app)/_layout.tsx` checks `GET /users/me`, applies the role gate, and is keyed on `revision`.
 - TanStack Query's `focusManager` follows `AppState`, so returning to the foreground rechecks the session.
-- `/playlist` provides persistent per-user HDMI MP4 playlists from phone imports and
-  the existing Files API. `mobile/src/features/playlist/` owns metadata and videos
-  under `Paths.document/hdmi-playlist/<userId>/`. Edits re-prepare and require Play;
+- `/playlist` provides persistent per-user HDMI playlists from Photos, phone files and
+  the existing Files API. `mobile/src/features/playlist/` owns metadata, originals and
+  prepared copies under `Paths.document/hdmi-playlist/<userId>/`. Every clip is converted
+  on the phone into three copies at the calibrated panel positions (`prepareClip.ts`);
+  only copies matching the current calibration and fits are played, at 0,0 and 100%.
+  Edits re-prepare and require Play;
   files are removed only after native readers detach. Both platforms enforce
   session expiry. iOS loops an AVQueuePlayer in background; Android 11+ uses a
   display window context and a mediaPlayback foreground service. Android lock
   behaviour needs hardware verification; dim the phone instead if HDMI blanks.
   Rebuild the development app after native changes.
-- HDMI test and playlist share per-phone X/Y/scale in `mobile/src/features/hdmi-placement/`.
+- `/calibration` (`mobile/src/features/truck-screen/`) saves, per phone, where each whole
+  LED panel reads the HDMI frame. Panels are native (1024, 512 and 768 × 512, contiguous)
+  until adjusted; the profile is unconfirmed until the owner confirms it on the truck with
+  the native panels picture showing. Fitting uses the measured panel sizes in cm.
+- The HDMI test keeps per-phone X/Y/scale in `mobile/src/features/hdmi-placement/`.
   Default is 1:1 at the top-left, cropping outside the negotiated HDMI frame. The test
   provides live offsets/scale, offered modes, crop warnings and a fixed native calibration
   grid. Apply saved placement after native start, before prepare; preserve editor canvas

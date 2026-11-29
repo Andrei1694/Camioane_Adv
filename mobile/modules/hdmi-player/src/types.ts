@@ -3,6 +3,20 @@ export type PlaybackState = 'idle' | 'loading' | 'ready' | 'playing' | 'bufferin
 /** Offset and uniform scale in HDMI pixels, independent of the editor canvas. */
 export interface HdmiPlacement { x: number; y: number; scale: number }
 
+/** Test pictures drawn natively in HDMI pixels, hiding the video. `panels` outlines the truck's LED panels. */
+export type TestPattern = 'off' | 'grid' | 'panels' | 'white'
+
+/** One LED panel in HDMI pixels. The radii draw an ellipse that looks round on the physical panel. */
+export interface PatternPanel {
+  label: string
+  x: number
+  y: number
+  width: number
+  height: number
+  radiusX: number
+  radiusY: number
+}
+
 export interface HdmiStatus {
   sessionId: string
   display: { name: string; width: number; height: number } | null
@@ -17,7 +31,7 @@ export interface HdmiStatus {
   video: { width: number; height: number } | null
   placement: HdmiPlacement
   modes: { width: number; height: number }[]
-  pattern: boolean
+  pattern: TestPattern
 }
 
 export interface HdmiPlayer {
@@ -25,8 +39,14 @@ export interface HdmiPlayer {
   start(sessionId: string, expiresAt?: number | null): Promise<HdmiStatus>
   /** Integer offsets −4096…4096, finite scale 0.1…4. Rejects stale/expired sessions. */
   setPlacement(sessionId: string, x: number, y: number, scale: number): Promise<void>
-  /** Fixed HDMI-pixel grid; temporarily hides video without changing playback intent. */
-  setPattern(sessionId: string, enabled: boolean): Promise<void>
+  /** Temporarily hides video without changing playback intent. `panels` is only used by that pattern. */
+  setPattern(sessionId: string, pattern: TestPattern, panels: PatternPanel[]): Promise<void>
+  /**
+   * Switches the display to one of the sizes in `status.modes`. iOS only; rejects with
+   * ERR_HDMI_MODE elsewhere and when the display refuses. The display may still negotiate another mode:
+   * read the result from `status.display`.
+   */
+  setMode(sessionId: string, width: number, height: number): Promise<void>
   /**
    * Prepares the list at startIndex (default 0), resolving when its first item
    * is playable. An empty list detaches readers and returns to idle.

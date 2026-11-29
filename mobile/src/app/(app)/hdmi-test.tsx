@@ -59,7 +59,7 @@ export default function HdmiTestScreen() {
             {file?.source === 'sample' ? <Text style={styles.muted}>{file.sample === 'truck-screen'
               ? 'Included truck-screen video · 2304 × 512 · Three regions'
               : 'Included sample video'}</Text> : null}
-            <Text style={styles.muted} accessibilityLiveRegion="polite">{status.pattern ? 'Calibration grid on HDMI · Video hidden' : playbackLabels[status.playback]}</Text>
+            <Text style={styles.muted} accessibilityLiveRegion="polite">{status.pattern !== 'off' ? 'Calibration grid on HDMI · Video hidden' : playbackLabels[status.playback]}</Text>
             <Button label={busy ? 'Please wait…' : 'Choose video'} disabled={!ready || busy} onPress={() => void chooseVideo()} />
           </View>
           {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
@@ -71,7 +71,7 @@ export default function HdmiTestScreen() {
               disabled={!ready || busy || !prepared || (!playbackActive && !status.display)}
               onPress={() => void control(playbackActive ? 'pause' : 'play')}
             />
-            <Button label="Stop" disabled={!ready || busy || (!prepared && !status.pattern)} onPress={() => void control('stop')} />
+            <Button label="Stop" disabled={!ready || busy || (!prepared && status.pattern === 'off')} onPress={() => void control('stop')} />
             {dimScreen !== null ? (
               <Button label="Dim phone screen" disabled={!playing || busy} onPress={() => void dim()} />
             ) : null}
@@ -81,7 +81,7 @@ export default function HdmiTestScreen() {
             onChange={placement.update} onPattern={(enabled) => void setPattern(enabled)} />
           <Text style={styles.muted}>
             {Platform.OS === 'ios'
-              ? 'After pressing Play, HDMI video continues when you switch apps or lock your iPhone. Return here to pause or stop. Dim phone screen also keeps playback running; press and hold to show controls again. '
+              ? 'Keep this app open while playing and use Dim phone screen; press and hold to show controls again. HDMI video while another app is open or the iPhone is locked has not been verified on the truck. '
               : 'To keep the phone dark while playing, use Dim phone screen instead of locking it. Press and hold to show controls again. On Android 11 and newer, switching apps keeps playback running. Locking may blank HDMI; dim the phone instead. Older Android versions pause when switching apps. '}
             Buffering recovers automatically. Opening the picker, an interruption, or disconnecting HDMI pauses playback and requires Play to resume. Leaving the HDMI test, signing out, or session expiry ends playback. Imported video copies are removed after cleanup succeeds.
           </Text>

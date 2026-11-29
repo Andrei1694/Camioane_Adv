@@ -116,7 +116,9 @@ func makeScreenComposition(track: AVAssetTrack, duration: CMTime, transform: CGA
   let composition = AVMutableVideoComposition()
   composition.customVideoCompositorClass = ScreenCompositor.self
   composition.renderSize = CGSize(width: layout.width, height: layout.height)
-  composition.frameDuration = frameDuration.isValid && frameDuration.seconds > 0 ? frameDuration : CMTime(value: 1, timescale: 30)
+  // Slow-motion sources can have 1/240 s frames; HDMI shows at most 60 per second.
+  composition.frameDuration = frameDuration.isValid && frameDuration.seconds > 0
+    ? CMTimeMaximum(frameDuration, CMTime(value: 1, timescale: 60)) : CMTime(value: 1, timescale: 30)
   composition.instructions = [ScreenInstruction(trackID: track.trackID, duration: duration, transform: transform, layout: layout)]
   composition.colorPrimaries = AVVideoColorPrimaries_ITU_R_709_2
   composition.colorTransferFunction = AVVideoTransferFunction_ITU_R_709_2

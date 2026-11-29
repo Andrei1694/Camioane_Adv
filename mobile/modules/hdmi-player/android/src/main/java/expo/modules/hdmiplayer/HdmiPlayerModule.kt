@@ -7,6 +7,7 @@ import android.os.Build
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.hardware.display.DisplayManager
 import android.net.Uri
@@ -35,6 +36,8 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.records.Field
+import expo.modules.kotlin.records.Record
 import java.io.File
 import kotlin.math.roundToInt
 
@@ -53,7 +56,8 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
   private var placement = HdmiPlacement()
   private var videoWidth = 0.0
   private var videoHeight = 0.0
-  private var patternEnabled = false
+  private var pattern = "off"
+  private var panels = emptyList<PatternPanel>()
   private var sessionExpiresAt: Double? = null
   private var sessionExpired = false
   private var expiryTask: Runnable? = null
@@ -108,12 +112,23 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       }
     }.runOnQueue(Queues.MAIN)
 
-    AsyncFunction("setPattern") { id: String, enabled: Boolean, promise: Promise ->
+    AsyncFunction("setPattern") { id: String, next: String, nextPanels: List<PatternPanel>, promise: Promise ->
       if (validateSession(id, promise)) {
-        patternEnabled = enabled
-        presentation?.showPattern(enabled)
-        emitStatus()
-        promise.resolve()
+        if (next !in listOf("off", "grid", "panels", "white")) {
+          promise.reject("ERR_HDMI_PATTERN", "Unknown test pattern.", null)
+        } else {
+          pattern = next
+          panels = nextPanels
+          presentation?.showPattern(next, nextPanels)
+          emitStatus()
+          promise.resolve()
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("setMode") { id: String, _: Double, _: Double, promise: Promise ->
+      if (validateSession(id, promise)) {
+        promise.reject("ERR_HDMI_MODE", "Choosing a mode is only available on iPhone.", null)
       }
     }.runOnQueue(Queues.MAIN)
 
@@ -153,8 +168,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
         wantsPlayback = false
         if (playback in listOf("ready", "playing", "buffering", "paused", "stopped")) playback = "stopped"
         presentation?.showVideo(false)
-        patternEnabled = false
-        presentation?.showPattern(false)
+        clearPattern()
         player?.pause()
         if (count > 0) {
           player?.seekTo(0, 0)
@@ -205,7 +219,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       "video" to if (videoWidth > 0 && videoHeight > 0) mapOf("width" to videoWidth, "height" to videoHeight) else null,
       "placement" to mapOf("x" to placement.x, "y" to placement.y, "scale" to placement.scale),
       "modes" to (display?.supportedModes?.map { mapOf("width" to it.physicalWidth, "height" to it.physicalHeight) }?.distinct() ?: emptyList()),
-      "pattern" to patternEnabled
+      "pattern" to pattern
     )
   }
 
@@ -215,6 +229,12 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       return false
     }
     return true
+  }
+
+  private fun clearPattern() {
+    pattern = "off"
+    panels = emptyList()
+    presentation?.showPattern("off", emptyList())
   }
 
   private fun applyPlacement() {
@@ -274,7 +294,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
         next.attach(player)
         next.showVideo(false)
         applyPlacement()
-        next.showPattern(patternEnabled)
+        next.showPattern(pattern, panels)
         // A recovered display error must not mask a decoder error.
         if (playback != "error" && !mediaCleanupFailed) error = null
       } catch (_: WindowManager.InvalidDisplayException) {
@@ -429,8 +449,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
 
   private fun fail(message: String) {
     val pending = takePreparation()
-    patternEnabled = false
-    presentation?.showPattern(false)
+    clearPattern()
     try {
       clearVideo()
     } catch (failure: Exception) {
@@ -538,7 +557,8 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
     index = null
     count = 0
     placement = HdmiPlacement()
-    patternEnabled = false
+    pattern = "off"
+    panels = emptyList()
     sessionExpiresAt = null
     sessionExpired = false
   }
@@ -597,6 +617,17 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
   }
 }
 
+/** One LED panel in HDMI pixels; the radii look round on the physical panel. */
+class PatternPanel : Record {
+  @Field val label: String = ""
+  @Field val x: Int = 0
+  @Field val y: Int = 0
+  @Field val width: Int = 0
+  @Field val height: Int = 0
+  @Field val radiusX: Double = 0.0
+  @Field val radiusY: Double = 0.0
+}
+
 private data class HdmiPlacement(val x: Int = 0, val y: Int = 0, val scale: Double = 1.0)
 
 @UnstableApi
@@ -604,7 +635,7 @@ private class VideoPresentation(context: Context, display: Display) : Presentati
   private lateinit var video: PlayerView
   private lateinit var pattern: CalibrationView
   private var videoVisible = false
-  private var patternEnabled = false
+  private var patternVisible = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -639,12 +670,15 @@ private class VideoPresentation(context: Context, display: Display) : Presentati
 
   fun showVideo(show: Boolean) {
     videoVisible = show
-    if (::video.isInitialized) video.visibility = if (show && !patternEnabled) View.VISIBLE else View.INVISIBLE
+    if (::video.isInitialized) video.visibility = if (show && !patternVisible) View.VISIBLE else View.INVISIBLE
   }
 
-  fun showPattern(enabled: Boolean) {
-    patternEnabled = enabled
-    if (::pattern.isInitialized) pattern.visibility = if (enabled) View.VISIBLE else View.INVISIBLE
+  fun showPattern(kind: String, panels: List<PatternPanel>) {
+    patternVisible = kind != "off"
+    if (::pattern.isInitialized) {
+      pattern.show(kind, panels)
+      pattern.visibility = if (patternVisible) View.VISIBLE else View.INVISIBLE
+    }
     showVideo(videoVisible)
   }
 
@@ -662,9 +696,95 @@ private class VideoPresentation(context: Context, display: Display) : Presentati
 private class CalibrationView(context: Context) : View(context) {
   private val paint = Paint()
   private val accents = intArrayOf(Color.CYAN, Color.YELLOW, Color.MAGENTA, Color.GREEN)
+  private val panelColors = intArrayOf(Color.rgb(0, 31, 115), Color.rgb(0, 82, 26), Color.rgb(107, 15, 0))
+  private var kind = "off"
+  private var panels = emptyList<PatternPanel>()
+
+  fun show(kind: String, panels: List<PatternPanel>) {
+    this.kind = kind
+    this.panels = panels
+    invalidate()
+  }
 
   override fun onDraw(canvas: Canvas) {
     super.onDraw(canvas)
+    when (kind) {
+      "grid" -> drawGrid(canvas)
+      "panels" -> drawPanels(canvas)
+      // Enough to find dead modules without driving every LED at full current.
+      "white" -> canvas.drawColor(Color.rgb(179, 179, 179))
+      else -> canvas.drawColor(Color.BLACK)
+    }
+  }
+
+  // Magenta stripes are HDMI pixels no panel should show.
+  private fun drawPanels(canvas: Canvas) {
+    canvas.drawColor(Color.rgb(64, 0, 64))
+    paint.isAntiAlias = false
+    paint.style = Paint.Style.STROKE
+    paint.color = Color.MAGENTA
+    paint.strokeWidth = 6f
+    for (offset in -height until width step 32) {
+      canvas.drawLine(offset.toFloat(), height.toFloat(), (offset + height).toFloat(), 0f, paint)
+    }
+    panels.forEachIndexed { index, panel -> drawPanel(canvas, panel, panelColors[index % panelColors.size]) }
+  }
+
+  private fun drawPanel(canvas: Canvas, panel: PatternPanel, color: Int) {
+    val area = RectF(panel.x.toFloat(), panel.y.toFloat(), (panel.x + panel.width).toFloat(), (panel.y + panel.height).toFloat())
+    canvas.save()
+    canvas.clipRect(area)
+    canvas.drawColor(color)
+    paint.isAntiAlias = false
+    paint.style = Paint.Style.STROKE
+    paint.color = Color.rgb(153, 153, 153)
+    paint.strokeWidth = 1f
+    canvas.drawLine(area.left, area.top, area.right, area.bottom, paint)
+    canvas.drawLine(area.right, area.top, area.left, area.bottom, paint)
+    paint.isAntiAlias = true
+    paint.color = Color.WHITE
+    paint.strokeWidth = 4f
+    val radiusX = panel.radiusX.toFloat()
+    val radiusY = panel.radiusY.toFloat()
+    canvas.drawOval(area.centerX() - radiusX, area.centerY() - radiusY, area.centerX() + radiusX, area.centerY() + radiusY, paint)
+    // Two white pixels on the panel's own edge, then black, then corner marks: a missing
+    // pixel or a magenta one is visible from a distance.
+    paint.isAntiAlias = false
+    paint.strokeWidth = 2f
+    canvas.drawRect(area.left + 1, area.top + 1, area.right - 1, area.bottom - 1, paint)
+    paint.color = Color.BLACK
+    paint.strokeWidth = 4f
+    canvas.drawRect(area.left + 4, area.top + 4, area.right - 4, area.bottom - 4, paint)
+    paint.style = Paint.Style.FILL
+    paint.color = Color.YELLOW
+    val arm = minOf(48f, minOf(area.width(), area.height()) / 4)
+    for (x in listOf(area.left + 6, area.right - 6 - arm)) {
+      for (y in listOf(area.top + 6, area.bottom - 16)) canvas.drawRect(x, y, x + arm, y + 10, paint)
+    }
+    for (x in listOf(area.left + 6, area.right - 16)) {
+      for (y in listOf(area.top + 6, area.bottom - 6 - arm)) canvas.drawRect(x, y, x + 10, y + arm, paint)
+    }
+    paint.isAntiAlias = true
+    paint.color = Color.WHITE
+    paint.textAlign = Paint.Align.CENTER
+    val name = "▲ ${panel.label}"
+    // Keep the text readable on a panel the frame cuts off.
+    val visibleLeft = maxOf(0f, area.left)
+    val visibleRight = minOf(width.toFloat(), area.right)
+    val textX = (visibleLeft + visibleRight) / 2
+    val size = ((visibleRight - visibleLeft) / maxOf(6, name.length) * 1.1f).coerceIn(16f, 72f)
+    paint.typeface = Typeface.DEFAULT_BOLD
+    paint.textSize = size
+    canvas.drawText(name, textX, area.centerY() - size / 2, paint)
+    paint.typeface = Typeface.MONOSPACE
+    paint.textSize = maxOf(12f, size / 3)
+    canvas.drawText("x ${panel.x}–${panel.x + panel.width}   y ${panel.y}–${panel.y + panel.height}",
+      textX, area.centerY() + size / 2, paint)
+    paint.textAlign = Paint.Align.LEFT
+    canvas.restore()
+  }
+
+  private fun drawGrid(canvas: Canvas) {
     canvas.drawColor(Color.BLACK)
     paint.isAntiAlias = false
     paint.strokeWidth = 1f

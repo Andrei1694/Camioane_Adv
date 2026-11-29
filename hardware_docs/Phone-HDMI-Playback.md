@@ -1,6 +1,6 @@
 # Phone app playback through TB60 HDMI
 
-Updated: 2026-11-26.
+Updated: 2026-11-29.
 
 A single TB60 drives all three sides of the car, as confirmed by the owner. A custom phone app can supply the combined picture through HDMI, provided the phone and adapter support the required output mode. Compatibility cannot be guaranteed across all phone models.
 
@@ -97,7 +97,7 @@ What the photos suggest, none of it confirmed:
 - **The phone-to-HDMI path reaches the screens.** Both the phone's mirrored interface (01) and test videos (02–07) appear on the panels.
 - **Only the lower part of each screen is lit.** On the rear screen the lit region is roughly 40–45% of the screen's height, and the vertical tape in photos 08 and 09 reads about 86 cm, against 200 cm for the screen.
 - **App-side cause confirmed in the old players:** centred aspect-fit scaled a 2304 × 512 composite in a 1920 × 1080 mode to about 1920 × 427 and moved it about 327 rows down. Its 49 px gap became about 41 px. Photos 05 and 07 show the same geometry with different content: on the rear panel, a lit block at approximately x 0–389, a 41 px gap, then a strip at x 430–512, rows 287–511. That repeated geometry points to the playback pipeline. The actual negotiated mode and TB60 offsets/scaling were not recorded, so these photos do not establish the exact controller transform. The updated players remove automatic fit/centring and expose calibration.
-- **The horizontal offsets are also unverified for HDMI.** The editor places its copies at x = 0, 1024 and 1585 (from the ViPlex photos), and `contain` centres each copy inside its region. ViPlex was not involved in HDMI playback, so these positions do not necessarily match where the TB60 reads each physical screen from the HDMI frame. The [photo measurements](#photo-measurements) suggest the rear screen reads from about x 891, not 1024.
+- **The horizontal offsets are also unverified for HDMI.** The editor places its copies at x = 0, 1024 and 1585 (from the ViPlex photos), and `contain` centres each copy inside its region. ViPlex was not involved in HDMI playback, so these positions do not necessarily match where the TB60 reads each physical screen from the HDMI frame. The [photo measurements](#photo-measurements), remeasured on 2026-11-29, support contiguous panels from x 0 (Version B), with the rear at 1024.
 - **Rear screen layout (photo 07, estimated from the photo).** A large lit block about 150 × 85–89 cm, about 16:9, labelled "WHITE MARGIN TEST | 1920 x 1080"; a dark gap of about 16 cm; and a narrow lit block about 32 cm wide. Together they span the screen's full width, bottom-aligned.
 - **Test video.** The "WHITE MARGIN TEST" video is not one of the app's bundled samples (`flower.mp4` is 960 × 540 and `truck_screen.mp4` is 2304 × 512), so it was picked from the phone. The negotiated HDMI mode during the test was not recorded.
 - **Photo 07 does not isolate the source-file dimensions or controller transform.** The text “1920 × 1080” belongs to the advertisement and is not evidence of the HDMI mode. In a converted composite, automatic aspect-fit also shrinks region boundaries and gaps, so the narrower block/gap/strip does not on its own prove additional TB60 scaling. Record the negotiated mode and native calibration-grid corner readings to distinguish app placement from controller mapping.
@@ -115,7 +115,7 @@ Read from the photos on 2026-11-26. Tape readings are measured; sizes taken from
 | 05, 07 | Rear, head-on (estimated from photo 07) | Lit block about 152 cm, dark band about 17 cm, strip about 32 cm; lit height about 86–89 cm. |
 | 08, 09 | Rear, right strip, vertical tape | Lit height about 86 cm. |
 | 10 | Rear, right strip, horizontal tape | About 32–34 cm from the right edge to the dark band. |
-| 06, 12 | Left side, about 67 cm from the rear corner | Dark band about 21 cm wide. |
+| 06, 12 | Left side, about 33 cm from the rear corner (remeasured 2026-11-29; previously noted as 67 cm) | Dark band about 21 cm wide. |
 | 13 | Left side, front edge next to the cab | The first 20 cm of LEDs are dark. |
 | 11 | Right side, cab end next to the open cabinet | About 74 cm of dark LEDs; the tape's starting point is out of frame. |
 | 14 | LED close-up | LED spacing of 28.8 photo pixels against 70.8 photo pixels per tape centimetre: about 4.05 mm ± 4%. |
@@ -125,9 +125,21 @@ What these suggest, inferred and unconfirmed:
 
 - **2.56 px/cm (P3.91) holds.** Photo 14 alone cannot separate a 3.91 mm pitch from 4 mm. P3.91 fits everything else: 512 rows fill the 200 cm height (photo 01), a 128 × 256 px segment is the standard 500 × 1000 mm cabinet, the 25 cm square is one standard 64 × 64 px module, and the measured 400 + 200 + 300 cm equal 2304 px. A 4 mm pitch would make the screens 204.8 cm high and 921.6 cm around.
 - **The picture runs front-left → rear.** Photo 01 puts the phone's left edge at the front of the left side and continues it onto the rear, so the HDMI frame's x axis runs from the cab end of the left side towards the rear, and presumably on along the right side.
-- **The left side reads the HDMI frame from x 0, and its dark bands are conversion black bars.** At the old player's 1920/2304 scale, a 16:9 video fitted (`contain`) into the 1018 px left region leaves 54 composite px (45 HDMI px, 17.6 cm) of black at each end. That matches the 20 cm of dark LEDs at the front (photo 13). The far bar plus the 6 px gap, about 50 HDMI px or 19.5 cm, matches the 21 cm band (photos 06 and 12). The 67 cm lit block between that band and the rear corner matches the start of the middle region (HDMI x 853–1024).
-- **The rear screen does not read HDMI x 1024–1536.** At the same scale, that window would show 100 cm lit, 16 cm dark and 84 cm lit. The photos show 152, 17 and 32 cm, which fits a window starting near HDMI x 891 if the TB60 does not scale. That window would overlap the last 52 cm of the left side's. If so, the current 1:1 player would show the end of the left copy on the rear and push the rear copy about 52 cm onto the right side. This is the first thing to check with the calibration grid.
-- **The right side** is lit from the rear corner and dark towards the cab (photo 02). The 74 cm of dark LEDs in photo 11 is roughly consistent with a window starting near HDMI x 1403, right after the rear, which leaves about 98 cm past the 1920 px frame. The tape's unknown starting point makes this weak evidence.
+- **Correction (2026-11-29): the lit block beside the left side's rear corner is about 33 cm wide, not 67 cm.** At the bottom edge of photo 06 the tape-measured 21 cm band spans 112 px and the block, nearer the camera, 185 px. Photo 04 gives the same 33 cm from the vanishing point and the 50 cm cabinet seams, and its diagonal crosses the corner without repeating.
+- **One model fits every reading: Version B panels from x 0, with the 2304 px picture drawn 2112 LEDs wide (scale 0.917).** The model was chosen after seeing the readings, so treat it as the leading estimate, not a measurement:
+
+  | Reading | Model | Measured |
+  | --- | ---: | ---: |
+  | Dark LEDs at the left side's front (photo 13) | 19 cm | 20 cm |
+  | Dark band on the left side (photos 06, 12) | 21 cm | 21 cm |
+  | Lit block beside the rear corner (photos 04, 06) | 33 cm | 33 cm |
+  | Rear: lit, dark, strip (photos 05, 07, 10) | 150, 17.5, 32 cm | 152, 17, 32–34 cm |
+  | Dark LEDs at the right side's cab end (photo 11) | 75 cm | 74 cm |
+  | Lit height (photos 08, 09), for a frame 1056 px high | 85 cm | 86 cm |
+
+  In video 1 the mirrored picture also runs from left to rear to right without repeating. The cause of the 2112 px width is unknown: the HDMI mode was not recorded, and it is not the 1920 px assumed earlier.
+- **Superseded:** the earlier reading that the rear starts near HDMI x 891 assumed the 67 cm block and a 1920 px frame. Its rear figures (152, 17, 32 cm) also fit the model above.
+- **The right side** is lit from the rear corner and dark towards the cab (photo 02), as a frame narrower than 2304 px would leave it. The unknown tape start in photo 11 keeps this weak evidence.
 - **Possible dead LED module.** The square in photo 15 is dark inside an otherwise white picture, aligned with the panel's bottom edge and exactly one module in size. Check it with a full-white picture before attributing it to the video.
 
 ## Working ViPlex layout
@@ -158,9 +170,13 @@ Source advertisements may be 1920 × 1080, but must be adapted to each region's 
 
 ## HDMI placement and calibration
 
-Both native players default to **1:1 at the top-left**: composite pixel `(x,y)` is HDMI pixel `(x,y)`. A placement `(X,Y,scale)` draws the current video's display size `(w,h)` at `(X,Y,round(w × scale),round(h × scale))`. Anything outside the HDMI frame is cropped; the app never automatically shrinks or centres it. A 2304 × 512 composite in a 1920 × 1080 mode therefore loses **384 px on the right** at the default placement. Rotation/display aspect is accounted for by the native video's presentation size; iOS also disables overscan compensation.
+For the playlist, use **Calibrare ecrane** in the phone app ([how it works](../mobile/README.md#screen-calibration)): it saves one rectangle per physical panel, draws each panel's outline natively and converts clips to those positions. The HDMI test keeps the single X/Y/scale below.
 
-The **HDMI placement** controls in the phone's HDMI test show the current mode, offered mode sizes and current video size. X/Y accept integer offsets −4096…4096 with 1/8/64 px steps; scale is 10–400%, with 100%, fit-width and fit-height shortcuts. Fit changes scale and preserves offsets. Changes apply live and persist per phone for both the test and playlist, independently of the account, editor resolutions and uploaded files. The playlist shows a placement summary. The list of offered modes is read-only: the app does not select a mode or set custom timings.
+On the truck, with **Cadre** showing, check every panel for its own name, the whole white border, all yellow corners, a round circle and no magenta stripes. Record the HDMI mode, the offered modes, the final rectangles and a photo of each panel here, and confirm in the app only then.
+
+The HDMI test defaults to **1:1 at the top-left**: composite pixel `(x,y)` is HDMI pixel `(x,y)`. A placement `(X,Y,scale)` draws the current video's display size `(w,h)` at `(X,Y,round(w × scale),round(h × scale))`. Anything outside the HDMI frame is cropped; the app never automatically shrinks or centres it. A 2304 × 512 composite in a 1920 × 1080 mode therefore loses **384 px on the right** at the default placement. Rotation/display aspect is accounted for by the native video's presentation size; iOS also disables overscan compensation.
+
+The **HDMI placement** controls in the phone's HDMI test show the current mode, offered mode sizes and current video size. X/Y accept integer offsets −4096…4096 with 1/8/64 px steps; scale is 10–400%, with 100%, fit-width and fit-height shortcuts. Fit changes scale and preserves offsets. Changes apply live and persist per phone for the test, independently of the account, editor resolutions and uploaded files. The test's list of offered modes is read-only; on iPhone, calibration can select an offered mode. The app never sets custom timings.
 
 **Calibration grid** replaces the video with a native black grid covering the negotiated HDMI frame. Thin lines are spaced 64 px apart, brighter lines 128 px apart, coloured lines 512 px apart, with `x,y` labels at every 128 px intersection and a 2 px border. The grid stays in HDMI coordinates when placement changes. Turn it off to inspect the adjusted video. Stop clears the grid; it is not saved between sessions.
 
@@ -202,7 +218,7 @@ Sources: [TB60 HDMI and USB limits, page 7](TB60-Specifications-V1.2.5.pdf#page=
 
 1. Confirm the segment units and installed orientation, then record the segment columns, rows and native pixel dimensions for each side. Read the existing NovaLCT screen connection configuration to verify which canvas region reaches each side and whether any canvas areas are unused. Preserve a configuration backup before changes.
 2. Check **ViPlex → Monitor & Control → Current Source → HDMI EDID/Scaling**, installed firmware and the phone/adapter's supported output modes.
-3. Follow [HDMI placement and calibration](#hdmi-placement-and-calibration): use the native grid to record each panel’s corner coordinates, then verify all three regions, proportions and edges with the composite video. Read the rear screen's top-left corner first: the [photo measurements](#photo-measurements) suggest x ≈ 891 rather than 1024.
+3. Follow [HDMI placement and calibration](#hdmi-placement-and-calibration): use the native grid to record each panel’s corner coordinates, then verify all three regions, proportions and edges with the composite video. Read the rear screen's top-left corner first: the [photo measurements](#photo-measurements) suggest x = 1024.
 4. Show a full-white picture and look for dark 25 × 25 cm modules; photo 15 shows one at the bottom edge of a screen.
 5. Check charging, extended playback, phone locking, incoming calls, session expiry, app restarts and HDMI disconnection/reconnection.
 

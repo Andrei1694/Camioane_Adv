@@ -25,8 +25,9 @@ export default function HomeScreen() {
       </View>
       <View style={styles.account}>
         <Text style={styles.section} accessibilityRole="header">Playlist HDMI</Text>
-        <Text style={styles.muted}>Salvează videoclipuri pe telefon și redă întreaga listă în buclă pe ecranul camionului.</Text>
+        <Text style={styles.muted}>Adaugă videoclipuri din telefon sau din Fișiere, pregătește-le pentru cele trei ecrane și redă lista în buclă.</Text>
         <Button label="Playlist HDMI" onPress={() => router.push('/playlist')} />
+        <Button label="Calibrare ecrane" onPress={() => router.push('/calibration')} />
       </View>
       <View style={styles.account}>
         <Text style={styles.section} accessibilityRole="header">Display test</Text>

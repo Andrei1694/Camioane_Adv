@@ -6,10 +6,11 @@ import type { HdmiStatus } from '../../../modules/hdmi-player'
 import { useSession } from '../../auth/session'
 import type { PlaylistItem, PlaylistStore } from './types'
 import { defaultPlacement } from '../hdmi-placement/placement'
-import { useHdmiPlacement } from '../hdmi-placement/useHdmiPlacement'
+import type { Size } from '../truck-screen/profile'
+import { useProfileMode } from '../truck-screen/useProfileMode'
 
 const initialStatus: HdmiStatus = { sessionId: '', display: null, playback: 'idle', error: null, index: null, count: 0,
-  video: null, placement: defaultPlacement, modes: [], pattern: false }
+  video: null, placement: defaultPlacement, modes: [], pattern: 'off' }
 let nextSession = 0
 let nextWake = 0
 let cleanupWarning = ''
@@ -26,8 +27,8 @@ function detached(error: unknown) {
     && (error.code === 'ERR_HDMI_PREPARE_FAILED' || error.code === 'ERR_HDMI_CANCELLED')
 }
 
-export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistStore) {
-  const { applySaved, error: placementError } = useHdmiPlacement('ro')
+/** Plays prepared clips only. They are composed in HDMI pixels, so they always start at 0,0 and 1:1. */
+export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistStore, frame: Size | null) {
   const [status, setStatus] = useState(initialStatus)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -91,7 +92,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       if (!current.alive) return
       current.status = next
       setStatus(next)
-      await applySaved(current.id, () => current.alive)
+      await player.setPlacement(current.id, defaultPlacement.x, defaultPlacement.y, defaultPlacement.scale)
       if (!current.alive) return
       current.ready = true
       setReady(true)
@@ -123,7 +124,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       })
     }
     return dispose
-  }, [prepare, applySaved]))
+  }, [prepare]))
 
   useEffect(() => {
     const current = session.current
@@ -146,6 +147,13 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     })
     return () => { activation.abort(); void deactivateKeepAwake(tag).catch(() => {}) }
   }, [active, status.sessionId])
+
+  const setMode = useCallback((width: number, height: number) => {
+    const current = session.current
+    // A refused mode shows as a frame that differs from the calibration.
+    if (current?.alive) void hdmiPlayer?.setMode(current.id, width, height).catch(() => {})
+  }, [])
+  useProfileMode(ready ? status : null, frame, setMode)
 
   async function replace(next: PlaylistItem[]) {
     const current = session.current
@@ -173,5 +181,5 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     }
   }
   return { status, ready, busy, active, failedName, replace, control,
-    error: status.error || error || placementError || (active ? wakeWarning : '') }
+    error: status.error || error || (active ? wakeWarning : '') }
 }

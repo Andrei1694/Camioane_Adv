@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { Platform, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Switch, Text, View } from 'react-native'
 import type { HdmiPlacement, HdmiStatus } from '../../../modules/hdmi-player'
 import Button from '../../components/Button'
-import { colors, radius, type } from '../../lib/theme'
+import NumericField from '../../components/NumericField'
+import PixelSteps from '../../components/PixelSteps'
+import { colors, type } from '../../lib/theme'
 import { defaultPlacement, formatScale } from './placement'
 
 interface Props {
@@ -14,8 +15,6 @@ interface Props {
   onChange: (placement: HdmiPlacement) => void
   onPattern: (enabled: boolean) => void
 }
-
-const steps = [-64, -8, -1, 1, 8, 64]
 
 export default function PlacementControls({ status, placement, disabled, patternDisabled, error, onChange, onPattern }: Props) {
   const { display, video } = status
@@ -44,18 +43,9 @@ export default function PlacementControls({ status, placement, disabled, pattern
     {(['x', 'y'] as const).map((axis) => <View key={axis} style={styles.group}>
       <NumericField label={`${axis.toUpperCase()} offset (px)`} value={placement[axis]} min={-4096} max={4096} integer disabled={disabled}
         onApply={(value) => onChange({ ...placement, [axis]: value })} />
-      <View style={styles.steps}>
-        {steps.map((step) => {
-          const value = placement[axis] + step
-          const inactive = disabled || value < -4096 || value > 4096
-          return <Pressable key={step} accessibilityRole="button" accessibilityLabel={`${axis.toUpperCase()} ${step > 0 ? 'plus' : 'minus'} ${Math.abs(step)} pixels`}
-            accessibilityState={{ disabled: inactive }} disabled={inactive}
-            onPress={() => onChange({ ...placement, [axis]: value })}
-            style={({ pressed }) => [styles.step, pressed && styles.pressed, inactive && styles.disabled]}>
-            <Text style={styles.label}>{step > 0 ? '+' : '−'}{Math.abs(step)}</Text>
-          </Pressable>
-        })}
-      </View>
+      <PixelSteps label={axis.toUpperCase()} disabled={disabled}
+        allowed={(step) => Math.abs(placement[axis] + step) <= 4096}
+        onStep={(step) => onChange({ ...placement, [axis]: placement[axis] + step })} />
     </View>)}
     <NumericField label="Scale (%)" value={placement.scale * 100} min={10} max={400} disabled={disabled}
       onApply={(value) => onChange({ ...placement, scale: value / 100 })} />
@@ -70,7 +60,7 @@ export default function PlacementControls({ status, placement, disabled, pattern
     <Button label="Reset to 1:1 at 0,0" disabled={disabled} onPress={() => onChange({ ...defaultPlacement })} />
     <View style={styles.toggle}>
       <Text style={[styles.label, styles.toggleLabel]}>Calibration grid</Text>
-      <Switch accessibilityLabel="Calibration grid" value={status.pattern} disabled={patternDisabled} onValueChange={onPattern} />
+      <Switch accessibilityLabel="Calibration grid" value={status.pattern !== 'off'} disabled={patternDisabled} onValueChange={onPattern} />
     </View>
     <Text style={styles.muted}>The grid replaces the video with fixed HDMI coordinates. Read the labels at each panel’s corners, then turn it off to check your video adjustments. Stop also clears the grid.</Text>
     {clipped.length ? <Text style={styles.error} accessibilityLiveRegion="polite">
@@ -82,60 +72,12 @@ export default function PlacementControls({ status, placement, disabled, pattern
   </View>
 }
 
-function NumericField({ label, value, min, max, integer = false, disabled, onApply }: {
-  label: string; value: number; min: number; max: number; integer?: boolean; disabled: boolean; onApply: (value: number) => void
-}) {
-  const [text, setText] = useState(String(Number(value.toFixed(6))))
-  const [previousValue, setPreviousValue] = useState(value)
-  const [error, setError] = useState('')
-  const [focused, setFocused] = useState(false)
-  if (previousValue !== value) {
-    setPreviousValue(value)
-    setText(String(Number(value.toFixed(6))))
-    setError('')
-  }
-
-  function apply() {
-    const next = text.trim() ? Number(text.replace(',', '.')) : NaN
-    if (!Number.isFinite(next) || next < min || next > max || (integer && !Number.isInteger(next))) {
-      setError(`Enter ${integer ? 'a whole number' : 'a number'} from ${min} to ${max}.`)
-      return
-    }
-    setError('')
-    onApply(next)
-  }
-
-  return <View style={styles.group}>
-    <Text style={styles.label}>{label}</Text>
-    <View style={styles.row}>
-      <TextInput accessibilityLabel={label} value={text} editable={!disabled}
-        keyboardType={integer ? (Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default') : 'decimal-pad'}
-        onChangeText={setText} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-        onSubmitEditing={apply} returnKeyType="done" selectTextOnFocus
-        style={[styles.input, focused && styles.focused, !!error && styles.invalid, disabled && styles.disabled]} />
-      <Pressable accessibilityRole="button" accessibilityLabel={`Apply ${label}`} accessibilityState={{ disabled }} disabled={disabled}
-        onPress={apply} style={({ pressed }) => [styles.apply, pressed && styles.pressed, disabled && styles.disabled]}>
-        <Text style={styles.label}>Apply</Text>
-      </Pressable>
-    </View>
-    {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
-  </View>
-}
-
 const styles = StyleSheet.create({
   section: { gap: 12, paddingTop: 20, borderTopWidth: 1, borderTopColor: colors.border },
   heading: { ...type.section, color: colors.text }, body: { ...type.body, color: colors.text },
   muted: { ...type.meta, color: colors.muted }, label: { ...type.label, color: colors.text },
   error: { ...type.body, color: colors.danger }, group: { gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
-  steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  step: { minWidth: 44, minHeight: 44, flexGrow: 1, paddingHorizontal: 6, paddingVertical: 8,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radius.control },
-  apply: { minWidth: 44, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radius.control },
-  input: { ...type.input, color: colors.text, flex: 1, minWidth: 100, minHeight: 44, paddingHorizontal: 12,
-    borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radius.control },
   toggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  toggleLabel: { flex: 1 }, focused: { borderColor: colors.focus }, invalid: { borderColor: colors.danger },
-  pressed: { backgroundColor: colors.hover }, disabled: { opacity: 0.4 },
+  toggleLabel: { flex: 1 },
 })

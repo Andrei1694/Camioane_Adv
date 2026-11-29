@@ -36,6 +36,11 @@
       ],
       "expo-secure-store",
       "expo-font",
+      ["expo-image-picker", {
+        "photosPermission": "Alege videoclipuri din Poze pentru playlistul HDMI.",
+        "cameraPermission": false,
+        "microphonePermission": false
+      }],
       "./modules/hdmi-player/app.plugin.js",
       ["expo-asset", { "assets": ["./assets/flower.mp4", "./assets/truck_screen.mp4"] }]
     ]

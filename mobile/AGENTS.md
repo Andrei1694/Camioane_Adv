@@ -35,7 +35,13 @@ following the package-specific rules as well.
   focused test screen and stops on navigation or session changes.
 - **Playlist HDMI** opens `/playlist`, implemented in `src/features/playlist/`.
   One ordered MP4 list per account lives at `Paths.document/hdmi-playlist/<userId>/`:
-  `playlist.json` stores metadata and `videos/<id>.mp4` stores permanent copies.
+  `playlist.json` stores metadata, `videos/<id>.<mp4|mov|m4v>` the untouched originals
+  and `prepared/<id>-<n>.mp4` the copies composed for the truck. Only prepared copies
+  are played. Imports come from Photos (`expo-image-picker`), the document picker and
+  the server Files; all three then run `prepareClip`, which reuses `renderVideo`.
+  `preparationKey` ties a copy to the calibration and fits: after either changes the
+  clip is pending until prepared again. Replaced copies are swept by `open()`, before
+  native readers exist. Fits start as `suggestFits` (cover while at most 25% is lost).
   The runtime decoder drops missing files; writes are serialized and the manifest
   is replaced through a temporary file. Phone imports use picker cache copies;
   server imports use the existing authenticated `/files` download flow and are
@@ -49,15 +55,29 @@ following the package-specific rules as well.
   never deletes playlist files. Keep the test's one-video API calls as `[uri]`.
 - HDMI placement defaults to top-left 1:1, with explicit pixel offsets and uniform
   scale; crop outside the frame, never auto-fit or centre. `setPlacement(id,x,y,scale)`
-  validates integer offsets −4096…4096 and finite scale 0.1…4, and `setPattern(id,enabled)`
-  toggles a native HDMI-pixel grid. Both reject stale/expired sessions. Status includes
-  `video`, `placement`, read-only `modes`, and `pattern`. Observe video display size
-  across playlist changes; iOS disables overscan compensation and converts pixels to
+  validates integer offsets −4096…4096 and finite scale 0.1…4, and `setPattern(id,pattern,panels)`
+  shows a native test picture in HDMI pixels (`grid`, `panels`, `white`, or `off`);
+  `setMode(id,w,h)` picks an offered mode on iOS only. All reject stale/expired sessions.
+  Status includes `video`, `placement`, `modes`, and `pattern`. Observe video display size
+  across playlist changes, keeping the last size until the next item reports one: zero
+  would flash black. iOS disables overscan compensation and converts pixels to
   points, Android accounts for pixel aspect ratio and uses fixed pixel layout.
+- **Calibrare ecrane** opens `/calibration`, implemented in `src/features/truck-screen/`.
+  A per-phone profile (`Paths.document/truck-screen.json`) holds the HDMI frame and one
+  rectangle per physical panel: where that whole LED panel reads the frame. Fitting uses
+  the measured panel sizes in cm, so proportions stay right even if the TB60 scales the
+  axes differently. A panel cut by the frame is fitted into its visible part and reported.
+  `confirmed` is set only on the truck, with the current frame and the panels pattern
+  showing; every change clears it. Never present an unconfirmed profile as verified.
+  `useProfileMode` asks iOS once per connection for the calibrated HDMI mode.
+- Expo and React Native pick any foreground-active scene when they present pickers or
+  alerts, and the HDMI scene is one. `HdmiVideoController.present` sends them to the phone;
+  keep that override, or the photo library can open on the truck.
 - `src/features/hdmi-placement/` stores X/Y/scale per phone (not account) in
   `Paths.document/hdmi-placement.json`, with validated reads and serialized temporary-file
-  replacement (`localStorage` on web). Apply after start, before prepare in both test
-  and playlist, and live from the test controls. The grid stays in HDMI coordinates,
+  replacement (`localStorage` on web). It belongs to the HDMI test only: apply it after
+  start, before prepare, and live from the test controls. Playlists always play at
+  0,0 and 100%, because prepared clips are already in HDMI pixels. The grid stays in HDMI coordinates,
   hides video, is never persisted, and clears on Stop/error/expiry. Keep conversions,
   Version A regions and editor resolution settings independent of HDMI placement.
 - iOS preflights every asset, uses `AVPlayerLooper` for one item and replenishes an

@@ -144,9 +144,9 @@ The HDMI test uses one local video and one external display; Playlist HDMI uses 
 
 **Calibration grid** hides the video under a grid drawn in native HDMI pixels: 64 px lines, brighter 128 px lines, coloured 512 px lines, `x,y` labels every 128 px and a 2 px frame border. It works without a loaded video. The grid stays fixed while X/Y/scale adjust video placement; turn it off to check the picture. Video playback intent is retained while the grid is visible. Stop, a terminal error or session expiry clears it; the toggle is not persisted.
 
-`src/features/hdmi-placement/` stores validated placement in `Paths.document/hdmi-placement.json`, through a temporary file and serialized writes. Browser storage uses `localStorage`, but HDMI stays unavailable there. Placement is a **per-phone** setting shared by every account's test and playlist. Both apply it immediately after native `start` and before preparing videos; controls apply changes live. Playlist HDMI shows X/Y and scale beside the display size. Editor geometry, conversion, uploaded files and editor output-resolution settings are unaffected.
+`src/features/hdmi-placement/` stores validated placement in `Paths.document/hdmi-placement.json`, through a temporary file and serialized writes. Browser storage uses `localStorage`, but HDMI stays unavailable there. Placement is a **per-phone** setting shared by every account's test. The test applies it immediately after native `start` and before preparing videos; controls apply changes live. Playlist HDMI always plays at 0,0 and 100%, because its clips are already composed in HDMI pixels. Editor geometry, conversion, uploaded files and editor output-resolution settings are unaffected.
 
-The native session API adds `setPlacement(id, x, y, scale)` and `setPattern(id, enabled)`, rejecting stale/expired sessions and invalid placement. Status adds `video` (display size or null), `placement`, read-only `modes`, and `pattern`. iOS observes each current item's `presentationSize`, including queue advances, and uses manual pixel-to-point layout with `.resize` and overscan compensation disabled (checked in the iOS 27 SDK). Android accounts for pixel aspect ratio and uses fixed pixel dimensions with top-left gravity and translation. Neither selects an HDMI mode.
+The native session API adds `setPlacement(id, x, y, scale)`, `setPattern(id, pattern, panels)` (`off`, `grid`, `panels` or `white`) and `setMode(id, width, height)` (iOS only), rejecting stale/expired sessions and invalid values. Status adds `video` (display size or null), `placement`, `modes`, and `pattern`. iOS observes each current item's `presentationSize`, including queue advances, and uses manual pixel-to-point layout with `.resize` and overscan compensation disabled (checked in the iOS 27 SDK). Android accounts for pixel aspect ratio and uses fixed pixel dimensions with top-left gravity and translation. The HDMI test doesn't select a mode; calibration and the playlist can, on iOS.
 
 At 1920 × 1080, the 2304 × 512 sample at defaults must warn **384 px cut off on the right**. Use the [truck calibration procedure](../hardware_docs/Phone-HDMI-Playback.md#hdmi-placement-and-calibration) to record each panel's corner coordinates and controller transform. Test a 2304 × 512 custom EDID in ViPlex's **Monitor & Control → Current Source → HDMI EDID/Scaling** to retain the full canvas at 1:1; the phone/adapter must actually negotiate it.
 
@@ -157,6 +157,8 @@ Placement verification on 2026-11-26: Node 24 type checking, lint and Android/iO
 Limits of this verification: the current Device Hub/runtime continued reporting a 720 × 480 mode after requesting 1920 × 1080; external video/grid pixels and the exact 384 px crop at 1920 × 1080 were not visually verified. Android installed on the emulator, but its UI was not accessible through the available controls, so secondary-display runtime checks remain pending. Mixed-size playlist transitions and real truck corner readings remain pending. Physical iPhone installation was blocked by the locked phone and then deferred at the owner's request. Builds retained existing dependency/concurrency warnings; no tests were added and no application/device/Metro logs were inspected.
 
 ### iPhone background playback
+
+**Keep the app open during a show.** On 2026-11-29, on an iOS 18.6 simulator with a 1920 × 1080 external display, going Home turned the external display black while the player kept advancing; the picture returned with the app. Whether an iPhone with an adapter behaves the same is unverified, so the app now asks users to keep it open and dim the phone instead.
 
 The HDMI config plugin merges `audio` into `UIBackgroundModes`; regenerate iOS and rebuild after changing it. The audio session activates only when Play succeeds and deactivates on Pause, Stop, failure, or release. Mixing allows other apps to play audio while this video stays muted. No silent helper track, background task loop, or phone video view is added. Calls and other system interruptions may still pause playback and require Play in the foreground. Unplugging HDMI also pauses; reconnecting requires Play.
 
@@ -185,17 +187,73 @@ Both videos are registered with the `expo-asset` config plugin. The underscore i
 
 Truck-video integration verified on 2026-11-19: type checking, lint, Android/iOS/web exports, and the signed iPhone build passed. The installed app opened on the connected iPhone 15 Pro Max; the new home-screen button loaded the supplied filename and reached Ready to play. The first development load took time to transfer the 42 MB asset through Metro. The regular HDMI test still loaded the flower sample. Browser navigation for both buttons worked and showed the native-player requirement. No external display was connected, so HDMI playback of this clip and physical region mapping remain unverified. No automated tests were added or modified.
 
+### Screen calibration
+
+Open **Calibrare ecrane** from Home or the playlist with HDMI connected. The profile is a
+per-phone setting in `Paths.document/truck-screen.json`: the HDMI frame and, for each
+panel, the rectangle of that frame its whole LED surface shows. It starts as the native
+layout (left 1024, back 512 and right 768 px wide, 512 px high, side by side from 0,0) and
+stays **unconfirmed** until you confirm it on the truck.
+
+1. Choose **Folosește cadrul …** if the current HDMI mode differs from the profile's. On
+   iPhone you can pick an offered mode; one at least 2304 px wide fits the whole canvas.
+2. Show **Cadre**. Each panel must show its own name, the whole white border, all yellow
+   corners and a round circle, with no magenta stripes.
+3. Otherwise move **Toate panourile** or one panel, with numbers or −64…+64 px steps. Use
+   **Întins pe tot cadrul** when the TB60 scales its whole input onto the canvas.
+4. Press **Confirm**, then prepare the playlist again. **Alb** (70% white) shows dead
+   modules; **Grilă** shows raw HDMI coordinates.
+
+LEDs outside the HDMI frame stay dark. The app says how many pixels and centimetres, and
+fits clips into the visible part. Two panels reading the same HDMI pixels is a controller
+mapping problem the app can't correct. A reconnected display starts in its preferred mode,
+so iOS is asked once per connection for the calibrated one.
+
+Verification on 2026-11-29: Node 24 type checking, lint, Android/iOS/web exports, Android
+Kotlin compilation of both native modules and a Release simulator build passed. On an iOS
+18.6 simulator with a 1920 × 1080 external display (`xcrun simctl io <device> screenConfig
+--display=2 geometry 1920x1080`), the panels picture matched the profile and the cut right
+panel was reported as 384 px / 150 cm. H.264, silent vertical, rotated HEVC, HLG HDR and
+120 fps test clips imported from Photos and their prepared copies had panel and picture
+edges on the computed pixels. A 35-second recording of the external display showed every
+transition and the loop restart without a black frame, and the list survived reinstalling.
+Stretching to the full frame, re-preparing after recalibration, the preview, disconnecting
+and reconnecting also worked. Photos once opened on the external display, because Expo and
+React Native present from any foreground scene; the HDMI window now sends pickers and alerts
+to the phone, and four later openings across reconnections stayed there. Two H.264 clips
+encoded by x264 from flat colours showed wrong greens in the simulator, in Photos too; the Mac
+decodes the same files correctly.
+
+Server imports were checked against a local HTTPS stub of `/users` and `/files`: a server clip
+was downloaded, prepared and listed with Photos clips; a framing change marked it
+**De refăcut**, and removal deleted its original and prepared copy.
+
+Not verified: the TB60's mapping, the real HDMI mode, an iPhone with an adapter, locking a
+real phone, Android runtime behaviour, and server imports from the real backend.
+
 ### Playlist HDMI
 
-Open **Playlist HDMI** from Home. Add multiple MP4s from the phone, or download
-MP4s from **Fișiere** (requires a real account with access to those files). The
-local preview account supports phone imports only. The whole list loops in order;
-use Redă/Pauză, Oprește, Anterior/Următor, reorder arrows and Elimină. Every edit
+Open **Playlist HDMI** from Home. Add videos from **Poze** (Photos), from the phone's
+files (MP4, MOV or M4V, including HEVC, HDR and rotated clips), or from **Fișiere** on
+the server (MP4; requires a real account with access to those files). The local preview
+account supports phone imports only. Phone and server clips share one list.
+
+Every clip is then converted on the phone into an H.264 MP4 with one copy per LED panel,
+at the positions saved in [Calibrare ecrane](#screen-calibration). Only prepared clips
+are played. Keep the app open while clips are prepared: backgrounding cancels the
+conversion, and **Pregătește pentru ecrane** resumes it. The first preparation picks
+each panel's framing from the clip's shape: fill while at most 25% is cropped, otherwise
+show the whole clip. **Încadrare** changes it per panel and **Previzualizează** plays the
+prepared file on the phone. Changing the calibration or framing marks the affected clips
+**De refăcut**. Photos renders slow-motion clips at their edited speed.
+
+The whole list loops in order; use Redă/Pauză, Oprește, Anterior/Următor, reorder arrows and Elimină. Every edit
 requires Redă again and preserves the current item where possible. Oprește blacks
 out HDMI and rewinds to item zero. Navigation away ends playback.
 
 Each account has its own permanent `Documents/hdmi-playlist/<userId>/playlist.json`
-and `videos/<id>.mp4`. Restarting or signing out does not erase the list. Removal
+with originals in `videos/` and composed copies in `prepared/`. Lists saved before
+preparation existed load as not prepared. Restarting or signing out does not erase the list. Removal
 waits for native file readers to detach. iOS marks the playlist directory excluded
 from backup and permits its videos to be read after the first unlock. There is no
 backend playlist endpoint; server downloads remain local copies.

@@ -24,8 +24,12 @@ public final class HdmiPlayerModule: Module {
       HdmiPlayback.shared.setPlacement(sessionId: sessionId, x: x, y: y, scale: scale, promise: promise)
     }.runOnQueue(.main)
 
-    AsyncFunction("setPattern") { (sessionId: String, enabled: Bool, promise: Promise) in
-      HdmiPlayback.shared.setPattern(sessionId: sessionId, enabled: enabled, promise: promise)
+    AsyncFunction("setPattern") { (sessionId: String, pattern: String, panels: [HdmiPatternPanel], promise: Promise) in
+      HdmiPlayback.shared.setPattern(sessionId: sessionId, pattern: pattern, panels: panels, promise: promise)
+    }.runOnQueue(.main)
+
+    AsyncFunction("setMode") { (sessionId: String, width: Double, height: Double, promise: Promise) in
+      HdmiPlayback.shared.setMode(sessionId: sessionId, width: width, height: height, promise: promise)
     }.runOnQueue(.main)
 
     AsyncFunction("skip") { (sessionId: String, index: Int) in

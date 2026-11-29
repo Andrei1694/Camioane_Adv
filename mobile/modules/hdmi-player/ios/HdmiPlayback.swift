@@ -36,7 +36,8 @@ final class HdmiPlayback {
   private var sizeObservation: NSKeyValueObservation?
   private var videoSize = CGSize.zero
   private var placement = HdmiPlacement()
-  private var patternEnabled = false
+  private var pattern = HdmiPattern.off
+  private var panels: [HdmiPatternPanel] = []
   private var notifications: [NSObjectProtocol] = []
 
   func start(sessionId: String, expiresAt: Double?, onStatus: @escaping ([String: Any]) -> Void) {
@@ -50,6 +51,10 @@ final class HdmiPlayback {
       center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
         guard let self, !self.expireSessionIfNeeded() else { return }
         self.offerExternalDisplay()
+      },
+      center.addObserver(forName: UIScreen.modeDidChangeNotification, object: nil, queue: .main) { [weak self] event in
+        guard let self, let screen = event.object as? UIScreen, screen === self.externalScene?.screen else { return }
+        self.displayDidChange()
       },
       center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] event in
         guard let self, self.sessionId == sessionId,
@@ -128,7 +133,7 @@ final class HdmiPlayback {
     controller = next
     window = nextWindow
     next.applyPlacement(placement, videoSize: videoSize)
-    next.showPattern(patternEnabled)
+    next.showPattern(pattern, panels: panels)
     (scene.delegate as? HdmiSceneDelegate)?.window = nextWindow
     emitStatus()
   }
@@ -159,7 +164,7 @@ final class HdmiPlayback {
         ? ["width": Double(videoSize.width), "height": Double(videoSize.height)] as Any : NSNull(),
       "placement": placement.status,
       "modes": modes,
-      "pattern": patternEnabled,
+      "pattern": pattern.rawValue,
     ]
   }
 
@@ -193,11 +198,34 @@ final class HdmiPlayback {
     promise.resolve()
   }
 
-  func setPattern(sessionId: String, enabled: Bool, promise: Promise) {
+  func setPattern(sessionId: String, pattern: String, panels: [HdmiPatternPanel], promise: Promise) {
     guard validateSession(sessionId, promise: promise) else { return }
-    patternEnabled = enabled
-    controller?.showPattern(enabled)
+    guard let next = HdmiPattern(rawValue: pattern) else {
+      promise.reject("ERR_HDMI_PATTERN", "Unknown test pattern.")
+      return
+    }
+    self.pattern = next
+    self.panels = panels
+    controller?.showPattern(next, panels: panels)
     emitStatus()
+    promise.resolve()
+  }
+
+  private func clearPattern() {
+    pattern = .off
+    panels = []
+    controller?.showPattern(.off, panels: [])
+  }
+
+  func setMode(sessionId: String, width: Double, height: Double, promise: Promise) {
+    guard validateSession(sessionId, promise: promise) else { return }
+    guard let screen = externalScene?.screen, window != nil,
+          let mode = screen.availableModes.first(where: { $0.size.width == width && $0.size.height == height }) else {
+      promise.reject("ERR_HDMI_MODE", "The display does not offer this mode.")
+      return
+    }
+    screen.currentMode = mode
+    displayDidChange()
     promise.resolve()
   }
 
@@ -405,7 +433,10 @@ final class HdmiPlayback {
   }
 
   private func updateVideoSize(_ size: CGSize) {
-    videoSize = size.width.isFinite && size.height.isFinite && size.width > 0 && size.height > 0 ? size : .zero
+    // The next queue item or loop pass has no size until its first frame is ready. Keep the
+    // previous one: collapsing the layer would flash black at every transition.
+    guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return }
+    videoSize = size
     controller?.applyPlacement(placement, videoSize: videoSize)
     emitStatus()
   }
@@ -484,8 +515,7 @@ final class HdmiPlayback {
     if ["ready", "playing", "buffering", "paused", "stopped"].contains(playback) { playback = "stopped" }
     player?.pause()
     controller?.showVideo(false)
-    patternEnabled = false
-    controller?.showPattern(false)
+    clearPattern()
     if assets.count > 1 { rebuildQueue(from: 0) }
     else { player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero) }
     deactivateAudioSession()
@@ -506,8 +536,7 @@ final class HdmiPlayback {
     let pending = preparationPromise
     preparationPromise = nil
     clearPlayer()
-    patternEnabled = false
-    controller?.showPattern(false)
+    clearPattern()
     playback = "error"
     error = message
     emitStatus()
@@ -573,6 +602,7 @@ final class HdmiPlayback {
     index = nil
     count = 0
     placement = HdmiPlacement()
-    patternEnabled = false
+    pattern = .off
+    panels = []
   }
 }

@@ -43,7 +43,7 @@ final class HdmiVideoController: UIViewController {
   private var placement = HdmiPlacement()
   private var videoSize = CGSize.zero
   private var videoVisible = false
-  private var patternEnabled = false
+  private var patternVisible = false
 
   override func loadView() {
     view = UIView()
@@ -64,13 +64,14 @@ final class HdmiVideoController: UIViewController {
 
   func showVideo(_ visible: Bool) {
     videoVisible = visible
-    video.isHidden = !visible || patternEnabled
+    video.isHidden = !visible || patternVisible
   }
 
-  func showPattern(_ enabled: Bool) {
-    patternEnabled = enabled
-    pattern.isHidden = !enabled
-    video.isHidden = !videoVisible || enabled
+  func showPattern(_ kind: HdmiPattern, panels: [HdmiPatternPanel]) {
+    patternVisible = kind != .off
+    pattern.show(kind, panels: panels)
+    pattern.isHidden = !patternVisible
+    video.isHidden = !videoVisible || patternVisible
   }
 
   override func viewDidLayoutSubviews() {
@@ -85,6 +86,27 @@ final class HdmiVideoController: UIViewController {
     pattern.contentScaleFactor = pixelsPerPoint
     pattern.setNeedsDisplay()
     CATransaction.commit()
+  }
+
+  // Expo and React Native present pickers and alerts from any foreground scene, in no fixed
+  // order, so they can choose this one. Phone UI such as the photo library must never reach
+  // the truck: send it to the phone instead.
+  override func present(_ viewControllerToPresent: UIViewController, animated flag: Bool, completion: (() -> Void)? = nil) {
+    guard let presenter = phonePresenter() else { return }
+    if viewControllerToPresent.modalPresentationStyle == .popover {
+      viewControllerToPresent.popoverPresentationController?.sourceView = presenter.view
+      viewControllerToPresent.popoverPresentationController?.sourceRect = presenter.view.bounds
+    }
+    presenter.present(viewControllerToPresent, animated: flag, completion: completion)
+  }
+
+  private func phonePresenter() -> UIViewController? {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      .filter { $0.session.role == .windowApplication }
+    guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first,
+          var controller = (scene.windows.first { $0.isKeyWindow } ?? scene.windows.first)?.rootViewController else { return nil }
+    while let presented = controller.presentedViewController, !presented.isBeingDismissed { controller = presented }
+    return controller
   }
 
   override var prefersStatusBarHidden: Bool { true }

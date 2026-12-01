@@ -1,0 +1,13 @@
+.premium-panel { border: 1px solid #eef0f2; }
+.premium-panel > .campaign-field:first-child { margin-top: 0; }
+.premium-mode { display: flex; gap: 8px; border: 0; padding: 0; margin: 14px 0 0; }
+.premium-mode label { position: relative; flex: 1; cursor: pointer; min-width: 0; }
+.premium-mode input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.premium-mode span { display: flex; min-height: 44px; align-items: center; justify-content: center; padding: 8px; border-radius: 14px; background: #ebedef; font-size: 13px; font-weight: 600; }
+.premium-mode .is-selected span { background: #202224; color: white; }
+.premium-mode input:focus-visible + span { outline: 2px solid #245bba; outline-offset: 3px; }
+.premium-panel textarea { display: block; width: 100%; margin-top: 6px; min-height: 90px; border: 1px solid #d2d6dc; border-radius: 9px; background: white; color: #24272a; padding: 10px 12px; font: inherit; resize: vertical; }
+.premium-panel :is(input,textarea)[aria-invalid=true] { border-color: #a32121; }
+.premium-field-error { display: block; margin-top: 6px; font-size: 13px; color: #a32121; }
+.premium-note { margin-top: 16px; font-size: 13px; line-height: 1.5; color: #626975; }
+.premium-page .wf-button { font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }

@@ -1,0 +1,6 @@
+.confirmation-panel > .campaign-field:first-child { margin-top: 0; }
+.confirmation-panel .material-card { margin-top: 14px; }
+.confirmation-panel .material-summary { font-size: 14px; }
+.confirmation-panel .material-summary > div { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.confirmation-note { margin-top: 16px; font-size: 13px; line-height: 1.5; color: #626975; }
+.confirmation-panel .material-card h2 { font-size: 17px; }

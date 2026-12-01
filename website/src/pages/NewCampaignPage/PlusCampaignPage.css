@@ -1,0 +1,15 @@
+.plus-targeting { margin-top: 8px; }
+.plus-page .campaign-field select { display: block; width: 100%; min-height: 48px; margin-top: 6px; border: 1px solid #d2d6dc; border-radius: 9px; background: white; font: inherit; padding: 10px 12px; color: #24272a; }
+.plus-duration { margin-top: 16px; }
+.plus-duration legend { font-size: 15px; margin-bottom: 6px; }
+.plus-time { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; border: 0; padding: 0; margin: 16px 0 0; }
+.plus-time legend { margin-bottom: 6px; font-size: 15px; }
+.plus-time label { min-width: 0; color: #626975; font-size: 13px; }
+.plus-time input { display: block; min-width: 0; width: 100%; border: 1px solid #d2d6dc; border-radius: 9px; min-height: 48px; background: white; color: #24272a; padding: 10px; font: inherit; }
+.plus-days { display: flex; align-items: center; gap: 8px; margin-top: 6px; border: 1px solid #d2d6dc; border-radius: 9px; background: white; padding: 4px; }
+.plus-days button { flex-shrink: 0; min-width: 44px; min-height: 44px; font: inherit; border: 0; border-radius: 6px; cursor: pointer; background: #ebedef; }
+.plus-days input { min-width: 0; width: 64px; text-align: center; border: 0; background: white; font: inherit; color: #24272a; }
+.plus-days span { flex: 1; font-size: 14px; color: #626975; }
+.plus-total { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; margin-bottom: 12px; }
+.plus-total dt { color: #626975; }
+.plus-total dd { font-weight: 600; }

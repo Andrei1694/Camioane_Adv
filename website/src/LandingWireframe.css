@@ -1,0 +1,85 @@
+/* Scoped to the landing wireframe; account pages retain their existing styles. */
+html:has(.wf-page) { scroll-behavior: smooth; scroll-padding-top: 100px; }
+.wf-page { color: #24272a; background: #fff; }
+.wf-container { width: min(1312px, calc(100% - 120px)); margin-inline: auto; }
+.wf-page a { color: inherit; text-decoration: none; }
+.wf-header { position: sticky; top: 0; z-index: 10; background: #fff; }
+.wf-header-inner { min-height: 88px; display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+.wf-brand { font-size: 22px; font-weight: 700; white-space: nowrap; }
+.wf-header nav, .wf-header-actions { display: flex; align-items: center; gap: 20px; }
+.wf-header nav a { padding-block: 12px; }
+.wf-header nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.wf-header-actions select { min-height: 44px; border: 1px solid #d2d6dc; border-radius: 8px; background: white; font: inherit; padding: 6px; }
+.wf-button { min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #d2d6dc; border-radius: 8px; background: white; padding: 12px 20px; text-align: center; font-weight: 600; }
+.wf-button:hover { background: #f0f1f3; }
+.wf-page .wf-dark { color: white; background: #202224; border-color: #202224; }
+.wf-page .wf-dark:hover { background: #393d42; }
+.wf-header-actions .wf-button { min-width: 180px; }
+.wf-hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 60px; align-items: center; min-height: min(720px, calc(100svh - 88px)); padding-block: 64px; }
+.wf-eyebrow { font-size: 12px; font-weight: 600; color: #626975; margin-bottom: 28px; }
+.wf-hero h1 { font-size: clamp(40px, 4.1vw, 60px); line-height: 1.3; letter-spacing: -.025em; max-width: 11ch; font-weight: 700; }
+.wf-lead { margin-top: 28px; color: #626975; font-size: 19px; line-height: 1.4; max-width: 49ch; }
+.wf-hero-cta { margin-top: 22px; max-width: 420px; }
+.wf-small { color: #626975; font-size: 13px; line-height: 1.6; }
+.wf-hero-cta + .wf-small { margin-top: 18px; }
+.wf-truck-panel { background: #ebedef; border-radius: 14px; padding: 32px; overflow: hidden; }
+.wf-truck-stage { perspective: 900px; padding-block: 25px; }
+.wf-truck { width: 100%; display: block; animation: wf-turn 10s ease-in-out infinite; }
+.wf-truck-stage.is-paused .wf-truck { animation-play-state: paused; }
+@keyframes wf-turn { 0%, 100% { transform: rotateY(-16deg); } 50% { transform: rotateY(22deg); } }
+.wf-truck-panel strong { font-size: 18px; }
+.wf-truck-caption { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+.wf-motion { width: 44px; height: 44px; border: 1px solid #cbd0d6; border-radius: 8px; cursor: pointer; background: transparent; }
+.wf-page h2 { font-size: clamp(28px, 2.7vw, 38px); line-height: 1.25; font-weight: 600; letter-spacing: -.015em; }
+.wf-routes { background: #f5f6f7; border-radius: 10px; padding-block: 64px; }
+.wf-section-lead { color: #626975; margin-top: 24px; }
+.wf-route-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
+.wf-map { width: 100%; height: auto; border-radius: 12px; }
+.wf-route-buttons { display: flex; gap: 8px; }
+.wf-route-buttons button { flex: 1; border: 0; min-height: 44px; border-radius: 14px; font: inherit; font-size: 13px; font-weight: 600; background: #ebedef; cursor: pointer; }
+.wf-route-buttons button[aria-pressed=true] { color: white; background: #202224; }
+.wf-stops { padding: 0; margin: 16px 0; display: flex; flex-wrap: wrap; gap: 8px; list-style: none; font-size: 17px; }
+.wf-stops li:not(:last-child)::after { content: ' →'; margin-left: 8px; }
+.wf-route-grid .wf-button { margin-block: 16px; }
+.wf-packages { padding-block: 64px; }
+.wf-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 28px; }
+.wf-card { border: 1px solid #d2d6dc; border-radius: 13px; padding: 16px; display: flex; flex-direction: column; }
+.wf-card h3 { font-size: 17px; font-weight: 600; }
+.wf-price { font-size: 38px; font-weight: 700; margin-block: 6px; }
+.wf-card ul { list-style: none; padding: 0; margin-block: 8px 12px; font-size: 15px; line-height: 1.4; }
+.wf-card .wf-button { margin-top: auto; }
+.wf-tariff { margin-top: 24px; background: #ebedef; padding: 16px; border-radius: 13px; }
+.wf-tariff h3 { font-size: 15px; margin-bottom: 6px; }
+.wf-pending { padding-block: 32px; border-top: 1px solid #e5e7eb; }
+.wf-pending p { margin-top: 12px; }
+.wf-footer { padding-block: 28px; color: #626975; font-size: 13px; }
+@media (max-width: 1100px) { .wf-container { width: calc(100% - 64px); } .wf-header-inner { flex-wrap: wrap; gap: 8px 20px; padding-block: 12px; } .wf-header nav { order: 3; width: 100%; justify-content: center; flex-wrap: wrap; gap: 8px 20px; } .wf-hero { gap: 28px; } .wf-header-actions .wf-button { min-width: auto; } }
+@media (max-width: 767px) { .wf-container { width: calc(100% - 32px); } .wf-brand { font-size: 17px; } .wf-header-actions { gap: 8px; } .wf-header-actions .wf-button { padding-inline: 10px; font-size: 13px; } .wf-header nav { font-size: 14px; } .wf-hero, .wf-route-grid, .wf-cards { grid-template-columns: minmax(0, 1fr); } .wf-hero { padding-block: 36px; min-height: auto; } .wf-hero h1 { max-width: 15ch; } .wf-truck-panel { padding: 24px; } .wf-routes, .wf-packages { padding-block: 40px; } .wf-stops { font-size: 15px; } }
+@media (prefers-reduced-motion: reduce) { html:has(.wf-page) { scroll-behavior: auto; } .wf-truck { animation: none; } }
+.wf-process { padding-block: 64px; background: #f5f6f7; border-radius: 10px; }
+.wf-process-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; list-style: none; padding: 0; margin: 32px 0 0; }
+.wf-step-number { display: block; font-size: 26px; font-weight: 600; }
+.wf-process-grid h3 { margin-top: 12px; font-size: 21px; font-weight: 600; }
+.wf-process-grid p { margin-top: 12px; color: #626975; font-size: 15px; line-height: 1.6; }
+.wf-faq { padding-block: 56px 48px; }
+.wf-faq dl { margin-top: 24px; }
+.wf-faq-row { padding-block: 20px; border-bottom: 1px solid #d2d6dc; }
+.wf-faq-row:first-child { padding-top: 0; }
+.wf-faq dt { font-size: 19px; font-weight: 600; }
+.wf-faq dd { margin-top: 18px; color: #626975; font-size: 15px; line-height: 1.65; }
+.wf-footer { background: #ebedef; border-radius: 10px; padding-block: 64px 44px; color: #24272a; }
+.wf-footer h2 { font-size: clamp(26px, 2.4vw, 32px); }
+.wf-footer-cta { margin-top: 20px; max-width: 420px; }
+.wf-footer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px 36px; margin-top: 20px; }
+.wf-footer-bottom .wf-brand { color: #626975; font-size: 14px; font-weight: 400; }
+.wf-footer-bottom nav { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: flex-end; }
+.wf-footer-bottom nav a { display: inline-flex; align-items: center; min-height: 44px; color: #626975; font-size: 14px; }
+.wf-footer-bottom nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.wf-information main { padding-block: 64px; }
+.wf-information main p { margin-block: 24px; color: #626975; }
+.wf-information main .wf-button { width: fit-content; }
+.wf-information select { min-height: 44px; font: inherit; }
+@media (max-width: 1023px) { .wf-process-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wf-footer-bottom { align-items: flex-start; flex-direction: column; } .wf-footer-bottom nav { justify-content: flex-start; } }
+@media (max-width: 767px) { .wf-process, .wf-footer { padding-block: 40px; } .wf-process-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; } .wf-faq { padding-block: 40px; } .wf-footer-bottom nav { flex-direction: column; gap: 0; } }
+/* The shared header wraps onto two rows on tablet and phone. */
+@media (max-width: 1100px) { html:has(.wf-header) { scroll-padding-top: 160px; } }

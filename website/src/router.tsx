@@ -2,6 +2,13 @@ import { useEffect } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { createRootRoute, createRoute, createRouter, Link, Navigate, Outlet, RouterProvider, useLocation } from '@tanstack/react-router'
 import App from './App'
+import PlusCampaignPage from './pages/NewCampaignPage/PlusCampaignPage'
+import PremiumPage from './pages/PremiumPage/PremiumPage'
+import SiteHeader from './components/SiteHeader'
+import { LanguageProvider } from './i18n/Language'
+import { useLanguage } from './i18n/context'
+import NewCampaignPage from './pages/NewCampaignPage/NewCampaignPage'
+import InformationPage from './pages/InformationPage/InformationPage'
 import AccountLayout from './components/AccountLayout'
 import AccountPage from './pages/AccountPage/AccountPage'
 import DemoMapHeroPage from './pages/DemoMapHeroPage/DemoMapHeroPage'
@@ -10,9 +17,10 @@ import { startSessionSync, useSession } from './auth/session'
 import { queryClient } from './lib/queryClient'
 
 function RootLayout() {
+  const { copy } = useLanguage()
   const revision = useSession((state) => state.revision)
   useEffect(startSessionSync, [])
-  return <Outlet key={revision} />
+  return <><a className="skip-link" href="#main">{copy.skip}</a><SiteHeader /><Outlet key={revision} /></>
 }
 
 function LandingPage() {
@@ -40,8 +48,15 @@ const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/index.
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
 const accountRoute = createRoute({ getParentRoute: () => rootRoute, path: '/account', component: AccountPage })
 const demoMapHeroRoute = createRoute({ getParentRoute: () => rootRoute, path: '/demo-map-hero', component: DemoMapHeroPage })
+const contactRoute = createRoute({ getParentRoute: () => rootRoute, path: '/contact', component: function ContactPage() { return <InformationPage page={0} /> } })
+const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/terms', component: function TermsPage() { return <InformationPage page={1} /> } })
+const privacyRoute = createRoute({ getParentRoute: () => rootRoute, path: '/privacy', component: function PrivacyPage() { return <InformationPage page={2} /> } })
+const cookiesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/cookies', component: function CookiesPage() { return <InformationPage page={3} /> } })
+const newCampaignRoute = createRoute({ getParentRoute: () => rootRoute, path: '/campanie-noua', component: NewCampaignPage })
+const premiumRoute = createRoute({ getParentRoute: () => rootRoute, path: '/premium', component: PremiumPage })
+const plusRoute = createRoute({ getParentRoute: () => rootRoute, path: '/campanie-plus', component: PlusCampaignPage })
 const router = createRouter({
-  routeTree: rootRoute.addChildren([landingRoute, indexRoute, loginRoute, accountRoute, demoMapHeroRoute]),
+  routeTree: rootRoute.addChildren([landingRoute, indexRoute, loginRoute, accountRoute, demoMapHeroRoute, contactRoute, termsRoute, privacyRoute, cookiesRoute, newCampaignRoute, premiumRoute, plusRoute]),
   trailingSlash: 'never',
 })
 
@@ -52,5 +67,5 @@ declare module '@tanstack/react-router' {
 }
 
 export default function WebsiteRouter() {
-  return <QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>
+  return <LanguageProvider><QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider></LanguageProvider>
 }

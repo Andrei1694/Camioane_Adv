@@ -1,0 +1,7 @@
+.campaign-status-panel > .campaign-notice:first-child { margin-top: 0; }
+.campaign-status-panel .campaign-notice h2 { font-size: 15px; }
+.campaign-status-panel .campaign-notice ol { margin: 8px 0 0; padding-left: 18px; color: #626975; font-size: 13px; line-height: 1.5; }
+.campaign-status-summary { margin-top: 18px; font-size: 13px; }
+.campaign-status-summary > div { grid-template-columns: minmax(0, 1fr) auto; margin-top: 14px; }
+.campaign-status-refund { margin-top: 18px; color: #626975; font-size: 13px; line-height: 1.5; }
+.campaign-status-step .campaign-submit a { font-size: 15px; }

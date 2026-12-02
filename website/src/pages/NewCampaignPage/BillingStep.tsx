@@ -43,7 +43,7 @@ export default function BillingStep({ draft, onChange, onBack, product }: { draf
   const title = draft.type === 'individual' ? t.individual : draft.type === 'company' ? t.company : t.title
 
   useEffect(() => {
-    heading.current?.focus()
+    heading.current?.focus({ preventScroll: true })
     document.title = title + ' · BUCUREȘTI / ADS'
   }, [title])
 

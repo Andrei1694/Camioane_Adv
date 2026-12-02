@@ -687,8 +687,11 @@ No Stripe charge is made. Cancellation, automatic credit restoration, approval,
 fiscal invoice issuance and scheduler allocation are separate integrations.
 
 Pricing is 5 bani/second Start, 10 bani/second Plus; server duration rounds upward
-and playback count rounds downward. Start estimates use the agreed demonstration
-capacity of 340 playback-seconds/day; Plus uses the requested number of days.
+and playback count rounds downward. Demonstration daily capacity is floor(8 × 3600 × 0.7 / durationSeconds) full
+playbacks. Operating days are max(minimumDays, ceil(playbacks / dailyCapacity)):
+Start has a minimum of three days; Plus uses its selected day count as a minimum.
+Higher budgets raise totals/daily averages until the daily limit requires more
+days. A single playback exceeding the daily capacity is rejected.
 `capacityConfirmed: false` always: requests do not reserve fleet slots.
 
 For Railway, run reviewed `prisma migrate deploy` before the new API starts and
@@ -723,3 +726,52 @@ A full 2 GB upload needs more than 53.3 Mbit/s of effective upload throughput to
 fit that window, with additional headroom for protocol overhead. Increasing a
 client/server timeout cannot remove this platform restriction. Resumable uploads
 or direct object-storage uploads are a separate feature for slower connections.
+
+
+## Server-generated video previews
+
+Apply migration 20261202190000_add_file_previews before starting this API.
+FilePreview stores a durable queue, progress, lease and private derivative
+location; UploadedFile remains the unchanged original and billing-duration
+source. Authenticated owner/active-admin endpoints (no body/query parameters):
+
+- POST /files/:id/preview → 202 { preview }; idempotently enqueue an MP4.
+- GET /files/:id/preview → { preview }.
+- GET /files/:id/preview/download → private video/mp4 when READY, otherwise 409.
+
+preview contains fileId, status (QUEUED/PROCESSING/READY/FAILED), progress
+(0–100), size (READY only), errorCode (safe code or null) and downloadUrl
+(READY only). Storage keys, local paths and FFmpeg errors are never returned.
+The existing original download/list/submission contracts are unchanged.
+Deletion returns 409 during queued/processing work; after completion it removes
+both stored objects and their metadata. Linked campaign originals stay protected.
+
+The server process runs one encoder at a time, independently of HTTP polling;
+45-second database leases coordinate replicas and recover interrupted attempts
+(up to three claims). Multiple replicas require shared storage for originals
+and proxies; the default filesystem volume is suitable for a single replica.
+Transient DB errors retain queued jobs. Encoding errors produce FAILED; selecting
+a replacement uploads/enqueues a new file. Graceful shutdown returns active work
+to the queue. An abrupt crash can leave a temporary OS-directory copy; arrange
+normal platform temporary-file cleanup. Persistent partial output is reclaimed
+when an expired attempt is retried.
+
+FFMPEG_PATH (default ffmpeg) and FFPROBE_PATH (default ffprobe) accept command
+names or absolute paths. On Windows set these only in ignored backend/.env; no
+permanent PATH change is needed. The existing Docker image already installs
+FFmpeg; keep its defaults in Railway, never Windows-specific paths. It needs
+libx264, and zscale/tonemap for HDR PQ/HLG sources. Each job has a 20-minute
+encoding deadline, two encoder threads and one filter thread. Progress comes
+from FFmpeg output time; 100 is published only after validation and storage.
+The silent MP4 proxy uses H.264 main/yuv420p, at most 960×540, 24fps, CRF28,
+900kbit/s maximum target rate and faststart. PQ/HLG HDR is tone-mapped to SDR.
+Aspect ratio and full duration are preserved (frame-boundary rounding allowed);
+no upscaling. This is a review proxy, not the LED-screen delivery file.
+
+Disk/RAM planning: streamed originals up to 2 GB, one additional seekable
+temporary original per encoding job, a temporary output and a persistent proxy.
+Existing upload validation also makes its own temporary seekable copy. Concurrent
+uploads can multiply that disk usage. CPU/disk capacity affects queue waiting
+time; the upload request limit documented above remains unchanged.
+Deployment requires the migration and a writable persistent storage volume;
+no production migration, variable change or deployment was performed locally.

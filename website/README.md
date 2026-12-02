@@ -276,12 +276,13 @@ The adapter normalizes the verified MP4's MIME metadata for file pickers that
 supply an empty/generic type; this does not transcode or change video bytes.
 Playback stays muted and inline. The source video remains inside the viewport
 behind the opaque scene, so there is still only one visible truck preview and no
-second video player. If automatic playback is blocked, a visible in-frame Play
-button starts playback synchronously from the user's gesture. Decoder errors,
+second video player. Automatic playback uses a silent server-generated H.264 proxy. No extra overlay
+button is added; the existing playback control remains available if iOS blocks it. Decoder errors,
 blocked playback, initialization failures and reload are surfaced in RO/EN.
 Confirm preview requires a decoded playing/paused preview status for that file.
 
-The generated Three/React bundle, dependencies, backend and database are unchanged.
+The generated Three/React bundle and dependency versions are unchanged. The
+server-preview update below adds a backend worker and database migration.
 An MP4 container alone does not ensure the device supports its codec. Unsupported
 files show a specific compatibility message instead of silently showing the
 placeholder truck. References: [WebKit media policies](https://webkit.org/blog/6784/new-video-policies-for-ios/).
@@ -303,3 +304,24 @@ continues to enforce the lower limit until changed. No database migration or
 package update is needed. This is still one streamed multipart upload; Railway's
 five-minute request-body window remains applicable. The size increase alone does
 not implement resumable uploads or guarantee a 2 GB transfer on slow networks.
+
+
+## Server-generated mobile preview
+
+After authenticated upload, the material step requests POST /files/:id/preview,
+polls GET /files/:id/preview and fetches the private optimized MP4. Only that
+small copy enters the truck renderer; calculator/submission keep the original
+file ID and ffprobe duration. Original names remain visible. Progress combines
+upload (first half, actual bytes) and encoding (second half, actual FFmpeg time).
+Cancel stops browser requests, while an already queued job may finish and cache
+on the server. Replacing the material uploads a new original. Failed encoding
+shows an error and does not permit confirmation. This is still MP4 input, not
+unrestricted arbitrary-format upload. Corrupt/encrypted/unsupported streams
+can fail conversion. The preview is silent, maximum 960×540, 24fps, H.264 8-bit;
+it is a review copy, not a final three-screen delivery export.
+
+No extra Play overlay is present. Muted inline autoplay is attempted; a browser
+refusal cannot be overridden by the website, so the existing playback control
+remains. See [WebKit media policies](https://webkit.org/blog/6784/new-video-policies-for-ios/).
+Physical iPhone/Android verification remains necessary; desktop responsive
+checks cannot prove mobile performance or autoplay policy.

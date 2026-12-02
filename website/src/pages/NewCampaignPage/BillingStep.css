@@ -1,5 +1,6 @@
 .billing-panel > .campaign-notice:first-child { margin-top: 0; }
-.billing-type-choices { display: grid; gap: 12px; margin-top: 12px; }
+.billing-type-choices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 12px; }
+.billing-type-choices .wf-button { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .billing-type-choices .wf-button { gap: 5px; }
 .billing-step .wf-button { font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .billing-help { font-size: 13px; color: #626975; line-height: 1.5; margin-top: 16px; }

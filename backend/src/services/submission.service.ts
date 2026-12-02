@@ -41,7 +41,10 @@ async function quote(tx: Prisma.TransactionClient, actor: SessionIdentity, input
   if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 1 || unitPriceMinor > 2147483647) throw new AppError(422, 'Invalid video duration');
   const playbacks = Math.floor(input.budgetMinor / unitPriceMinor);
   if (playbacks < 1) throw new AppError(400, 'The budget must cover at least one full playback');
-  const operatingDays = plus ? input.days! : Math.max(1, Math.ceil(playbacks * durationSeconds / 340));
+  // Eight hours minus 30% reserved, mirrored by the website's demonstration calculator.
+  const maximumDailyPlaybacks = Math.floor((8 * 60 * 60 * 0.7) / durationSeconds);
+  if (maximumDailyPlaybacks < 1) throw new AppError(422, 'The video exceeds the demonstration daily playback capacity');
+  const operatingDays = Math.max(plus ? input.days! : 3, Math.ceil(playbacks / maximumDailyPlaybacks));
   if (operatingDays > 365) throw new AppError(400, 'Campaign period exceeds 365 days');
   const promotion = await tx.campaignPromotion.findUnique({ where: { userId: actor.id } });
   const availableMinor = promotion ? promotion.grantMinor - promotion.usedMinor : 5000;

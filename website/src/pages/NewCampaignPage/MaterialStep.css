@@ -5,14 +5,16 @@
 .material-card .wf-button { margin-top: 10px; width: 100%; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .material-progress progress { display: block; width: 100%; margin-top: 16px; accent-color: #24272a; }
 .material-progress { transition: opacity 250ms ease; }
-.material-progress.is-finishing { opacity: .65; }
+.material-progress-stages { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px; color: #626975; font-size: 13px; }
+.material-progress-stages .is-current { color: #24272a; font-weight: 600; }
 .material-preview { border-radius: 16px; padding: 16px; background: #ebedef; }
 .material-preview iframe { width: 100%; height: 440px; border: 0; display: block; margin-top: 12px; border-radius: 12px; }
 .material-preview > p { font-size: 12px; color: #626975; }
 .material-preview video { display: block; width: 100%; max-height: 180px; margin-top: 16px; background: #202224; border-radius: 8px; }
 .material-filename { overflow-wrap: anywhere; margin-top: 8px; }
 .material-summary { margin-top: 10px; font-size: 14px; }
-.material-summary > div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+.material-summary > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.material-summary :is(dt, dd) { min-width: 0; overflow-wrap: anywhere; }
 .material-summary dt { color: #626975; }
 .material-summary dd { text-align: right; font-weight: 600; overflow-wrap: anywhere; }
 .material-step .wf-button { cursor: pointer; }

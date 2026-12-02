@@ -44,7 +44,7 @@ export default function ConfirmationStep({ draft, seconds, name, onNameChange, o
   const rows = [
     [t.material, `${seconds} ${t.seconds}`],
     [t.route, `${t.routeValue} ${draft.route + 1} ${draft.product === 'Plus' && draft.targeting === 'segment' ? (language === 'ro' ? '– Segment central' : '– Central segment') : t.whole}`],
-    ...(draft.product === 'Plus' ? [[language === 'ro' ? 'Interval de difuzare' : 'Playback window', `${draft.timeFrom}–${draft.timeTo}`], [language === 'ro' ? 'Perioadă de difuzare' : 'Playback period', `${draft.days} ${language === 'ro' ? (draft.days === 1 ? 'zi' : 'zile') : (draft.days === 1 ? 'day' : 'days')}`]] : []),
+    ...(draft.product === 'Plus' ? [[language === 'ro' ? 'Interval de difuzare' : 'Playback window', `${draft.timeFrom}–${draft.timeTo}`], [language === 'ro' ? 'Perioadă de difuzare' : 'Playback period', `${estimate.days} ${language === 'ro' ? (estimate.days === 1 ? 'zi' : 'zile') : (estimate.days === 1 ? 'day' : 'days')}`]] : []),
     [t.budget, `${money.format(draft.budget)} lei / ${estimate.total} ${t.plays}`],
     [t.start, startFormat.format(date)],
     [t.end, rangeFormat.formatRange(date, end)],
@@ -52,7 +52,7 @@ export default function ConfirmationStep({ draft, seconds, name, onNameChange, o
   ]
 
   useEffect(() => {
-    heading.current?.focus()
+    heading.current?.focus({ preventScroll: true })
     document.title = t.title + ' · BUCUREȘTI / ADS'
   }, [t])
 

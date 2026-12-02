@@ -39,7 +39,7 @@ export default function AccountStep({ onBack, draft }: { onBack: () => void, dra
   })
 
   useEffect(() => {
-    if (!session) { heading.current?.focus(); document.title = t.titles[mode] + ' · BUCUREȘTI / ADS' }
+    if (!session) { heading.current?.focus({ preventScroll: true }); document.title = t.titles[mode] + ' · BUCUREȘTI / ADS' }
   }, [mode, t, session])
   useEffect(() => () => request.current?.abort(), [])
 

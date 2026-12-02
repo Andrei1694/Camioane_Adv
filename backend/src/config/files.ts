@@ -23,7 +23,9 @@ export function loadFileConfig(env: NodeJS.ProcessEnv = process.env) {
   if (!/^\d+$/.test(rawSize)) throw new Error('UPLOAD_MAX_FILE_SIZE_BYTES must be a positive integer.');
   const ffprobePath = env.FFPROBE_PATH ?? 'ffprobe';
   if (!ffprobePath.trim() || ffprobePath.includes('\0')) throw new Error('FFPROBE_PATH must be a command name or file path.');
-  return { driver, root: resolve(backendRoot, root), maxFileSize: validateUploadSize(Number(rawSize)), ffprobePath };
+  const ffmpegPath = env.FFMPEG_PATH ?? 'ffmpeg';
+  if (!ffmpegPath.trim() || ffmpegPath.includes('\0')) throw new Error('FFMPEG_PATH must be a command name or file path.');
+  return { driver, root: resolve(backendRoot, root), maxFileSize: validateUploadSize(Number(rawSize)), ffprobePath, ffmpegPath };
 }
 
 export function createFileStorage(config: ReturnType<typeof loadFileConfig>) {

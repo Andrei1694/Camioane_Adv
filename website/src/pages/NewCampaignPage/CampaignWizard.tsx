@@ -66,7 +66,7 @@ export default function CampaignFlow({ draft, calculator }: { draft: CampaignDra
   useEffect(() => { if (lastDraft.current !== draftKey) { lastDraft.current = draftKey; invalidate([1, 4, 6]) } }, [draftKey, invalidate])
   const session = useSession((value) => value.session)
   const step = !session && (state.step > 1 || state.campaign) ? 2 : state.step
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const heading = document.getElementById('main')?.querySelector('h1'); heading?.setAttribute('tabindex', '-1'); heading?.focus(); if (heading) document.title = heading.textContent + ' · BUCUREȘTI / ADS' }, [step])
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); const heading = document.getElementById('main')?.querySelector('h1'); heading?.setAttribute('tabindex', '-1'); heading?.focus({ preventScroll: true }); if (heading) document.title = heading.textContent + ' · BUCUREȘTI / ADS' }, [step])
   return <div className="campaign-flow"><div className="campaign-flow-top">{step === 1 ? <Link to="/">‹ {language === 'ro' ? 'Înapoi' : 'Back'}</Link> : <button type="button" disabled={!canVisit(state, step - 1)} onClick={() => navigate(step - 1)}>‹ {language === 'ro' ? 'Înapoi' : 'Back'}</button>}<span className="campaign-flow-product">{draft.product.toUpperCase()}</span></div><div className="campaign-flow-progress"><CampaignProgress current={step} authenticated={Boolean(session)} /></div>
     {step === 1 && !state.campaign ? calculator : !session ? <AccountStep draft={draft} onBack={() => navigate(1)} /> : <VerifiedSteps draft={draft} />}
   </div>

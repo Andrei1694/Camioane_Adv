@@ -43,7 +43,7 @@ async function transaction<T>(action: (tx: Prisma.TransactionClient) => Promise<
   }
 }
 
-async function accessScope(tx: Prisma.TransactionClient, actor: SessionIdentity) {
+export async function accessScope(tx: Prisma.TransactionClient, actor: SessionIdentity) {
   const current = await tx.user.findUnique({
     where: { id: actor.id },
     select: { id: true, sessionVersion: true, status: true, role: true },
@@ -53,7 +53,7 @@ async function accessScope(tx: Prisma.TransactionClient, actor: SessionIdentity)
   return admin ? {} : { ownerId: current.id };
 }
 
-async function accessibleFile(actor: SessionIdentity, id: string) {
+export async function accessibleFile(actor: SessionIdentity, id: string) {
   return transaction(async (tx) => {
     const scope = await accessScope(tx, actor);
     const file = await tx.uploadedFile.findFirst({ where: { id, ...scope, deleting: false } });
@@ -140,10 +140,14 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
         if (!current) throw new AppError(404, 'File not found');
         if (await tx.campaignSubmission.count({ where: { fileId: id } })) throw new AppError(409, 'This file is linked to a campaign and cannot be deleted');
         if (current.deleting) throw new AppError(409, 'File deletion is already in progress');
+        const preview = await tx.filePreview.findUnique({ where: { fileId: id } });
+        if (preview && ['QUEUED', 'PROCESSING'].includes(preview.status)) throw new AppError(409, 'Video optimization is still in progress');
         await tx.uploadedFile.update({ where: { id }, data: { deleting: true } });
         return current;
       });
       try {
+        const preview = await prisma.filePreview.findUnique({ where: { fileId: id } });
+        if (preview?.storageProvider && preview.storageKey) await storage.get(preview.storageProvider).delete(preview.storageKey);
         await storage.get(file.storageProvider).delete(file.storageKey);
         await prisma.uploadedFile.delete({ where: { id: file.id } });
       } catch (error) {

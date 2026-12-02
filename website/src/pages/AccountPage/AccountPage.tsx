@@ -1,3 +1,5 @@
+import AccountCampaigns from '../../components/AccountCampaigns'
+import SavedBillingDetails from '../../components/SavedBillingDetails'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate } from '@tanstack/react-router'
 import AccountLayout from '../../components/AccountLayout'
@@ -50,6 +52,8 @@ export default function AccountPage() {
         <div><dt>Telefon</dt><dd>{user.phone || 'Necompletat'}</dd></div>
         <div><dt>Rol</dt><dd>{roleLabels[user.role]}</dd></div>
       </dl>
+      <SavedBillingDetails userId={user.id} />
+      <AccountCampaigns />
       <div className="account-actions"><button className="button" type="button" onClick={() => signOut()}>Deconectare</button></div>
     </AccountLayout>
   )

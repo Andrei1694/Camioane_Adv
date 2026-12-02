@@ -129,3 +129,9 @@
     gap: 4px;
   }
 }
+.saved-billing { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 24px; }
+.saved-billing h2 { font-size: 22px; }
+.saved-billing article { margin-top: 20px; }
+.saved-billing h3 { font-size: 17px; }
+.saved-billing p { margin-block: 16px; }
+.saved-billing dd { overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import WebsiteCampaigns from './WebsiteCampaigns'
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -105,6 +106,7 @@ export default function CampaignPage() {
       </header>
       {list.isError && <p className="request-error" role="alert">{errorMessage(list.error)} <button type="button" onClick={() => void list.refetch()}>Reîncearcă</button></p>}
       {loadError && <p className="request-error" role="alert">{loadError.message} <button type="button" disabled={loadingId !== null} onClick={() => void openEditor(loadError.id)}>Reîncearcă deschiderea campaniei</button></p>}
+      <WebsiteCampaigns />
       <div className="campaign-table-frame" aria-busy={list.isFetching || loadingId !== null}>
         <table className="campaign-table" role="table" aria-label="Campanii">
           <caption>{list.data ? plural(list.data.total, 'campanie', 'campanii') : 'Campanii'} · Toate orele sunt în fusul Europe/Bucharest</caption>

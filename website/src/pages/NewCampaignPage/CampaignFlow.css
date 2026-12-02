@@ -1,0 +1,38 @@
+.campaign-flow-top, .campaign-flow-progress { width: min(760px, calc(100% - 40px)); margin-inline: auto; }
+.campaign-flow-top { display: flex; justify-content: space-between; align-items: center; padding-top: 20px; gap: 16px; }
+.campaign-flow-top > button, .campaign-flow-top > a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: #626975; font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+.campaign-flow-top > button:disabled { opacity: .5; cursor: wait; }
+.campaign-flow-product { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: #626975; }
+.campaign-progress { margin: 8px 0 28px; }
+.campaign-progress-track { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 0; margin: 0; list-style: none; border: 1px solid #d2d6dc; border-radius: 8px; overflow: hidden; background: transparent; }
+.campaign-progress-track li { min-width: 0; }
+.campaign-progress-track li + li { border-left: 1px solid #e8eaed; }
+.campaign-progress-track li:first-child { border-radius: 7px 0 0 7px; }
+.campaign-progress-track li:last-child { border-radius: 0 7px 7px 0; }
+.campaign-progress-track button { position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 32px; padding: 6px 5px; border: 0; border-radius: inherit; background: transparent; color: #626975; font: inherit; font-size: 11px; line-height: 20px; white-space: nowrap; cursor: pointer; }
+.campaign-progress-number { font-weight: 600; }
+.campaign-progress-label { white-space: nowrap; }
+.campaign-progress-check { margin-left: 2px; font-weight: 600; }
+.campaign-progress-track .is-complete { background: #202224; }
+.campaign-progress-track .is-complete button { color: #fff; }
+.campaign-progress-track .is-current button { box-shadow: inset 0 -3px #202224; font-weight: 600; color: #202224; background: #fff; }
+.campaign-progress-track .is-current.is-complete button { background: #202224; color: #fff; box-shadow: inset 0 -3px #8e9296; }
+.campaign-progress-track li:not(.is-complete):not(.is-current) button { color: #969da6; background: transparent; }
+.campaign-progress-track li:not(.is-complete):not(.is-current) button:disabled { opacity: .55; }
+.campaign-progress-track button:disabled { cursor: default; }
+.campaign-progress-track button:focus-visible { outline: 2px solid #245bba; outline-offset: -4px; }
+.campaign-progress-track button:not(:disabled):hover { box-shadow: inset 0 0 0 2px #8e9296; }
+.campaign-flow .campaign-header { display: none; }
+.campaign-flow .campaign-subtitle { margin-bottom: 20px; }
+.campaign-flow .campaign-submit a.wf-button { width: 100%; }
+.campaign-flow-review dl > div { margin-block: 12px; }
+.campaign-flow-review dd { margin: 4px 0 0; overflow-wrap: anywhere; font-weight: 500; }
+.campaign-flow-review dt { color: #626975; font-size: 13px; }
+.campaign-flow-review video { display: block; width: 100%; max-height: 300px; margin-top: 16px; border-radius: 10px; }
+@media (min-width: 900px) { .campaign-flow-top, .campaign-flow-progress { width: min(1000px, calc(100% - 64px)); } }
+@media (max-width: 899px) {
+  .campaign-progress-track { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .campaign-progress-track::-webkit-scrollbar { display: none; }
+  .campaign-progress-track li { flex: 1 0 auto; }
+  .campaign-progress-track button { padding-inline: 12px; }
+}

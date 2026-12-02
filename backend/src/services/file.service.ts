@@ -22,6 +22,7 @@ function publicFile(file: UploadedFile) {
     mimeType: file.mimeType,
     size: file.size,
     createdAt: file.createdAt,
+    durationSeconds: file.durationSeconds,
     downloadUrl: `/files/${file.id}/download`,
   };
 }
@@ -55,7 +56,7 @@ async function accessScope(tx: Prisma.TransactionClient, actor: SessionIdentity)
 async function accessibleFile(actor: SessionIdentity, id: string) {
   return transaction(async (tx) => {
     const scope = await accessScope(tx, actor);
-    const file = await tx.uploadedFile.findFirst({ where: { id, ...scope } });
+    const file = await tx.uploadedFile.findFirst({ where: { id, ...scope, deleting: false } });
     if (!file) throw new AppError(404, 'File not found');
     return file;
   });
@@ -85,7 +86,7 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
       const provider = storage.get(upload.provider);
       try {
         // Reject unreadable videos before saving metadata; the catch deletes the object.
-        if (upload.mimeType === 'video/mp4') await probeStoredVideo(provider, upload.key, ffprobePath);
+        const video = upload.mimeType === 'video/mp4' ? await probeStoredVideo(provider, upload.key, ffprobePath) : null;
         const file = await transaction(async (tx) => {
           await accessScope(tx, actor);
           return tx.uploadedFile.create({
@@ -96,6 +97,7 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
               originalName: upload.originalName,
               mimeType: upload.mimeType,
               size: upload.size,
+              durationSeconds: video?.durationSeconds ?? null,
             },
           });
         });
@@ -108,7 +110,7 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
 
     async list(actor: SessionIdentity, pagination: FilePagination) {
       return transaction(async (tx) => {
-        const where = await accessScope(tx, actor);
+        const where = { ...await accessScope(tx, actor), deleting: false };
         const files = await tx.uploadedFile.findMany({
           where,
           orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -132,11 +134,22 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
     },
 
     async remove(actor: SessionIdentity, id: string) {
-      const file = await accessibleFile(actor, id);
-      // External storage I/O stays outside transactions. A failed metadata delete
-      // leaves a retryable record; provider deletion also accepts missing objects.
-      await storage.get(file.storageProvider).delete(file.storageKey);
-      await prisma.uploadedFile.deleteMany({ where: { id: file.id } });
+      const file = await transaction(async (tx) => {
+        const scope = await accessScope(tx, actor);
+        const current = await tx.uploadedFile.findFirst({ where: { id, ...scope } });
+        if (!current) throw new AppError(404, 'File not found');
+        if (await tx.campaignSubmission.count({ where: { fileId: id } })) throw new AppError(409, 'This file is linked to a campaign and cannot be deleted');
+        if (current.deleting) throw new AppError(409, 'File deletion is already in progress');
+        await tx.uploadedFile.update({ where: { id }, data: { deleting: true } });
+        return current;
+      });
+      try {
+        await storage.get(file.storageProvider).delete(file.storageKey);
+        await prisma.uploadedFile.delete({ where: { id: file.id } });
+      } catch (error) {
+        await prisma.uploadedFile.updateMany({ where: { id: file.id }, data: { deleting: false } });
+        throw error;
+      }
     },
   };
 }

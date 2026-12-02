@@ -53,6 +53,12 @@ export function parseCredentials(body: unknown): UserCredentials {
   return { email: parseEmail(data.email), password: parsePassword(data.password) };
 }
 
+export function parseRegistration(body: unknown): UserCredentials {
+  const data = parseBody(body);
+  parse(allowedKeysSchema(['email', 'password'], 'Only email and password can be provided'), data);
+  return parseCredentials(data);
+}
+
 export function parseCreateUser(body: unknown): CreateUserData {
   const data = parseBody(body);
   parse(fieldsSchema, data);

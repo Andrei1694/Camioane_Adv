@@ -1,5 +1,14 @@
 # Camioane App website
 
+## Embedded truck preview
+
+The campaign wizard embeds `/truck-preview/index.html` in a same-origin iframe.
+Caddy allows framing only for this document and `/truck-preview/`, using
+`Content-Security-Policy: frame-ancestors 'self'`. Other paths retain
+`frame-ancestors 'none'`. Applying the latter to the preview document blocks
+the animation in production even when it works under Vite locally.
+This configuration takes effect after rebuilding and deploying the website image.
+
 The public presentation site for advertisers: one Romanian landing page that explains what a campaign books (routes, slots, cars, dates), how a campaign runs, pricing in credits per car-hour with a worked example, the all-or-nothing confirmation, and how creatives reach the screens. Its call to action is a `mailto:` link.
 
 It is a React, TypeScript and Vite app served as static files, with plain CSS and IBM Plex Sans self-hosted through `@fontsource`. TanStack Router handles `/`, `/login`, `/account`, and `/demo-map-hero`; TanStack Query handles login and verified account data; Zustand holds the session. The public landing page makes no API requests and works without a running backend.
@@ -169,3 +178,86 @@ For technical background when writing about advertisers’ images and videos, se
 - The copy follows `../BUSINESS_PLAN.md`, confirmed rules only. Things the plan lists as still unknown (cities, fleet size, real rates, credit price, cancellation terms) don't appear.
 - The pricing example is the plan's §7.2 example. `src/lib/pricing.ts` holds its rows and computes every figure the page shows, in the hero and in the pricing table.
 - The visual system is the admin app's, adapted for a page people read; see `DESIGN.md` in this folder.
+
+## Campaign account step
+
+The Start/Plus wizard now uses real `/users/login` and `/users/register` calls.
+Only a fresh successful `/users/me` response permits entry to the material step;
+a saved token alone is not trusted. Newly registered USER accounts are visible
+in the admin user list and skip email confirmation for now. Login in the separate
+admin package does not create a website session; sign in on the website too.
+Google, Apple and password recovery remain unconnected.
+
+The wizard route is no longer remounted on session revision changes, preserving
+its calculator while signing in. The account gate reacts to the revision instead,
+clears authenticated content on sign-out and checks the new session. Non-wizard
+routes retain their existing revision remount behavior. API failures offer retry;
+no network error grants account access. No email-verified status is asserted.
+
+## Saved billing details
+
+The campaign billing step loads the authenticated account's full billing-address
+collection and offers saved entries or a new individual/company entry. Choosing
+a saved profile edits it by UUID/version. New entries create separate records;
+Keep the original and save as a new address removes the editor's record identity
+and creates a copy. Existing addresses are not replaced by a new one. The account
+page lists all profiles. No billing data is kept in browser localStorage.
+
+Save waits for a successful authenticated response before payment. Errors retain
+entered fields. On 409, explicitly reloading the saved address replaces entered
+values with the newest server version. Company lookup, payment and campaign
+submission remain separate future integrations. Documents email changes do not
+change account login email. The add_billing_profiles migration is required.
+
+
+## Persisted campaign flow (current behavior)
+
+This section supersedes earlier prototype descriptions of upload, checkout and
+confirmation. Account login/registration, saved billing addresses and campaign
+requests now use the authenticated backend. The browser sends the MP4 through
+`POST /files`, displays real HTTP progress, waits for server video validation,
+and keeps the returned file ID. Replacing a video uploads another file; previous
+uploads remain in the account's file storage. Reloading before final confirmation
+still discards the in-memory wizard draft; completed requests are preserved.
+
+Confirmation obtains server totals, then checkout sends the configuration,
+video ID and selected billing UUID/version. The status screen opens only after
+successful database persistence. `/account#campaigns` lists submitted requests
+and can fetch/play/download their saved original videos with authorization.
+Both Start and Plus use the same flow. Administrative review requests appear in
+the admin Campaigns page separately from its existing calendar drafts.
+
+Promotional credit is a real 50 RON allowance per account, applied once by the
+backend. Fully covered requests enter review with payment covered by credit.
+Requests with a remaining balance are saved awaiting payment: Stripe is not
+connected and the UI does not claim that a charge succeeded. Credit is allocated
+to the saved request, including requests awaiting payment. No automatic refund
+or cancellation flow exists yet. The earlier prototype's per-card claim is not
+an implemented eligibility rule. Email verification, OAuth and password recovery
+remain unconnected; new accounts currently bypass email confirmation as requested.
+
+The truck animation is a visual preview; no server-generated adapted video or
+real capacity booking is claimed. Start capacity remains the agreed demonstration
+estimate. Backend recalculation rejects insufficient budgets, past starts and
+invalid time windows. All campaign amounts are RON bani, separate from legacy
+EUR credits. The backend billing and submission migrations must be deployed;
+video persistence on LIVE requires the API's persistent storage volume. No LIVE
+migration/deployment was performed during local implementation.
+
+
+## Campaign navigation
+
+Both Start and Plus now have a seven-stage progress track with the stage names
+inside it. Completed segments turn black with white text. Back and stage buttons
+retain calculator inputs, uploaded video, campaign name and billing fields while
+the wizard remains open. Forward access depends on valid completed prerequisites;
+changing configuration requires reconfirming the affected summaries. The account
+step is skipped on first successful session verification, but remains available
+as a signed-in account summary when revisiting it.
+
+Once submitted, earlier stages show the saved campaign as read-only; moving
+forward cannot create another campaign or use the credit twice. An unresolved
+network response from final submission must be retried before editing is unlocked.
+Refresh/closing the page still loses an unsubmitted in-memory draft; already
+uploaded videos, saved billing addresses and submitted campaigns remain on the
+server. No migrations or dependency changes are needed for this UI update.

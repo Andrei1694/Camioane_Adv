@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/context'
 import RouteDiagram from '../../components/RouteDiagram'
 import { calculatorCopy } from './copy'
-import AccountStep from './AccountStep'
+import CampaignFlow from './CampaignWizard'
+import { useCampaignFlow } from './campaignFlowState'
+import { CampaignFlowProvider } from './CampaignFlowProvider'
 import { estimateCampaign, initialStart, localDateTime, isFutureStart } from './calculator'
 import '../../LandingWireframe.css'
 import './NewCampaignPage.css'
@@ -16,7 +18,7 @@ function CampaignCalculator() {
   const [route, setRoute] = useState(0)
   const [start, setStart] = useState(initialStart)
   const [minimumStart] = useState(() => localDateTime(new Date()))
-  const [step, setStep] = useState(1)
+  const { complete } = useCampaignFlow()
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const budget = Number(budgetInput)
@@ -33,21 +35,18 @@ function CampaignCalculator() {
   const fullDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
   useEffect(() => { document.title = t.title + ' · BUCUREȘTI / ADS' }, [t.title])
-  useEffect(() => { heading.current?.focus() }, [step])
 
   function continueCampaign(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (budgetValid && validDate && isFutureStart(start)) setStep(2)
+    if (budgetValid && validDate && isFutureStart(start)) complete(1)
   }
 
-  if (step === 2) return <AccountStep draft={{ product: 'Start', budget, route, start }} onBack={() => setStep(1)} />
 
-  return <div className="wf-page campaign-page">
+  const calculator = <div className="wf-page campaign-page">
     <div className="campaign-header"><a href="/">‹ {t.back}</a></div>
     <main id="main" className="campaign-main">
-      <h1 ref={heading} tabIndex={-1}>{step === 1 ? t.title : t.next}</h1>
-      <p className="campaign-subtitle">{t.step} {step} / 7 · {t.subtitle}</p>
-      {step === 1 ? <form onSubmit={continueCampaign}>
+      <h1 ref={heading} tabIndex={-1}>{t.title}</h1>
+      <form onSubmit={continueCampaign}>
         <div className="campaign-calculator">
           <div className="campaign-metrics" aria-live="polite"><div><span>{t.totals}</span><strong>{budgetValid ? number.format(estimate.total) : '—'}</strong></div><div><span>{t.average}</span><strong>{budgetValid ? '≈' + number.format(estimate.average) : '—'}</strong></div></div>
           <p className="campaign-estimate" aria-live="polite">{budgetValid && validDate ? `${dateFormat.format(date)} – ${dateFormat.format(end)} · ${t.about} ${estimate.days} ${t.days}` : '—'}</p>
@@ -65,12 +64,13 @@ function CampaignCalculator() {
           <p className="campaign-disclaimer">{t.demo}</p>
         </div>
         <div className="campaign-submit">{!budgetValid && <p role="alert">{t.invalid}</p>}<button type="submit" className="wf-button wf-dark">{t.continue}</button></div>
-      </form> : <div className="campaign-next"><p>{t.pending}</p><button className="wf-button" onClick={() => setStep(1)}>{t.edit}</button></div>}
+      </form>
       <dialog ref={dialog} className="campaign-dialog" aria-labelledby="route-dialog-title"><div><h2 id="route-dialog-title">{t.route} {route + 1}</h2><button className="wf-button" type="button" onClick={() => dialog.current?.close()}>{t.close}</button></div><RouteDiagram route={route} /><p>{copy.routeNote}</p></dialog>
     </main>
   </div>
+  return <CampaignFlow draft={{ product: 'Start', budget, route, start }} calculator={calculator} />
 }
 
 export default function NewCampaignPage() {
-  return <CampaignCalculator />
+  return <CampaignFlowProvider><CampaignCalculator /></CampaignFlowProvider>
 }

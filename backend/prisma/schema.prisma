@@ -148,6 +148,9 @@ model User {
   creditBalance             Int                 @default(0)
   avatar                    UserAvatar?
   billing                   UserBilling?
+  billingProfiles           BillingProfile[]
+  submissions               CampaignSubmission[]
+  campaignPromotion         CampaignPromotion?
   files                     UploadedFile[]
   creditPurchases           CreditPurchase[]    @relation("CreditPurchaseUser")
   settledCreditPurchases    CreditPurchase[]    @relation("CreditPurchaseSettler")
@@ -184,6 +187,32 @@ model UserBilling {
   updatedAt   DateTime @updatedAt @db.Timestamptz(3)
 }
 
+enum BillingCustomerType {
+  INDIVIDUAL
+  COMPANY
+}
+
+/// Reusable personal/company addresses owned by an account.
+model BillingProfile {
+  id           String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String              @db.Uuid
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customerType BillingCustomerType
+  name         String              @db.VarChar(200)
+  cui          String?             @db.VarChar(12)
+  phone        String?             @db.VarChar(16)
+  address      String              @db.VarChar(500)
+  email        String              @db.VarChar(254)
+  version      Int                 @default(1)
+  /// Designated company profile mirrored by the existing admin billing editor.
+  legacyKey    String?             @db.VarChar(16)
+  createdAt    DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([userId, legacyKey])
+  @@index([userId, createdAt, id])
+}
+
 model UploadedFile {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   ownerId         String?  @db.Uuid
@@ -198,6 +227,9 @@ model UploadedFile {
   @@unique([storageProvider, storageKey])
   @@index([ownerId, createdAt, id])
   @@index([createdAt, id])
+  durationSeconds Float?
+  deleting        Boolean @default(false)
+  submissions     CampaignSubmission[]
 }
 
 /// A request to buy credits with money. Credits reach the balance only through
@@ -247,4 +279,59 @@ model CreditTransaction {
   createdAt    DateTime              @default(now()) @db.Timestamptz(3)
 
   @@index([userId, createdAt, id])
+}
+
+/// RON promotional allowance, separate from the legacy purchased-credit system.
+model CampaignPromotion {
+  userId     String   @id @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantMinor Int      @default(5000)
+  usedMinor  Int      @default(0)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+}
+
+enum SubmissionStatus {
+  UNDER_REVIEW
+  AWAITING_PAYMENT
+}
+
+enum SubmissionPaymentStatus {
+  CREDIT_COVERED
+  PENDING
+}
+
+/// Advertiser requests; independent from the existing admin schedule editor.
+model CampaignSubmission {
+  id                 String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId            String?                 @db.Uuid
+  owner              User?                   @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  fileId             String                  @db.Uuid
+  file               UploadedFile            @relation(fields: [fileId], references: [id], onDelete: Restrict)
+  requestKey         String                  @db.Uuid
+  requestHash        String                  @db.VarChar(64)
+  name               String                  @db.VarChar(200)
+  product            String                  @db.VarChar(8)
+  route              Int
+  targeting          String?                 @db.VarChar(16)
+  startLocal         String                  @db.VarChar(16)
+  timeZone           String                  @default("Europe/Bucharest") @db.VarChar(32)
+  timeFrom           String                  @db.VarChar(5)
+  timeTo             String                  @db.VarChar(5)
+  operatingDays      Int
+  endLocal           String                  @db.VarChar(10)
+  durationSeconds    Int
+  unitPriceMinor     Int
+  budgetMinor        Int
+  playbacks          Int
+  currency           String                  @default("RON") @db.Char(3)
+  creditAppliedMinor Int
+  dueMinor           Int
+  billingSnapshot    Json
+  status             SubmissionStatus
+  paymentStatus      SubmissionPaymentStatus
+  createdAt          DateTime                @default(now()) @db.Timestamptz(3)
+
+  @@unique([ownerId, requestKey])
+  @@index([ownerId, createdAt, id])
+  @@index([createdAt, id])
 }

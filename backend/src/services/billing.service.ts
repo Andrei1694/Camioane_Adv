@@ -24,12 +24,22 @@ export async function getBilling(actor: SessionIdentity, userId: string): Promis
 export async function saveBilling(actor: SessionIdentity, userId: string, data: BillingData): Promise<PublicBilling> {
   return serializable(async (tx) => {
     await loadBilling(tx, actor, userId);
-    return tx.userBilling.upsert({
+    const saved = await tx.userBilling.upsert({
       where: { userId },
       create: { userId, ...data },
       update: data,
       select: publicSelect,
     });
+    const profileData = {
+      customerType: 'COMPANY' as const, name: saved.companyName, cui: saved.cui,
+      address: saved.address, email: saved.email, phone: null,
+    };
+    await tx.billingProfile.upsert({
+      where: { userId_legacyKey: { userId, legacyKey: 'company' } },
+      create: { userId, legacyKey: 'company', ...profileData },
+      update: { ...profileData, version: { increment: 1 } },
+    });
+    return saved;
   }, conflictMessage);
 }
 
@@ -37,5 +47,6 @@ export async function removeBilling(actor: SessionIdentity, userId: string): Pro
   await serializable(async (tx) => {
     await loadBilling(tx, actor, userId);
     await tx.userBilling.deleteMany({ where: { userId } });
+    await tx.billingProfile.deleteMany({ where: { userId, legacyKey: 'company' } });
   }, conflictMessage);
 }

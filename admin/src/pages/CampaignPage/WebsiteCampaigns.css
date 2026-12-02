@@ -1,0 +1,65 @@
+.website-campaigns { margin-block: 32px 40px; }
+.website-campaigns-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
+.website-campaigns-heading h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.website-campaigns-heading p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+.website-campaigns-count { flex: none; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.website-campaigns-list { display: grid; gap: 16px; }
+.website-campaigns-empty { padding: 32px 24px; border: 1px dashed var(--control-border); border-radius: 12px; text-align: center; color: var(--muted); }
+.website-campaigns-empty h3 { margin: 0 0 8px; color: var(--text); font-size: 16px; }
+.website-campaigns-empty p { margin: 0; }
+.website-campaign-card { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 24px; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.website-campaign-media { min-width: 0; align-self: start; }
+.website-campaign-video-frame { aspect-ratio: 16 / 10; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--frame); }
+.website-campaign-video-frame video { display: block; width: 100%; height: 100%; object-fit: contain; background: #151c24; }
+.website-campaign-video-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; height: 100%; padding: 16px; color: var(--muted); text-align: center; }
+.website-campaign-video-placeholder svg { flex: none; }
+.website-campaign-video-placeholder p { margin: 0; font-size: 12px; overflow-wrap: anywhere; }
+.website-campaign-media-caption { display: flex; align-items: baseline; gap: 10px; margin-top: 10px; font-size: 12px; }
+.website-campaign-media-caption span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.website-campaign-media-caption a { flex: none; margin-left: auto; }
+.website-campaign-content { min-width: 0; }
+.website-campaign-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.website-campaign-eyebrow { color: var(--muted); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+.website-campaign-title-row h3 { margin: 4px 0 0; font-size: 18px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.website-campaign-badge { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 4px 9px; border-radius: 6px; font-size: 11px; line-height: 1.5; font-weight: 500; }
+.website-campaign-badge > span { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.website-campaign-badge.is-review { color: var(--data-ink); background: var(--data-pale); }
+.website-campaign-badge.is-warning { color: var(--pill-warning-ink); background: var(--pill-warning-bg); }
+.website-campaign-badge.is-positive { color: var(--pill-positive-ink); background: var(--pill-positive-bg); }
+.website-campaign-client { margin: 8px 0 16px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.website-campaign-client span { margin-inline: 3px; }
+.website-campaign-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 12px; }
+.website-campaign-facts > div + div { border-left: 1px solid var(--border); padding-left: 14px; }
+.website-campaign-facts dt { color: var(--muted); font-size: 11px; }
+.website-campaign-facts dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.website-campaign-schedule { margin: 16px 0 0; font-size: 12px; color: var(--muted); line-height: 1.7; }
+.website-campaign-details { margin-top: 16px; border-top: 1px solid var(--border); }
+.website-campaign-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px 0; cursor: pointer; list-style: none; font-size: 12px; font-weight: 500; }
+.website-campaign-details > summary::-webkit-details-marker { display: none; }
+.website-campaign-details > summary:hover { color: var(--data); }
+.website-campaign-details > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: 2px; }
+.website-campaign-details[open] > summary svg { transform: rotate(180deg); }
+.website-campaign-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-block: 20px; }
+.website-campaign-detail-grid section { min-width: 0; }
+.website-campaign-detail-grid h4 { margin: 0 0 10px; font-size: 12px; font-weight: 600; }
+.website-campaign-detail-grid p, .website-campaign-detail-grid a { margin: 4px 0; font-size: 12px; overflow-wrap: anywhere; }
+.website-campaign-billing-name { font-weight: 500; }
+.website-campaign-values { margin: 12px 0 0; font-size: 12px; }
+.website-campaign-values > div { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.website-campaign-values dt { color: var(--muted); }
+.website-campaign-values dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.website-campaign-values > div:last-child { padding-top: 8px; border-top: 1px solid var(--border); font-weight: 600; }
+.website-campaign-reference { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+.website-campaign-reference code { font: 10px/1.6 var(--mono); overflow-wrap: anywhere; }
+.website-campaign-hint { margin: 12px 0 0; color: var(--muted); font-size: 11px; }
+.website-campaign-status-note { margin: 14px 0 0; padding: 10px 12px; border-radius: 6px; background: var(--hover); color: var(--muted); font-size: 11px; }
+@media (max-width: 1000px) {
+  .website-campaign-card { grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 20px; }
+  .website-campaign-title-row { flex-wrap: wrap; gap: 8px; }
+}
+@media (max-width: 700px) {
+  .website-campaign-card { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 20px; }
+  .website-campaign-video-frame { aspect-ratio: 16 / 9; }
+  .website-campaign-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .website-campaigns-heading { gap: 12px; }
+}

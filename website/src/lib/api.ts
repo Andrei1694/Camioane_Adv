@@ -1,3 +1,6 @@
+import type { UploadedVideo, CampaignQuote, QuoteInput, SubmissionInput, SavedCampaign } from './submissions'
+import type { BillingFields, BillingProfiles, CustomerType } from './billing'
+import { getEmailError } from './user'
 import { sessionSignal, signOut, useSession } from '../auth/session'
 import { roles } from './user'
 import type { Credentials, LoginResult, User } from './user'
@@ -79,7 +82,7 @@ function decodeLogin(value: unknown): LoginResult {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PUT'
   body?: unknown
   signal?: AbortSignal
   /** Milliseconds before the request gives up; 15 s by default. */
@@ -130,7 +133,113 @@ async function request<T>(path: string, decode: (value: unknown) => T, options: 
   }
 }
 
+function decodeBillingProfile(data: unknown): BillingProfiles[number] {
+  if (!record(data) || typeof data.id !== 'string' || !/^[0-9a-f-]{36}$/.test(data.id)
+    || typeof data.name !== 'string' || !data.name.trim() || data.name.length > 200
+    || typeof data.address !== 'string' || !data.address.trim() || data.address.length > 500
+    || typeof data.email !== 'string' || getEmailError(data.email) || !isTimestamp(data.updatedAt)
+    || typeof data.version !== 'number' || !Number.isInteger(data.version) || data.version < 1
+    || !['COMPANY', 'INDIVIDUAL'].includes(String(data.customerType))) throw new ApiError(0, 'Invalid billing response');
+  const type = data.customerType === 'COMPANY' ? 'company' : 'individual';
+  if (type === 'company' && (typeof data.cui !== 'string' || !/^(RO)?[1-9]\d{1,9}$/.test(data.cui))) throw new ApiError(0, 'Invalid billing response');
+  if (type === 'individual' && (typeof data.phone !== 'string' || !/^\+?\d{7,15}$/.test(data.phone))) throw new ApiError(0, 'Invalid billing response');
+  return { id: data.id, version: data.version, type, name: data.name, address: data.address, email: data.email,
+    cui: typeof data.cui === 'string' ? data.cui : '', phone: typeof data.phone === 'string' ? data.phone : '' };
+}
+
+function decodeQuote(value: unknown): CampaignQuote {
+  if (!record(value) || value.currency !== 'RON' || value.capacityConfirmed !== false || typeof value.endLocal !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.endLocal)) throw new ApiError(0, 'Invalid campaign quote');
+  for (const key of ['durationSeconds', 'unitPriceMinor', 'playbacks', 'operatingDays', 'budgetMinor', 'creditAppliedMinor', 'dueMinor']) if (typeof value[key] !== 'number' || !Number.isSafeInteger(value[key]) || (value[key] as number) < 0) throw new ApiError(0, 'Invalid campaign quote');
+  if ((value.creditAppliedMinor as number) + (value.dueMinor as number) !== value.budgetMinor) throw new ApiError(0, 'Invalid campaign totals');
+  return value as unknown as CampaignQuote;
+}
+export function decodeSavedCampaign(value: unknown): SavedCampaign {
+  if (!record(value) || typeof value.id !== 'string' || typeof value.name !== 'string' || !['Start', 'Plus'].includes(String(value.product))
+    || !['UNDER_REVIEW', 'AWAITING_PAYMENT'].includes(String(value.status)) || !['CREDIT_COVERED', 'PENDING'].includes(String(value.paymentStatus))
+    || typeof value.startLocal !== 'string' || !isTimestamp(value.createdAt) || !record(value.file) || typeof value.file.id !== 'string'
+    || typeof value.file.originalName !== 'string' || value.file.downloadUrl !== '/files/' + value.file.id + '/download'
+    || !record(value.billingSnapshot) || typeof value.billingSnapshot.name !== 'string' || typeof value.billingSnapshot.address !== 'string' || typeof value.billingSnapshot.email !== 'string') throw new ApiError(0, 'Invalid saved campaign');
+  decodeQuote(value);
+  return value as unknown as SavedCampaign;
+}
+function uploadVideo(file: File, progress: (loaded: number, total: number) => void, signal?: AbortSignal): Promise<UploadedVideo> {
+  const state = useSession.getState();
+  if (!state.session) return Promise.reject(new ApiError(401, 'Unauthorized'));
+  const global = sessionSignal();
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    let completed = false;
+    function finish(error?: Error, value?: UploadedVideo) {
+      if (completed) return;
+      completed = true;
+      signal?.removeEventListener('abort', abort);
+      global.removeEventListener('abort', abort);
+      if (error) reject(error); else resolve(value!);
+    }
+    function abort() { xhr.abort(); finish(new DOMException('Cancelled', 'AbortError')); }
+    if (signal?.aborted || global.aborted) { abort(); return; }
+    xhr.open('POST', apiBase() + '/files');
+    xhr.timeout = 600000;
+    xhr.setRequestHeader('Authorization', 'Bearer ' + state.session!.accessToken);
+    xhr.upload.onprogress = (event) => { if (!completed) progress(event.loaded, event.lengthComputable ? event.total : file.size); };
+    xhr.onerror = () => finish(new ApiError(0, 'Upload failed. Check your connection.'));
+    xhr.ontimeout = () => finish(new ApiError(0, 'Upload timed out.'));
+    xhr.onabort = () => finish(new DOMException('Cancelled', 'AbortError'));
+    xhr.onload = () => {
+      if (global.aborted || state.revision !== useSession.getState().revision) { abort(); return; }
+      let data: unknown;
+      try { data = JSON.parse(xhr.responseText); } catch { finish(new ApiError(0, 'Invalid upload response')); return; }
+      if (xhr.status === 401) signOut('Sesiunea nu mai este validă.');
+      if (xhr.status < 200 || xhr.status >= 300) { finish(new ApiError(xhr.status, record(data) && typeof data.error === 'string' ? data.error : 'Upload failed')); return; }
+      const value = record(data) ? data.file : null;
+      if (!record(value) || typeof value.id !== 'string' || value.mimeType !== 'video/mp4' || typeof value.originalName !== 'string' || typeof value.size !== 'number'
+        || typeof value.durationSeconds !== 'number' || !Number.isFinite(value.durationSeconds) || value.durationSeconds <= 0) { finish(new ApiError(0, 'Invalid video metadata')); return; }
+      finish(undefined, { id: value.id, size: value.size, originalName: value.originalName, durationSeconds: value.durationSeconds });
+    };
+    signal?.addEventListener('abort', abort, { once: true });
+    global.addEventListener('abort', abort, { once: true });
+    const body = new FormData(); body.append('file', file); xhr.send(body);
+  });
+}
+
 export const api = {
+  uploadVideo,
+  campaignQuote: (input: QuoteInput, signal?: AbortSignal) => request('/campaign-submissions/quote', (data) => {
+    if (!record(data)) throw new ApiError(0, 'Invalid campaign quote'); return decodeQuote(data.quote);
+  }, { method: 'POST', body: input, authenticated: true, signal }),
+  submitCampaign: (input: SubmissionInput, signal?: AbortSignal) => request('/campaign-submissions', (data) => {
+    if (!record(data)) throw new ApiError(0, 'Invalid campaign response'); return decodeSavedCampaign(data.campaign);
+  }, { method: 'POST', body: input, authenticated: true, signal }),
+  campaigns: (offset: number, signal: AbortSignal) => request('/campaign-submissions?limit=20&offset=' + offset, (data) => {
+    if (!record(data) || !Array.isArray(data.campaigns) || typeof data.total !== 'number') throw new ApiError(0, 'Invalid campaign list');
+    return { campaigns: data.campaigns.map(decodeSavedCampaign), total: data.total };
+  }, { authenticated: true, signal }),
+  downloadVideo: async (id: string, signal?: AbortSignal) => {
+    const state = useSession.getState(); const global = sessionSignal();
+    if (!state.session) throw new ApiError(401, 'Unauthorized');
+    const response = await fetch(apiBase() + '/files/' + encodeURIComponent(id) + '/download', { credentials: 'omit', cache: 'no-store', headers: { Authorization: 'Bearer ' + state.session.accessToken }, signal: AbortSignal.any([global, AbortSignal.timeout(600000), ...(signal ? [signal] : [])]) });
+    if (response.status === 401) signOut();
+    if (!response.ok) throw new ApiError(response.status, 'Download failed');
+    const blob = await response.blob();
+    if (global.aborted || state.revision !== useSession.getState().revision) throw new DOMException('Cancelled', 'AbortError');
+    return blob;
+  },
+  billingProfiles: (userId: string, signal: AbortSignal): Promise<BillingProfiles> => request('/users/' + encodeURIComponent(userId) + '/billing-profiles', (data) => {
+    if (!record(data) || !Array.isArray(data.profiles)) throw new ApiError(0, 'Invalid billing response');
+    return data.profiles.map(decodeBillingProfile);
+  }, { signal, authenticated: true }),
+  saveBillingProfile: (userId: string, type: CustomerType, fields: BillingFields, signal?: AbortSignal) => {
+    const path = '/users/' + encodeURIComponent(userId) + '/billing-profiles' + (fields.id ? '/' + encodeURIComponent(fields.id) : '');
+    const body = { type, name: fields.name, address: fields.address, email: fields.email,
+      ...(type === 'company' ? { cui: fields.cui } : { phone: fields.phone }), ...(fields.id ? { version: fields.version } : {}) };
+    return request(path, (data) => {
+      if (!record(data)) throw new ApiError(0, 'Invalid billing response');
+      return decodeBillingProfile(data.profile);
+    }, { method: fields.id ? 'PUT' : 'POST', body, authenticated: true, signal });
+  },
+  register: (credentials: Credentials, signal?: AbortSignal) => request('/users/register', decodeLogin, {
+    method: 'POST', body: credentials, signal, sessionBound: true,
+  }),
   login: (credentials: Credentials, signal?: AbortSignal) => request('/users/login', decodeLogin, {
     method: 'POST', body: credentials, signal, sessionBound: true,
   }),

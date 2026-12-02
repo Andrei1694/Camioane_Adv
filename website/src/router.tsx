@@ -19,8 +19,10 @@ import { queryClient } from './lib/queryClient'
 function RootLayout() {
   const { copy } = useLanguage()
   const revision = useSession((state) => state.revision)
+  const path = useLocation({ select: (location) => location.pathname })
+  const isWizard = path === '/campanie-noua' || path === '/campanie-plus'
   useEffect(startSessionSync, [])
-  return <><a className="skip-link" href="#main">{copy.skip}</a><SiteHeader /><Outlet key={revision} /></>
+  return <><a className="skip-link" href="#main">{copy.skip}</a><SiteHeader /><Outlet key={isWizard ? 'campaign-wizard' : revision} /></>
 }
 
 function LandingPage() {

@@ -11,8 +11,13 @@
 	header {
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
-		Content-Security-Policy "frame-ancestors 'none'"
 	}
+
+	# Only the embedded truck preview may be framed by this same website.
+	@truckPreview path /truck-preview/index.html /truck-preview/
+	header @truckPreview Content-Security-Policy "frame-ancestors 'self'"
+	@notTruckPreview not path /truck-preview/index.html /truck-preview/
+	header @notTruckPreview Content-Security-Policy "frame-ancestors 'none'"
 
 	handle /assets/* {
 		@exists file

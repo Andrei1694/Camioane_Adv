@@ -420,3 +420,22 @@ For documentation-only changes, compare descriptions and values with the linked 
 For application changes, follow [AGENTS.md](AGENTS.md): run `npm run build` and `npm run lint` from `admin/`, then exercise the changed UI in a browser when available. Existing frontend tests run with Vitest through `npm test`; do not describe build/lint as passing tests. Write or modify tests, and inspect logs, only when explicitly requested.
 
 For visual and interaction checks, use 1440px, 768px and 390px widths plus the affected component's breakpoint. Check keyboard operation, focus return, loading/empty/error/pending states, long filenames and emails, right-aligned figures, container scrolling and touch controls. Confirm that sample notices, draft/save semantics and formatting units remain accurate. Update this guide in the same change when a documented frontend pattern changes; coordinate shared token changes through the root guide.
+
+
+## Website campaign request cards
+
+The received-request section at `/campaign` uses page-local `WebsiteCampaignCard`
+and `WebsiteCampaignVideo` components with `WebsiteCampaigns.css`. Each flat,
+bordered card has a 260px video column and a flexible information column. Below
+700px the preview stacks above the information. Product, campaign name, client,
+budget and estimated playbacks are visible before expanding the native details.
+Review uses the pale data colour, pending payment amber and covered credit green;
+all badges also carry explicit text. The expanded area groups payment, billing
+and reference IDs with consistent definition-list rows and quiet separators.
+
+Only previews in the viewport download their authenticated original MP4; the API
+has no thumbnail or Range endpoint. They use muted native controls without
+autoplay. Leaving the viewport/page cancels unused requests, clears the private
+blob cache and revokes object URLs. Unsupported videos retain a download link;
+network errors offer retry. Status is read-only: the submission API has no
+lifecycle-update endpoint, and calendar Campaign records remain separate drafts.

@@ -1,5 +1,6 @@
+import type { Size } from '../../lib/framing'
+
 export interface Placement { x: number, y: number, scale: number }
-export interface Size { width: number, height: number }
 
 export const defaultPlacement: Placement = { x: 0, y: 0, scale: 1 }
 

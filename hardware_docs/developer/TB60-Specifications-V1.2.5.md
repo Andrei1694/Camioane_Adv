@@ -17,4 +17,6 @@ Source: [TB60-Specifications-V1.2.5.pdf](../TB60-Specifications-V1.2.5.pdf) Vers
 
 ## App implications and unknowns
 
+The [truck LED reference](../Truck-LED-Screens-and-Signal.md#controller-connections-and-limits) compares the HDMI input limits with the onboard decoder and LED load, using the truck’s 2304 × 512 working canvas.
+
 Compared with [V1.1.0](TB60-Specifications-V1.1.0.md), this edition reduces playback counts and H.264 frame rate, changes USB support and contradicts its network-coexistence wording. Installed firmware, usable free storage, actual screen geometry, optional modules, and the referenced ultra-long/scaling guides remain unconfirmed.

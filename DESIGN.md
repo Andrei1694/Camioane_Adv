@@ -26,6 +26,7 @@ The system follows one idea: the admin screens are tools people work in every da
 | Brand artwork | `assets/app-icon/` |
 | Mobile tokens, type scale and touch sizes | `mobile/src/lib/theme.ts` |
 | Mobile buttons and screen frame | `mobile/src/components/Button.tsx`, `Screen.tsx` |
+| Physical screen proportions and pixel coordinates used in the editor and HDMI views | [Truck LED reference · where each pixel goes](hardware_docs/Truck-LED-Screens-and-Signal.md#where-each-pixel-goes) |
 | Website: its layout, type, components and their sources | `website/DESIGN.md` |
 
 ## Principles

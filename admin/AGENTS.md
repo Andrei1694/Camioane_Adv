@@ -68,10 +68,28 @@ following the package-specific rules as well.
   fallback lives in the pure `screenLayout.ts`; preview and rendering share its
   placement maths and the editable canvas/regions. Shared presets use
   `/screen-presets`, `screenPresetsKey(revision)` and `handleAdminError`.
+  The [truck LED layout comparison](../hardware_docs/Truck-LED-Screens-and-Signal.md#where-each-pixel-goes) explains why the editor and simulator start with different regions.
   Keep an independent loaded preset/version; conflicts preserve edits until
   explicit reload or saving as new. Conversion snapshots the layout and preset
   name, creates an MP4 in the browser and uploads only that result as a new file. `RenderProgress` in `src/components/`
   is shared with the video editor; never replace the source file.
+- The truck-screen simulator lives under `src/pages/SimulatorPage/` (admin-only,
+  lazy-loaded at `/simulator` and `/files/$fileId/simulator`). It draws clip, HDMI
+  picture, then each panel's LEDs (`useSimulatorDrawing.ts`). `truckScreen.ts` mirrors
+  `mobile/src/features/truck-screen/profile.ts`: keep panel sizes, fit suggestions and
+  composition in step with it, so a clip looks as the phone prepares it. Panel sizes
+  in cm are measured; LED counts and positions are Version B and unconfirmed, so keep
+  the visible note until they are read on the truck. Signal, grid and zoom are per
+  browser in `camioane.simulator.v1`; the clip list is not saved. `useClips.ts` keeps
+  the playback list's identity while other clips download. When a clip becomes ready,
+  preserve the current clip's position and update the next preload. `SignalMap` renders
+  the HDMI picture's canvas, which the drawing hook fills.
+  `SimulatorGuide` and `SimulatorHelp` explain the page in plain Romanian: update
+  them with any behaviour, size or certainty they describe, and keep figures computed
+  (`fitOutcome`) where they can be.
+- `src/lib/useDisplayPlayback.ts` plays lists for both the simulator and display
+  playback; `src/lib/framing.ts` holds the contain/cover maths shared with the
+  van-screen converter. `FilePickerDialog` and `NumericField` are shared components.
 - Display playback lives under `src/pages/DisplayPage/`, lazy-loaded at `/display`
   and `/files/$fileId/display` for every signed-in role. A same-origin popup hosts
   a React portal with two muted video elements, preloading the next playlist item;
@@ -182,6 +200,10 @@ passing when only the build and lint checks were run.
 - `renderPage` supplies an in-memory router, the existing query client and auth
   contexts. Guard tests exercise the real `Authenticated` provider. Use
   `authenticate` to seed a session for isolated management-page tests.
+- `tests/simulator-parity.test.ts` executes the real phone profile from the sibling
+  `mobile/` checkout. Keep its import path computed at runtime. A static import
+  (including a type import) would pull mobile code into the admin TypeScript
+  build, which runs in an admin-only Docker context.
 - Shared setup clears DOM, storage, queries, session state and notifications and
   restores clocks, browser stubs and spies. Components must clean up their own
   listeners and requests. Register teardown for manually started subscriptions

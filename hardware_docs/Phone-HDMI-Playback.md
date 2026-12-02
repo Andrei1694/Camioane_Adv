@@ -1,6 +1,6 @@
 # Phone app playback through TB60 HDMI
 
-Updated: 2026-11-29.
+Field observations last updated on 2 December 2026. For the signal-path diagram, current playback instructions and field recording sheet, see the [Truck LED screens and signal reference](Truck-LED-Screens-and-Signal.md).
 
 A single TB60 drives all three sides of the car, as confirmed by the owner. A custom phone app can supply the combined picture through HDMI, provided the phone and adapter support the required output mode. Compatibility cannot be guaranteed across all phone models.
 
@@ -90,7 +90,7 @@ The owner photographed the car's screens at an auto-wash while testing video and
 | [13](evidence/truck/13-tape-narrow-strip-edge.jpeg) | A horizontal tape from the left side's front edge, next to the cab, to where the lit area starts. |
 | [14](evidence/truck/14-led-pixel-closeup-tape.jpeg) | Close-up of the LED pixels with a tape, probably along the top edge of the dark square from photo 15. |
 | [15](evidence/truck/15-tape-dark-square.jpeg) | A person measuring a dark square of about 25 cm inside a lit area, along the panel's lower edge. |
-| [Video 1](evidence/truck/16-video-1.mp4), [video 2](evidence/truck/17-video-2.mp4) | 576 × 1024 (about 28 s) and 832 × 464 (about 12 s). I have not reviewed their content. |
+| [Video 1](evidence/truck/16-video-1.mp4), [video 2](evidence/truck/17-video-2.mp4) | 576 × 1024, 30 fps (about 28 s) and 832 × 464, 60 fps (about 12 s). Reviewed from extracted frames on 2026-12-01. Video 1 pans around the truck while what looks like the phone's Photos app is mirrored on all three sides. Video 2 pans around the cab and the left side, which shows one landscape picture. See [Photo measurements](#photo-measurements). |
 
 What the photos suggest, none of it confirmed:
 
@@ -120,6 +120,8 @@ Read from the photos on 2026-11-26. Tape readings are measured; sizes taken from
 | 11 | Right side, cab end next to the open cabinet | About 74 cm of dark LEDs; the tape's starting point is out of frame. |
 | 14 | LED close-up | LED spacing of 28.8 photo pixels against 70.8 photo pixels per tape centimetre: about 4.05 mm ± 4%. |
 | 15, 14 | Bottom edge of a lit screen | Dark square about 25 × 25 cm. |
+| Video 1 (read 2026-12-01) | Right side, mirrored phone screen | Last lit pixels about 220–226 cm from the rear corner, so about 74–80 cm dark at the cab end. Estimated from perspective in two frames, about ±5 cm. |
+| Video 2 (read 2026-12-01) | Left side | Lit across its full width and height by one landscape picture. The panel above the cab is dark. The source of the picture was not recorded. |
 
 What these suggest, inferred and unconfirmed:
 
@@ -137,10 +139,30 @@ What these suggest, inferred and unconfirmed:
   | Dark LEDs at the right side's cab end (photo 11) | 75 cm | 74 cm |
   | Lit height (photos 08, 09), for a frame 1056 px high | 85 cm | 86 cm |
 
-  In video 1 the mirrored picture also runs from left to rear to right without repeating. The cause of the 2112 px width is unknown: the HDMI mode was not recorded, and it is not the 1920 px assumed earlier.
+  In video 1 the mirrored picture also runs from left to rear to right without repeating, and its last lit pixels on the right side match the 75 cm dark end, although the source was system mirroring and not our player. The cause of the 2112 px width is unknown: the HDMI mode was not recorded, and it is not the 1920 px assumed earlier. 1920 × 1.1 is 2112, but a centred 1920 × 1080 frame scaled by 1.1 with no offset would light only about 60 cm.
+- **The test composite was probably not contain everywhere (2026-12-01).** In photo 07 the rear block and strip start at the same height, about 88 cm above the bottom edge. Assuming a Version A composite at scale 0.917 in a frame 1056 px high, contain on the left and cover on the middle and right put all three tops at y ≈ 293. Contain on all three would put them at y ≈ 293, 396 and 343. The [truck LED reference](Truck-LED-Screens-and-Signal.md#what-the-truck-tests-showed) lists the explanations that remain and the readings that separate them.
+- **The dark bands on the left side are not missing LEDs (2026-12-01).** Video 2 shows the whole side lit, including the cab end and the area near the rear corner.
 - **Superseded:** the earlier reading that the rear starts near HDMI x 891 assumed the 67 cm block and a 1920 px frame. Its rear figures (152, 17, 32 cm) also fit the model above.
-- **The right side** is lit from the rear corner and dark towards the cab (photo 02), as a frame narrower than 2304 px would leave it. The unknown tape start in photo 11 keeps this weak evidence.
+- **The right side** is lit from the rear corner and dark towards the cab (photo 02), as a frame narrower than 2304 px would leave it. The unknown tape start in photo 11 keeps that reading weak. Video 1 is a separate estimate.
 - **Possible dead LED module.** The square in photo 15 is dark inside an otherwise white picture, aligned with the panel's bottom edge and exactly one module in size. Check it with a full-white picture before attributing it to the video.
+
+## Monitor check (2026-12-02)
+
+Until this check, the player had reached real HDMI only in its first version, on the truck on 19 November. On 2 December the Release build installed on 29 November drove an Acer monitor from the iPhone 15 Pro Max. The adapter, cable and iOS version were not recorded. The 1080p grid looked sharp and the 720p grid soft, so the monitor is probably 1920 × 1080 native. Photos are in [evidence/monitor](evidence/monitor/).
+
+| Check | Result | Photo |
+| --- | --- | --- |
+| Display and modes | The app reported **1920 × 1080** and offered 640 × 480, 720 × 480, 720 × 576, 800 × 600, 1024 × 768, 1280 × 720, 1152 × 864, 1280 × 800, 1280 × 960, 1440 × 900, 1280 × 1024, 1680 × 1050, 1920 × 1080 and 3840 × 2160. | [02](evidence/monitor/02-calibration-offered-modes.webp) |
+| **Grilă** at 1920 × 1080 | Labels run to 1792 across and 1024 down, the border shows on all four edges and the cells are square. The monitor neither cropped nor stretched the frame. | [01](evidence/monitor/01-grid-1920x1080.webp) |
+| Mode switch | Choosing 1280 × 720 in **Calibrare ecrane** changed the output: the grid ended at 1152 across and 640 down. Choosing 1920 × 1080 switched back. The simulator had never switched modes. | [04](evidence/monitor/04-grid-1280x720-after-switch.webp) |
+| Placement | `flower.mp4` (960 × 540) played on HDMI. At 1:1 from 0,0 it filled the top-left quarter. | [03](evidence/monitor/03-flower-1to1-top-left.jpg) |
+| Truck video at 1:1 | The 2304 × 512 sample used the top 512 rows. Its first two copies were whole and the third was cut at the monitor's right edge, x 1920. The black gaps between copies belong to the sample's Version A layout. | [05](evidence/monitor/05-truck-video-1to1.webp) |
+| **Cadre**, **1:1 din stânga-sus** | Left (x 0–1024) and rear (x 1024–1536) were complete: white border, yellow corners and round circle. The right panel (x 1536–2304) was cut at x 1920, through its circle. Magenta filled the rows below 512, which no panel reads; on a monitor that is expected. | [06](evidence/monitor/06-cadre-1to1-top-left.webp) |
+| **Cadre**, **Întins pe tot cadrul** | Left x 0–853, rear x 853–1280 and right x 1280–1920, each y 0–1080, with every border and corner and no magenta. The circles were tall ovals, as expected on a display that does not stretch its input. | [07](evidence/monitor/07-cadre-stretched.webp) |
+
+What this establishes: the phone, its adapter and the current native player put the video and the test pictures where the app says, read a display's offered modes and switch between them. On the truck, the same list shows directly whether the TB60 offers a mode at least 2304 px wide. The check says nothing about the TB60's modes, mapping or scaling.
+
+Not checked yet: **Playlist HDMI** on a real display, ten minutes of playback with the phone dimmed, unplugging and reconnecting, switching apps, locking, the phone's crop warning text, and Android.
 
 ## Working ViPlex layout
 
@@ -188,7 +210,7 @@ On the truck:
 4. If the TB60 scales incoming pixels by `k`, set the app scale to **1/k** (enter **100/k %**). Turn the grid off and inspect the sample while adjusting X/Y and scale. A single uniform transform cannot repair inconsistent per-panel mappings.
 5. Record the negotiated mode, offered modes, all corner readings and final X/Y/scale. Play the 2304 × 512 sample and verify every region's edges on all three screens.
 
-To preserve the full canvas at 1:1, test a custom **2304 × 512 EDID** in **ViPlex → Monitor & Control → Current Source → HDMI EDID/Scaling**, subject to phone/adapter, firmware and timing support. Confirm the phone actually negotiates this mode. Offering it in EDID alone does not guarantee selection. Until then, the warning identifies the portions cropped by the HDMI frame; reducing scale changes the pixel mapping and needs a matching controller configuration.
+The owner does not use ViPlex (decided 2026-12-02), and the project's vendor documents set a custom EDID only through ViPlex. The phone therefore chooses among the modes the TB60 already offers. A mode at least 2304 px wide keeps the full canvas at 1:1. With standard modes, coverage depends on the TB60 stretching its input or on the installer remapping the faces in NovaLCT. See [Covering every LED without ViPlex](Truck-LED-Screens-and-Signal.md#covering-every-led-without-viplex). Until then, the warning identifies the portions cropped by the HDMI frame; reducing scale changes the pixel mapping and needs a matching controller configuration.
 
 ## Resolution and file limits
 
@@ -217,9 +239,9 @@ Sources: [TB60 HDMI and USB limits, page 7](TB60-Specifications-V1.2.5.pdf#page=
 ## First hardware check
 
 1. Confirm the segment units and installed orientation, then record the segment columns, rows and native pixel dimensions for each side. Read the existing NovaLCT screen connection configuration to verify which canvas region reaches each side and whether any canvas areas are unused. Preserve a configuration backup before changes.
-2. Check **ViPlex → Monitor & Control → Current Source → HDMI EDID/Scaling**, installed firmware and the phone/adapter's supported output modes.
+2. Record the HDMI modes the TB60 offers and the one the phone selects, the installed firmware and the phone/adapter's supported output modes. EDID, Scale and the source-control mode are ViPlex settings, which the owner doesn't use; ask the installer for their values.
 3. Follow [HDMI placement and calibration](#hdmi-placement-and-calibration): use the native grid to record each panel’s corner coordinates, then verify all three regions, proportions and edges with the composite video. Read the rear screen's top-left corner first: the [photo measurements](#photo-measurements) suggest x = 1024.
 4. Show a full-white picture and look for dark 25 × 25 cm modules; photo 15 shows one at the bottom edge of a screen.
 5. Check charging, extended playback, phone locking, incoming calls, session expiry, app restarts and HDMI disconnection/reconnection.
 
-ViPlex documents an HDMI Preferred mode, but recovery from a frozen phone app must be tested separately from loss of the HDMI signal. The actual vehicle installation has not yet been validated for this setup.
+ViPlex documents an HDMI Preferred mode, which only the installer could have set here. Recovery from a frozen phone app must be tested separately from loss of the HDMI signal. The actual vehicle installation has not yet been validated for this setup.

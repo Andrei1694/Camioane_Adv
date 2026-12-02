@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { placement, regionIds } from './screenLayout'
+import { placement } from '../../lib/framing'
+import { regionIds } from './screenLayout'
 import { screenLayoutError } from '../../lib/screenPreset'
 import type { ScreenLayout } from '../../lib/screenPreset'
 

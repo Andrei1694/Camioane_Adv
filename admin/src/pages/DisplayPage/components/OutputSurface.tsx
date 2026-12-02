@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Placement } from '../placement'
-import type { useDisplayPlayback } from '../useDisplayPlayback'
+import type { useDisplayPlayback } from '../../../lib/useDisplayPlayback'
 import type { OutputFrame, OutputWindow } from '../useOutputWindow'
 
 function CalibrationGrid({ frame }: { frame: OutputFrame }) {

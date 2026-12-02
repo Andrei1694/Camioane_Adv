@@ -6,7 +6,8 @@ import {
 } from 'mediabunny'
 import type { InputAudioTrack, InputVideoTrack } from 'mediabunny'
 import { ExportError } from '../VideoEditorPage/exportError'
-import { placement, regionIds } from './screenLayout'
+import { placement } from '../../lib/framing'
+import { regionIds } from './screenLayout'
 import { screenLayoutError } from '../../lib/screenPreset'
 import type { ScreenLayout } from '../../lib/screenPreset'
 

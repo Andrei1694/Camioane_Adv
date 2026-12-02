@@ -10,7 +10,8 @@ following the package-specific rules as well.
 - `backend/`: Express/TypeScript API organized into routes, controllers, services, and middleware under `src/`. Prisma schema/migrations live in `prisma/`; tests in `tests/`.
 - `mobile/`: Expo (React Native) app for drivers and operators. Expo Router routes: `src/app/`; session: `src/auth/`; API client, theme and shared types: `src/lib/`; shared components: `src/components/`. Native `ios/` and `android/` folders are generated, not committed.
 - `website/`: React/TypeScript/Vite presentation site for advertisers, one static landing page. Sections: `src/sections/`; shared pieces: `src/components/`; formatting, pricing example, contact link and API client: `src/lib/`.
-- `hardware_docs/`: NovaStar TB60 controller documentation (vendor manuals, NovaCloud API snapshots, developer notes in `developer/`) and photos of the truck's screens in `evidence/`. `Phone-HDMI-Playback.md` records the screen sizes, canvas layout and HDMI test findings.
+- `hardware_docs/` contains the TB60 manuals, NovaCloud API snapshots, developer notes and truck photos. Start with the [Truck LED screens and signal reference](hardware_docs/Truck-LED-Screens-and-Signal.md) for panel geometry, playback and calibration. The [HDMI field record](hardware_docs/Phone-HDMI-Playback.md) preserves the measurements and test history.
+- `tools/taurus-probe/`: a read-only Node CLI that checks the TB60 over the local network with the unofficial `@novastar/taurus` client. It must stay read-only; see its README.
 - Follow directory-specific instructions in `admin/AGENTS.md`, `backend/AGENTS.md`, `mobile/AGENTS.md`, and `website/AGENTS.md`.
 
 ## Build, Test, and Development Commands

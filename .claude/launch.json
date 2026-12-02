@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "backend",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "[ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh && nvm use 24 >/dev/null; exec npm run dev --prefix backend"],
+      "port": 3000
+    },
+    {
       "name": "admin",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "admin"],

@@ -1,0 +1,40 @@
+.file-picker {
+  font-size: 14px;
+}
+
+.file-picker-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+}
+
+.file-picker-list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.file-picker-item {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.file-picker-item strong {
+  font-weight: 500;
+}
+
+.file-picker-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (max-width: 767px) {
+  .file-picker .icon-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

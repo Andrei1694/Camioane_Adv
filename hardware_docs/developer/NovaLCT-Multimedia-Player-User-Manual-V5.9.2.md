@@ -18,4 +18,6 @@ Source: [NovaLCT-Multimedia-Player-User-Manual-V5.9.2.pdf](../NovaLCT-Multimedia
 
 ## App implications and unknowns
 
+Use the [truck field recording sheet](../Truck-LED-Screens-and-Signal.md#field-checklist-and-recording-sheet) to match the NovaLCT port and receiving-card readback to the grid actually visible on each face.
+
 Obtain the real screen dimensions, receiving-card models, topology and configuration/calibration backups from the installer. Keep calibration and chip setup in the installer workflow. This manual supplies no app API. Its smart-module applicability statements in monitoring (pp. 79–85) and [LED error detection (PDF p. 100)](../NovaLCT-Multimedia-Player-User-Manual-V5.9.2.pdf#page=100) differ; confirm the specific feature/hardware instead of assuming blanket support. NCP requirements and backup formats are detailed on pp. 24–31.

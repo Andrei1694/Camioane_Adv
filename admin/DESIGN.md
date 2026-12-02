@@ -25,8 +25,11 @@ Styling uses plain CSS, with shared primitives and page-scoped selectors. There 
 | Campaign list, calendar, working hours and review | [CampaignPage](src/pages/CampaignPage/) |
 | Preview, editing timeline and segment list | [VideoEditorPage](src/pages/VideoEditorPage/) |
 | External-screen playback, playlist and placement | [DisplayPage](src/pages/DisplayPage/) |
+| Truck-screen simulator, panel grid and HDMI signal | [SimulatorPage](src/pages/SimulatorPage/) |
+| Truck dimensions, photographed editor regions and inferred panel map | [Truck LED reference · layout comparison](../hardware_docs/Truck-LED-Screens-and-Signal.md#where-each-pixel-goes) |
 | Truck-screen composition and per-region framing | [ScreenVideoPage](src/pages/ScreenVideoPage/) |
 | Stop editor, routing summary and map | [RouteBuilderPage](src/pages/RouteBuilderPage/) |
+| Files picker dialog, number field with Aplică | [FilePickerDialog.tsx](src/components/FilePickerDialog.tsx), [NumericField.tsx](src/components/NumericField.tsx) |
 | Shared row identity and pagination | [OwnerLabel.tsx](src/components/OwnerLabel.tsx), [Pagination.tsx](src/components/Pagination.tsx) |
 | Pictures and picture editing | [Avatar.tsx](src/components/Avatar.tsx), [Avatar.css](src/components/Avatar.css), [AvatarEditor.tsx](src/components/AvatarEditor.tsx), [AvatarEditor.css](src/components/AvatarEditor.css) |
 | Upload feedback | [UploadProgress.tsx](src/components/UploadProgress.tsx), [UploadProgress.css](src/components/UploadProgress.css) |
@@ -133,7 +136,7 @@ Management links depend on verified administrator access. Profile and Redare pe 
 | Profile and access views | Maximum 760px | Shell default |
 | Users | Maximum 1100px | Shell default |
 | Dashboard | Full available width | 24px |
-| Files, Credits, video editor, van-screen video and display playback | Full available width | Shell default |
+| Files, Credits, video editor, van-screen video, simulator and display playback | Full available width | Shell default |
 | Cars, configuration variables and campaign list | Maximum 1100px | 28px 24px |
 | Campaign creator and route builder | Maximum 1600px | 28px 24px |
 
@@ -281,7 +284,7 @@ The Users edit form includes the same billing editor after the account form, sep
 
 ### Files
 
-Files uses the real API and a full-width table. Identity includes filename and file type, followed by owner, upload timestamp, right-aligned size and row actions. Preview opens media in a dialog; Edit and Ecran camion are links for video files, and Redă pe ecran links MP4s to display playback; Download and Delete are text actions. Actions wrap within their column. Narrow rows keep the owner on its own line so long emails remain readable. Upload feedback sits beneath the page heading; preview loading, unsupported media and retrieval failure remain in the preview frame.
+Files uses the real API and a full-width table. Identity includes filename and file type, followed by owner, upload timestamp, right-aligned size and row actions. Preview opens media in a dialog; Edit and Ecran camion are links for video files, and MP4s also link to the simulator (Simulează) and to display playback (Redă pe ecran); Download and Delete are text actions. Actions wrap within their column. Narrow rows keep the owner on its own line so long emails remain readable. Upload feedback sits beneath the page heading; preview loading, unsupported media and retrieval failure remain in the preview frame.
 
 ### Credits
 
@@ -310,6 +313,14 @@ The preview uses the current layout's canvas dimensions and intrinsic aspect rat
 Above the preview, a bordered preset panel contains the “Configurație” select, “Numele presetului” field and secondary Save, Save as new and Delete actions. The select marks unsaved changes with “(modificat)”. Names and geometry are part of the independent editor snapshot; refreshing the shared list never overwrites edits or the loaded version. Switching with unsaved edits and permanent deletion use native confirmations. Conflicts retain edits and offer explicit reload or saving as new; request failures show inline retry actions. Preset operations and conversion disable conflicting controls. The fields stack below 800px; action buttons wrap. Conversion remains the page's only primary action.
 
 `screenLayout.ts` holds `defaultLayout` (2304 × 512, unconfirmed ViPlex Version A, all `contain`) and the placement maths shared by preview and encoding. The first saved preset applies only while the editor is untouched. An empty or failed initial list leaves the fallback available. The output snapshots the current layout and includes the preset name in its filename. Keep the visible note that the chosen layout, physical-side mapping and HDMI output still need truck verification. Rendering is dynamically loaded and produces H.264 video with the original audio re-encoded. Shared `RenderProgress` and `UploadProgress` provide cancellation, retry and dismissal; navigation warns while work is running.
+
+### Truck-screen simulator
+
+The full-width, admin-only page at `/simulator` and `/files/$fileId/simulator` leads with the three panels. Each is a canvas at LED resolution (1024, 512 and 768 × 512) drawn in measured proportions, 4 : 2 : 3, with its name, size in cm and LED count above and what lies past each edge below. At 760px of content width the panels stack at 100%, 50% and 75%, so the scale stays shared. “1 LED = 1 pixel” shows native size in a focusable horizontal scroller.
+
+Grid lines are separate elements in the brand's bright cyan over black or picture, `rgb(0 201 232 / 75%)` for cabinets and 30% for modules; they are never drawn into the canvases. A panel outside the HDMI frame says in `--negative` text how much of it stays dark. The transport and the standing note that positions are unconfirmed follow the panels, then the clip list, the current clip's framing and the HDMI signal. Number fields apply on Enter or Aplică. Redă is the primary action.
+
+The page explains itself to people who have never worked with LED screens, at three levels. A `<details>` of steps with a to-scale drawing of the truck from above sits under the heading; it starts open and remembers being closed. Every section and select has a muted one- or two-sentence explanation, and each fit says what it costs (“Se taie 8% din lățime…”, “Rămân benzi negre de 44 cm…”), computed by `fitOutcome`. “Explicații” at the bottom holds questions as `<details>` rows, a table of how certain each simulated thing is, with pills, and a two-column dictionary; all stack at 760px. Semnal HDMI shows the live HDMI picture with each screen's rectangle over it; screen area past the picture is hatched in `--negative`. Use „ecran” for a panel and „imaginea trimisă” for the HDMI frame, and the phone app's own words for fits.
 
 ### Display playback
 

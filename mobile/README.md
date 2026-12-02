@@ -83,6 +83,8 @@ The icon and splash come from `../assets/app-icon/`. The iOS icon is flattened o
 
 ## Ecrane camioane
 
+To choose between importing original ads into the phone playlist and playing an already-composed truck MP4 directly, see [Playing an ad](../hardware_docs/Truck-LED-Screens-and-Signal.md#playing-an-ad).
+
 Open **Ecrane camioane** on Home (`/screen`, optionally `/screen?fileId=<id>`). Choose an MP4 from the phone or the paginated **Fișiere** picker. The picker uses `GET /files?limit=50&offset=…` and authenticated `GET /files/:id/download`; it only offers MP4 files for this workflow. It does not add file management or change server permissions.
 
 **Rezoluție** picks the output width × height. **2304 × 512 · Versiunea A** is built in and can't be removed. Add other sizes with **Lățime** and **Înălțime**: even numbers from 64 to 4096, the same limits the native converters enforce. The list and the selected size are saved on the phone, not on the server or per account (`Paths.document/screen-resolutions.json`; the browser preview uses `localStorage`). Deleting the selected size falls back to 2304 × 512. Changing the size discards a finished conversion, as changing the framing does.
@@ -146,7 +148,7 @@ The HDMI test uses one local video and one external display; Playlist HDMI uses 
 
 The native session API adds `setPlacement(id, x, y, scale)`, `setPattern(id, pattern, panels)` (`off`, `grid`, `panels` or `white`) and `setMode(id, width, height)` (iOS only), rejecting stale/expired sessions and invalid values. Status adds `video` (display size or null), `placement`, `modes`, and `pattern`. iOS observes each current item's `presentationSize`, including queue advances, and uses manual pixel-to-point layout with `.resize` and overscan compensation disabled (checked in the iOS 27 SDK). Android accounts for pixel aspect ratio and uses fixed pixel dimensions with top-left gravity and translation. The HDMI test doesn't select a mode; calibration and the playlist can, on iOS.
 
-At 1920 × 1080, the 2304 × 512 sample at defaults must warn **384 px cut off on the right**. Use the [truck calibration procedure](../hardware_docs/Phone-HDMI-Playback.md#hdmi-placement-and-calibration) to record each panel's corner coordinates and controller transform. Test a 2304 × 512 custom EDID in ViPlex's **Monitor & Control → Current Source → HDMI EDID/Scaling** to retain the full canvas at 1:1; the phone/adapter must actually negotiate it.
+At 1920 × 1080, the 2304 × 512 sample at defaults must warn **384 px cut off on the right**. The [truck calibration procedure](../hardware_docs/Phone-HDMI-Playback.md#hdmi-placement-and-calibration) explains how to read each panel’s corners. Enter the readings and settings in the [session record](../hardware_docs/Truck-LED-Screens-and-Signal.md#session-record). The owner doesn't use ViPlex, so a custom EDID is not available. [Covering every LED without ViPlex](../hardware_docs/Truck-LED-Screens-and-Signal.md#covering-every-led-without-viplex) gives the options with the modes the TB60 already offers.
 
 Rebuild after these native changes. On iOS Simulator add a 1920 × 1080 external display; on Android use “Simulate secondary displays”. Check the default crop, grid labels/border, positive and negative offsets, scale presets and input validation, Stop, reconnect, queue advances with different dimensions, saved settings on reopening and the playlist summary. Simulated displays do not validate the TB60's mapping; the owner must record the actual grid readings on the truck.
 
@@ -229,6 +231,10 @@ was downloaded, prepared and listed with Photos clips; a framing change marked i
 Not verified: the TB60's mapping, the real HDMI mode, an iPhone with an adapter, locking a
 real phone, Android runtime behaviour, and server imports from the real backend.
 
+The [monitor check on 2026-12-02](#hardware-verification) has since shown **Grilă**, both
+**Cadre** layouts, choosing an offered mode and 1:1 placement working on the iPhone with an
+adapter. The TB60, the playlist on a real display, locking and Android remain unverified.
+
 ### Playlist HDMI
 
 Open **Playlist HDMI** from Home. Add videos from **Poze** (Photos), from the phone's
@@ -283,6 +289,8 @@ On 29 November 2026, the Railway Release build was installed and launched on the
 
 ### Hardware verification
 
+Use the [truck field checklist and recording sheet](../hardware_docs/Truck-LED-Screens-and-Signal.md#field-checklist-and-recording-sheet) to capture the negotiated mode, the corners visible on each face, and the result after reconnecting.
+
 Compilation and simulator checks cannot establish physical HDMI compatibility. On each test phone, check:
 
 - No display connected: Play is disabled and the phone never shows video.
@@ -312,9 +320,11 @@ Compilation and simulator checks cannot establish physical HDMI compatibility. O
 
 Software verification on 2026-11-18: type checking, Oxlint, and Android/iOS/web bundle exports passed. The Android HDMI module compiled, and unsigned iPhone and simulator builds completed with the latest HDMI source; Xcode emitted toolchain/dependency diagnostics. On the rebuilt iOS simulator, local preview sign-in, HDMI screen entry, picker cancellation, and leaving/reopening the screen worked. Browser preview sign-in, the unavailable HDMI state, Back, and sign-out worked. No automated tests were added or modified. External playback, buffering recovery, interruptions, multi-display switching, and ten-minute looping were not exercised; physical HDMI/TB60 checks were deferred at the user's request.
 
+Monitor check on 2026-12-02: the Release build installed on 29 November drove an Acer 1920 × 1080 monitor from the iPhone 15 Pro Max. The app read the display and its 14 offered modes, switched to 1280 × 720 and back from **Calibrare ecrane**, and placed `flower.mp4`, the 2304 × 512 truck video, **Grilă** and both **Cadre** layouts where expected. The playlist, ten-minute dimmed playback, reconnecting, switching apps and locking were not tried. Results and photos: [Monitor check](../hardware_docs/Phone-HDMI-Playback.md#monitor-check-2026-12-02).
+
 Record actual results here after connecting hardware; no physical device/adapter combination is certified by this change:
 
 | Platform | Phone / OS | Adapter / cable | HDMI mode | 10-minute loop | Reconnect / lifecycle | TB60 result |
 | --- | --- | --- | --- | --- | --- | --- |
 | Android | Pending | Pending | Pending | Not verified | Not verified | Not verified |
-| iPhone | Pending | Pending | Pending | Not verified | Not verified | Not verified |
+| iPhone | iPhone 15 Pro Max, iOS not recorded | Not recorded | 1920 × 1080 on a monitor; 1280 × 720 also selected | Not verified | Not verified | Not tested |

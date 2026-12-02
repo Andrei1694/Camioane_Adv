@@ -104,7 +104,7 @@ Referințe relevante din proiect:
 
 Aceste afirmații se bazează pe documentația proiectului, nu pe un nou audit al implementării sau pe o verificare în execuție. Verificarea apartenenței datelor la fiecare client, gestionarea campaniilor, programarea, creditele, plățile, integrarea cu controlerele și raportarea trebuie evaluate ca funcționalități noi.
 
-Directorul hardware_docs a fost verificat în etapa de planificare și nu conținea documentație. Existența directorului mobile nu confirmă o cerință pentru o aplicație mobilă sau o funcționalitate mobilă deja implementată.
+La analiza inițială din 4 noiembrie lipsea documentația hardware. La 1 decembrie 2026, proiectul documentează camionul măsurat, redarea prin HDMI și verificările rămase pe vehicul. [Ghidul ecranelor LED și al semnalului](hardware_docs/Truck-LED-Screens-and-Signal.md)
 
 ## 5. Funcționalități confirmate pentru versiunea minimă viabilă (MVP)
 
@@ -325,7 +325,9 @@ Aplicația trebuie să se integreze cu controlerul ecranelor pentru a transmite 
 
 ### 11.2 Verificarea necesară a fezabilității
 
-Producătorul controlerului, modelul, platforma de administrare și documentația API nu sunt încă cunoscute. Înainte de estimarea integrării, trebuie clarificate:
+Pe camionul documentat, proprietarul a confirmat că un singur controler NovaStar TB60 comandă cele trei ecrane. NovaStar documentează configurarea locală prin ViPlex și NovaLCT, precum și distribuirea și raportarea prin VNNOX. Accesul contului la aceste servicii și înregistrările de redare disponibile pe camion trebuie verificate înainte de estimarea integrării. [Distribuire, monitorizare și dovezi de redare](hardware_docs/Truck-LED-Screens-and-Signal.md#remote-scheduling-monitoring-and-proof-of-playback) · [Documentația API a furnizorului](hardware_docs/api/README.md)
+
+Verificarea include următoarele aspecte:
 
 - Cerințele de autentificare și înregistrare a dispozitivelor.
 - Asocierea dintre camioane, controlere și ecranele individuale.
@@ -539,14 +541,14 @@ Verificarea timpurie a fezabilității integrării cu controlerul este necesară
 
 | Dependență sau risc | Consecință asupra planificării | Acțiune următoare |
 | --- | --- | --- |
-| Platforma controlerului este necunoscută | Integrarea pentru încărcare, programare, anulare și redare nu poate fi estimată fiabil. | Obținerea producătorului/modelului/platformei și a documentației; efectuarea verificării de capacități din M0. |
+| Accesul la serviciile VNNOX și capabilitățile instalate pe camion rămân de verificat | Estimarea integrării depinde de operațiunile disponibile pe dispozitiv și în cont. | Verificarea versiunii de firmware, a permisiunilor și a operațiunilor din M0 pe camionul cu TB60. |
 | Programe păstrate local / controlere deconectate | Decizia de anulare poate preceda retragerea efectivă a programului. | Definirea comportamentului fără conexiune, a tratării confirmărilor și a regulilor de eliberare a capacității. |
 | Camioane comune traseelor paralele | Totalurile pe trasee pot supraestima capacitatea reală a flotei. | Modelarea eligibilității camioanelor fizice și a alocărilor simultane. |
 | Soldul se schimbă în timpul așteptării solicitării | Confirmarea unei campanii altfel aprobate poate eșua. | Afișarea soldului curent și solicitarea unei noi încercări de confirmare de către administrator după alimentare. |
 | Lipsesc detalii despre tarife și politici | Ofertele, restituirile și calculele pentru situații-limită rămân ambigue. | Stabilirea valabilității prețurilor, a rotunjirii, a termenelor de anulare și a formulelor de restituire. |
 | Înregistrări de redare incomplete sau întârziate | Difuzarea poate fi incertă, nu neapărat eșuată. | Definirea perioadelor de reconciliere și a cerințelor privind dovezile. |
 | Reversările plăților cu cardul și rambursările în bani nu sunt definite | Ajustările portofelului și creditele deja cheltuite necesită tratare explicită. | Definirea politicilor procesatorului și ale companiei înainte de lansare. |
-| Limitele tehnice ale controlerului pentru materiale sunt necunoscute | Validarea încărcărilor și necesarul de conversie nu pot fi finalizate. | Obținerea specificațiilor dispozitivului și stabilirea eventualului flux de conversie. |
+| Limitele pentru materiale diferă între redarea internă și HDMI | Formatele acceptate de la clienți și necesarul de conversie depind de calea de redare aleasă. | Testarea fișierelor reprezentative pe configurația instalată și stabilirea politicii pentru încărcări. |
 
 ## 18. Întrebări deschise și registrul deciziilor
 
@@ -554,8 +556,8 @@ Toate întrebările de mai jos sunt nerezolvate, cu excepția aspectelor delimit
 
 | ID | Întrebare deschisă | Cine trebuie să răspundă / consecință |
 | --- | --- | --- |
-| O-01 | Ce producător/model de controler și ce platformă de administrare vor folosi camioanele? Ce documentație API este disponibilă? | Responsabilul de produs / furnizorul echipamentelor; blochează proiectarea și estimarea integrării. Vezi întrebarea Q-20. |
-| O-02 | Câte ecrane/controlere are fiecare camion și ce trebuie redat pe fiecare pentru ca publicitatea exclusivă să fie considerată difuzată? | Operațiuni / furnizorul echipamentelor; afectează asocierea dispozitivelor, distribuirea și dovezile. |
+| O-01 | Ce versiune de firmware și ce permisiuni VNNOX sunt disponibile pe camionul cu TB60? Ce controlere folosește restul flotei? | Responsabilul de produs și furnizorul echipamentelor verifică accesul și operațiunile disponibile. Vezi Q-20 și §11.2. |
+| O-02 | Camionul documentat are trei ecrane și un controler. Ce configurații au celelalte camioane și ce trebuie redat pe fiecare ecran pentru ca difuzarea să fie considerată îndeplinită? | Operațiuni și furnizorul echipamentelor verifică inventarul și configurația fiecărui camion. Criteriul de difuzare rămâne de stabilit. |
 | O-03 | Care sunt orașele de lansare, definițiile traseelor, dimensiunea inițială a flotei și orarele de circulație? | Responsabilul de produs / operațiuni; definește inventarul real. |
 | O-04 | Camioanele sunt alocate permanent traseelor sau sunt interschimbabile? Sunt necesare reguli de eligibilitate și timpi suplimentari pentru deplasare și pregătire? | Operațiuni; definește alocarea fezabilă. |
 | O-05 | Clienții pot selecta un anumit camion și trebuie să fie același camion la fiecare instanță? | Responsabilul de produs; afectează selecția și constrângerile de alocare. |
@@ -717,7 +719,7 @@ Toate întrebările de mai jos sunt nerezolvate, cu excepția aspectelor delimit
 
 **Răspuns:** Nu a fost furnizat încă.
 
-**Stare:** De clarificat. Nu trebuie presupus un furnizor, un model, un API sau faptul că echipamentul nu a fost ales. Aceasta este decizia O-01 și principala dependență a integrării.
+**Actualizare din 1 decembrie 2026.** Răspunsul de mai sus consemnează discuția inițială. Pentru camionul măsurat, modelul TB60 și cele trei ecrane sunt confirmate. §11.2 și O-01 consemnează verificările rămase pentru integrare și restul flotei.
 
 ### Q-21 — Nivelul de detaliu al anulării
 
@@ -727,7 +729,7 @@ Toate întrebările de mai jos sunt nerezolvate, cu excepția aspectelor delimit
 
 ## 20. Acțiuni de planificare recomandate în continuare
 
-1. Obținerea detaliilor și a documentației controlerului solicitate la Q-20.
+1. Verificarea configurației instalate și a accesului la funcțiile furnizorului identificate în §11.2, apoi completarea inventarului pentru restul flotei.
 2. Stabilirea politicilor de tarifare, restituire a creditelor, materiale publicitare și dovezi de difuzare care blochează implementarea.
 3. Validarea fluxurilor și a criteriilor de acceptare propuse pe o campanie reprezentativă care include trasee paralele, recurență, o schimbare de interval tarifar și o anulare selectivă.
 4. Transformarea cerințelor aprobate în sarcini de implementare, folosind ordinea etapelor din secțiunea 15 și criteriile de acceptare din secțiunea 14.

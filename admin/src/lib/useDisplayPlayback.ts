@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { Size } from './placement'
-import type { OutputWindow } from './useOutputWindow'
+import type { Size } from './framing'
 
 export type PlaybackState = 'idle' | 'loading' | 'ready' | 'playing' | 'buffering' | 'paused' | 'stopped' | 'error'
 export interface PlaybackItem { id: string, name: string, blob: Blob }
 interface Status {
+  items: PlaybackItem[]
   phase: PlaybackState
   index: number
   video: Size | null
@@ -16,6 +16,7 @@ interface Status {
 }
 interface Player {
   items: PlaybackItem[]
+  setItems: (items: PlaybackItem[], index: number, keepPlaying: boolean) => void
   index: number
   slot: number
   intent: boolean
@@ -24,52 +25,48 @@ interface Player {
   pause: () => void
   stop: () => void
   skip: (direction: number) => void
+  seek: (seconds: number) => void
   preload: () => void
 }
 
-const initialStatus: Status = { phase: 'idle', index: 0, video: null, visibleSlot: 0, visible: false, intent: false, sizes: [null, null], error: '' }
+const initialStatus: Status = { items: [], phase: 'idle', index: 0, video: null, visibleSlot: 0, visible: false, intent: false, sizes: [null, null], error: '' }
 
-export function useDisplayPlayback(output: OutputWindow | null) {
+function sameMedia(a?: PlaybackItem, b?: PlaybackItem) {
+  return a?.id === b?.id && a?.blob === b?.blob
+}
+
+/** Plays a list in a loop with two muted videos, so the next clip is loaded before it is due. */
+export function useDisplayPlayback(output: { window: Window } | null) {
   const first = useRef<HTMLVideoElement>(null)
   const second = useRef<HTMLVideoElement>(null)
   const player = useRef<Player | null>(null)
   const selection = useRef({ id: '', index: 0 })
-  const [prepared, setPrepared] = useState<{ items: PlaybackItem[], startIndex: number }>({ items: [], startIndex: 0 })
+  const [prepared, setPrepared] = useState({ items: initialStatus.items, keepPlaying: false })
+  const hasItems = prepared.items.length > 0
   const [status, setStatus] = useState(initialStatus)
   const [pattern, setPattern] = useState(false)
   const [wakeWarning, setWakeWarning] = useState('')
 
-  const prepare = useCallback((items: PlaybackItem[], startIndex?: number) => {
-    const previous = player.current
-    previous?.pause()
-    const id = previous?.items[previous.index]?.id ?? selection.current.id
-    const found = items.findIndex((item) => item.id === id)
-    const index = startIndex ?? (found >= 0 ? found : Math.min(selection.current.index, Math.max(0, items.length - 1)))
-    selection.current = { id: items[index]?.id ?? '', index }
-    setPrepared({ items, startIndex: index })
-    setPattern(false)
+  /** With keepPlaying, retain the current media and its position across playlist edits. */
+  const prepare = useCallback((items: PlaybackItem[], keepPlaying = false) => {
+    setPrepared({ items, keepPlaying })
   }, [])
 
   useEffect(() => {
     const elements = [first.current, second.current]
-    const { items } = prepared
-    const startIndex = Math.max(0, Math.min(prepared.startIndex, items.length - 1))
-    if (!output || !elements[0] || !elements[1] || !items.length) {
-      setStatus({ ...initialStatus, phase: items.length ? 'ready' : 'idle', index: startIndex })
-      setPattern(false)
-      return
-    }
+    if (!output || !elements[0] || !elements[1] || !hasItems) return
     const videos = elements as [HTMLVideoElement, HTMLVideoElement]
-    const urls = items.map((item) => URL.createObjectURL(item.blob))
-    const assigned = [-1, -1]
+    const assigned: (PlaybackItem | undefined)[] = []
     const lifetime = new AbortController()
     const requests = { version: 0 }
 
     function publish(phase: PlaybackState, extra: Partial<Status> = {}) {
       if (lifetime.signal.aborted) return
       current.phase = phase
-      selection.current = { id: items[current.index].id, index: current.index }
-      setStatus((previous) => ({ ...previous, phase, index: current.index, intent: current.intent, ...extra }))
+      const { items, index, intent } = current
+      selection.current = { id: items[index].id, index }
+      const update = { items, phase, index, intent, ...extra }
+      setStatus((previous) => ({ ...previous, ...update }))
     }
 
     function fail(index: number) {
@@ -78,17 +75,25 @@ export function useDisplayPlayback(output: OutputWindow | null) {
       requests.version += 1
       videos.forEach((video) => video.pause())
       setPattern(false)
-      publish('error', { visible: false, error: `„${items[index].name}” nu poate fi redat. Verifică fișierul MP4 sau alege un alt videoclip.` })
+      publish('error', { visible: false, error: `„${current.items[index].name}” nu poate fi redat. Verifică fișierul MP4 sau alege un alt videoclip.` })
     }
 
-    function assign(slot: number, index: number) {
-      if (assigned[slot] === index) return
+    function assign(slot: number, item?: PlaybackItem, reload = false) {
       const video = videos[slot]
+      const previous = assigned[slot]
+      video.loop = current.items.length === 1
+      if (!reload && sameMedia(item, previous)) return
       video.pause()
-      assigned[slot] = index
-      video.muted = true
-      video.loop = items.length === 1
-      video.src = urls[index]
+      if (previous) URL.revokeObjectURL(video.src)
+      assigned[slot] = item
+      if (item) {
+        video.dataset.itemId = item.id
+        video.muted = true
+        video.src = URL.createObjectURL(item.blob)
+      } else {
+        delete video.dataset.itemId
+        video.removeAttribute('src')
+      }
       video.load()
     }
 
@@ -108,10 +113,7 @@ export function useDisplayPlayback(output: OutputWindow | null) {
       current.intent = true
       const slot = current.slot
       const video = videos[slot]
-      if (video.error) {
-        assigned[slot] = -1
-        assign(slot, current.index)
-      }
+      if (video.error) assign(slot, current.items[current.index], true)
       const attempt = ++requests.version
       publish('loading', { error: '' })
       void video.play().catch(() => {
@@ -132,7 +134,7 @@ export function useDisplayPlayback(output: OutputWindow | null) {
       videos.forEach((video) => video.pause())
       current.index = 0
       current.slot = 0
-      assign(0, 0)
+      assign(0, current.items[0])
       videos[0].currentTime = 0
       setPattern(false)
       publish('stopped', { visible: false, visibleSlot: 0, error: '', video: null })
@@ -140,15 +142,20 @@ export function useDisplayPlayback(output: OutputWindow | null) {
     }
 
     function skip(direction: number) {
+      const { items } = current
       requests.version += 1
       videos[current.slot].pause()
       const index = (current.index + direction + items.length) % items.length
       const slot = 1 - current.slot
       current.index = index
       current.slot = slot
-      assign(slot, index)
+      assign(slot, items[index])
       videos[slot].currentTime = 0
-      publish('loading', { error: '' })
+      publish('loading', { error: '', video: null })
+      if (videos[slot].error) {
+        fail(index)
+        return
+      }
       metadata(slot)
       if (current.intent) play()
       else {
@@ -156,14 +163,39 @@ export function useDisplayPlayback(output: OutputWindow | null) {
       }
     }
 
-    function preload() {
-      if (lifetime.signal.aborted || items.length < 2) return
-      assign(1 - current.slot, (current.index + 1) % items.length)
+    function seek(seconds: number) {
+      videos[current.slot].currentTime = seconds
     }
 
-    const current: Player = { items, index: startIndex, slot: 0, intent: false, phase: 'loading', play, pause, stop, skip, preload }
+    function preload() {
+      if (lifetime.signal.aborted) return
+      const { items } = current
+      assign(1 - current.slot, items.length > 1 ? items[(current.index + 1) % items.length] : undefined)
+    }
+
+    function setItems(items: PlaybackItem[], index: number, keepPlaying: boolean) {
+      const previous = current.items[current.index]
+      current.items = items
+      current.index = index
+      if (keepPlaying && sameMedia(previous, items[index])) {
+        videos[current.slot].loop = items.length === 1
+        publish(current.phase)
+        return
+      }
+      const resume = keepPlaying && current.intent
+      requests.version += 1
+      videos[current.slot].pause()
+      current.intent = false
+      current.slot = 0
+      current.phase = 'loading'
+      setStatus({ ...initialStatus, items, index, phase: 'loading' })
+      assign(0, items[index], true)
+      preload()
+      if (resume) play()
+    }
+
+    const current: Player = { items: [], setItems, index: 0, slot: 0, intent: false, phase: 'loading', play, pause, stop, skip, seek, preload }
     player.current = current
-    setStatus({ ...initialStatus, phase: 'loading', index: startIndex })
 
     const cleanups = videos.map((video, slot) => {
       function onMetadata() { metadata(slot) }
@@ -201,23 +233,29 @@ export function useDisplayPlayback(output: OutputWindow | null) {
         for (const [name, handler] of Object.entries(handlers)) video.removeEventListener(name, handler)
       }
     })
-    assign(0, startIndex)
-    preload()
-
     return () => {
       lifetime.abort()
       current.intent = false
       if (player.current === current) player.current = null
       cleanups.forEach((cleanup) => cleanup())
-      videos.forEach((video) => { video.pause(); video.removeAttribute('src'); video.load() })
-      urls.forEach((url) => URL.revokeObjectURL(url))
+      videos.forEach((_video, slot) => assign(slot, undefined))
     }
+  }, [output, hasItems])
+
+  useEffect(() => {
+    const { items, keepPlaying } = prepared
+    const found = items.findIndex((item) => item.id === selection.current.id)
+    const index = found >= 0 ? found : Math.min(selection.current.index, Math.max(0, items.length - 1))
+    selection.current = { id: items[index]?.id ?? '', index }
+    if (player.current) player.current.setItems(items, index, keepPlaying)
+    else setStatus({ ...initialStatus, items, index, phase: items.length ? 'ready' : 'idle' })
+    setPattern(false)
   }, [output, prepared])
 
   // Refill the old slot only after React has made the new video visible.
   useLayoutEffect(() => {
-    if (status.visible && status.visibleSlot === player.current?.slot) player.current.preload()
-  }, [status.visible, status.visibleSlot, status.index])
+    if (status.visibleSlot === player.current?.slot) player.current.preload()
+  }, [status.visible, status.visibleSlot, status.index, status.items])
 
   const active = status.intent
   useEffect(() => {
@@ -254,11 +292,12 @@ export function useDisplayPlayback(output: OutputWindow | null) {
   function stop() {
     setPattern(false)
     if (player.current) player.current.stop()
-    else setStatus({ ...initialStatus, phase: prepared.items.length ? 'stopped' : 'idle' })
+    else setStatus({ ...initialStatus, items: prepared.items, phase: hasItems ? 'stopped' : 'idle' })
   }
   function next() { player.current?.skip(1) }
   function previous() { player.current?.skip(-1) }
+  function seek(seconds: number) { player.current?.seek(seconds) }
 
-  return { ...status, items: prepared.items, first, second, active, pattern, setPattern, wakeWarning: active ? wakeWarning : '',
-    prepare, play, pause, stop, next, previous }
+  return { ...status, first, second, active, pattern, setPattern, wakeWarning: active ? wakeWarning : '',
+    prepare, play, pause, stop, next, previous, seek }
 }

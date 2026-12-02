@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { PlaybackState, useDisplayPlayback } from '../useDisplayPlayback'
+import type { PlaybackState, useDisplayPlayback } from '../../../lib/useDisplayPlayback'
 
 const labels: Record<PlaybackState, string> = {
   idle: 'Adaugă videoclipuri pentru a începe.', loading: 'Se pregătește redarea…', ready: 'Pregătit · Apasă Redă',

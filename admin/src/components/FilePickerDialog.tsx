@@ -1,11 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useSession } from '../../../auth/session'
-import { api, errorMessage } from '../../../lib/api'
-import { fileTypeLabel } from '../../../lib/file'
-import type { StoredFile } from '../../../lib/file'
-import { formatByteSize } from '../../../lib/format'
-import Pagination from '../../../components/Pagination'
+import { useSession } from '../auth/session'
+import { api, errorMessage } from '../lib/api'
+import { fileTypeLabel } from '../lib/file'
+import type { StoredFile } from '../lib/file'
+import { formatByteSize } from '../lib/format'
+import Pagination from './Pagination'
+import './FilePickerDialog.css'
 
 export default function FilePickerDialog({ selectedIds, onSelect, onClose }: {
   selectedIds: ReadonlySet<string>, onSelect: (file: StoredFile) => void, onClose: () => void
@@ -23,7 +24,7 @@ export default function FilePickerDialog({ selectedIds, onSelect, onClose }: {
     if (element && !element.open) element.showModal()
   }, [])
 
-  return <dialog ref={dialog} className="dialog display-file-picker" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}
+  return <dialog ref={dialog} className="dialog file-picker" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`}
     onClose={onClose} onClick={(event) => {
       if (event.target !== event.currentTarget) return
       const bounds = event.currentTarget.getBoundingClientRect()
@@ -39,9 +40,9 @@ export default function FilePickerDialog({ selectedIds, onSelect, onClose }: {
     {files.isError && <div className="request-error" role="alert"><p>{errorMessage(files.error)}</p><button type="button" disabled={files.isFetching} onClick={() => void files.refetch()}>Reîncearcă</button></div>}
     {files.data && <>
       {files.data.files.length === 0 && <p className="empty-state">Nu există fișiere pe această pagină.</p>}
-      <ul className="display-picker-list">
+      <ul className="file-picker-list">
         {files.data.files.map((file) => <li key={file.id}>
-          <div className="display-item-details"><strong>{file.originalName}</strong><p className="display-note">{fileTypeLabel(file.mimeType)} · <span className="num">{formatByteSize(file.size)}</span>{selectedIds.has(file.id) ? ' · Selectat' : ''}</p></div>
+          <div className="file-picker-item"><strong>{file.originalName}</strong><p className="file-picker-note">{fileTypeLabel(file.mimeType)} · <span className="num">{formatByteSize(file.size)}</span>{selectedIds.has(file.id) ? ' · Selectat' : ''}</p></div>
           <button type="button" disabled={file.mimeType !== 'video/mp4'} onClick={() => onSelect(file)}>Alege<span className="sr-only"> {file.originalName}</span></button>
         </li>)}
       </ul>

@@ -9,6 +9,7 @@ import { user } from './helpers/fixtures'
 
 it('routes a verified account through the dashboard and profile, then returns to login on sign-out', async () => {
   authenticate()
+  vi.spyOn(api, 'billing').mockResolvedValue(null)
   vi.spyOn(api, 'me').mockResolvedValue(user())
   vi.spyOn(api, 'users').mockResolvedValue([user()])
   const actor = userEvent.setup()

@@ -1,10 +1,12 @@
 # NovaStar hardware and integration documentation
 
-Official references for TB60 players, LED screen configuration, content publishing and the NovaCloud API. Start with the TB60 specifications for media limits, NovaLCT for physical screen setup, and the [API index](api/README.md) for application integration.
+Start with the [Truck LED screens and signal reference](Truck-LED-Screens-and-Signal.md) for the installed truck’s three faces, the HDMI and internal playback paths, controller limits and on-truck calibration. Its diagrams show how the photographed ViPlex layout relates to the inferred LED map.
+
+For the original vendor documentation, use the TB60 specifications for media limits, NovaLCT for physical screen setup, and the [API index](api/README.md) for application integration.
 
 For app implementation, use the [developer takeaways index](developer/README.md): short, source-linked notes for the backend, web dashboard and mobile team, covering every vendor document and API page.
 
-For playback from our own phone app, see [Phone app playback through TB60 HDMI](Phone-HDMI-Playback.md): the confirmed single-controller setup, photographed ViPlex layout, video conversion, phone compatibility, file limits and pending HDMI checks.
+For playback from our own phone app, see [Phone app playback through TB60 HDMI](Phone-HDMI-Playback.md): the confirmed single-controller setup, photographed ViPlex layout, video conversion, phone compatibility, file limits, the 2 December monitor check and pending HDMI checks.
 
 The owner reports that the car's screens are built from **128 × 256 segments** (2026-11-11). See [screen segments](Phone-HDMI-Playback.md#screen-segments) for the working pixel interpretation, grid calculations and remaining checks on units, orientation and segment counts per side.
 

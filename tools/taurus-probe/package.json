@@ -1,0 +1,22 @@
+{
+  "name": "camioane-taurus-probe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only check of a NovaStar Taurus player (the truck's TB60) over the local network",
+  "type": "module",
+  "scripts": {
+    "probe": "node --env-file-if-exists=.env src/probe.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@novastar/taurus": "0.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2"
+  }
+}

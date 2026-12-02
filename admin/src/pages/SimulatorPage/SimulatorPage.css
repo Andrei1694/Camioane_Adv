@@ -1,0 +1,538 @@
+.app-content:has(.simulator) {
+  max-width: none;
+}
+
+.simulator {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  font-size: 14px;
+  container: simulator / inline-size;
+}
+
+.simulator > * {
+  min-width: 0;
+}
+
+.simulator .page-heading {
+  flex-wrap: wrap;
+}
+
+.simulator .page-heading > div {
+  flex: 1 1 400px;
+}
+
+.simulator h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.simulator .form-field {
+  margin: 0;
+}
+
+.simulator-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.simulator-options .form-field {
+  flex: 0 1 320px;
+}
+
+.simulator-view {
+  display: grid;
+  gap: 12px;
+}
+
+.simulator-view > * {
+  min-width: 0;
+}
+
+/* The three panels keep their measured widths, 400 : 200 : 300 cm, at every page width. */
+.simulator-panels {
+  display: grid;
+  grid-template-columns: 4fr 2fr 3fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.simulator-panels-leds {
+  grid-template-columns: 1024px 512px 768px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.simulator-panel {
+  min-width: 0;
+  margin: 0;
+}
+
+.simulator-panel figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: end;
+  gap: 0 8px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.simulator-panel-name {
+  width: 100%;
+}
+
+.simulator-panel-name strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.simulator-screen {
+  position: relative;
+  background: #000;
+}
+
+.simulator-screen canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Guides only: they are separate elements and never part of the picture. */
+.simulator-grid {
+  position: absolute;
+  inset: 0;
+  border: 0 solid var(--simulator-line);
+  border-width: 0 1px 1px 0;
+  background-image:
+    linear-gradient(to right, var(--simulator-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--simulator-line) 1px, transparent 1px);
+  pointer-events: none;
+}
+
+.simulator-grid-cabinets {
+  --simulator-line: rgb(0 201 232 / 75%);
+}
+
+.simulator-grid-modules {
+  --simulator-line: rgb(0 201 232 / 30%);
+}
+
+.simulator-edges {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.simulator-loss {
+  margin-top: 6px;
+  color: var(--negative);
+  font-size: 13px;
+}
+
+.simulator-transport {
+  display: grid;
+  gap: 8px;
+}
+
+.simulator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.simulator-scrubber {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--data);
+}
+
+.simulator-current,
+.simulator-file-name,
+.simulator-clip-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.simulator-current > span {
+  color: var(--muted);
+}
+
+.simulator-current strong,
+.simulator-clip-details strong {
+  font-weight: 500;
+}
+
+.simulator-section {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.simulator-section > * {
+  min-width: 0;
+}
+
+.simulator-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.simulator-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.simulator-warning {
+  padding: 10px 12px;
+  border-left: 3px solid currentColor;
+  border-radius: 4px;
+  color: var(--pill-warning-ink);
+  background: var(--pill-warning-bg);
+}
+
+.simulator-caveat {
+  padding-left: 12px;
+  border-left: 2px solid var(--control-border);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.simulator-clips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simulator-clips li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.simulator-clips li[aria-current='true'] {
+  background: var(--data-pale);
+  box-shadow: inset 3px 0 var(--data);
+}
+
+.simulator-clips .request-error,
+.simulator-clips .request-error button {
+  margin-top: 4px;
+}
+
+.simulator-clip-number {
+  color: var(--muted);
+  text-align: center;
+}
+
+.simulator-mode {
+  max-width: 480px;
+}
+
+.simulator-fits,
+.simulator-frame,
+.simulator-rects {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.simulator-reset {
+  justify-self: start;
+}
+
+.simulator summary {
+  display: list-item;
+  width: fit-content;
+  padding-block: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.simulator a {
+  color: var(--focus);
+}
+
+.simulator ol:not(.simulator-clips),
+.simulator ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+}
+
+/* The steps at the top. A block, because a grid's gap would stay under a closed summary. */
+.simulator-guide {
+  display: block;
+  padding-block: 8px;
+}
+
+.simulator-guide > summary {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.simulator-guide-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 16px 40px;
+  padding-block: 8px;
+}
+
+.simulator-steps {
+  max-width: 80ch;
+}
+
+.simulator-steps + p {
+  margin-top: 16px;
+}
+
+.simulator-where {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.simulator-where figcaption {
+  width: 150px;
+}
+
+.simulator-truck {
+  flex: none;
+  width: 164px;
+  height: 172px;
+  fill: var(--text);
+  font-size: 12px;
+}
+
+.simulator-truck-body {
+  fill: var(--pill-neutral-bg);
+  stroke: var(--control-border);
+}
+
+.simulator-truck-screen {
+  fill: var(--data);
+}
+
+/* The live HDMI picture. Hatching sits under it, so only screen area past the picture shows it. */
+.simulator-map {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.simulator-map-area {
+  position: relative;
+  width: 100%;
+  background: var(--pill-neutral-bg);
+}
+
+.simulator-map-area > * {
+  position: absolute;
+}
+
+.simulator-map-dark {
+  background: repeating-linear-gradient(45deg, var(--pill-negative-bg) 0 6px, var(--negative) 6px 8px);
+}
+
+.simulator-map-panel {
+  overflow: hidden;
+  border: 1px solid rgb(0 201 232);
+}
+
+.simulator-map-panel span {
+  display: inline-block;
+  padding: 0 6px;
+  color: #fff;
+  background: var(--primary);
+  font-size: 12px;
+}
+
+.simulator-mapping {
+  display: grid;
+  gap: 12px;
+}
+
+.simulator-mapping > strong {
+  font-weight: 500;
+}
+
+.simulator-mapping li strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.simulator-help h3 {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.simulator-question {
+  border-bottom: 1px solid var(--rule);
+}
+
+.simulator-question summary {
+  width: auto;
+}
+
+.simulator-answer {
+  display: grid;
+  gap: 10px;
+  max-width: 72ch;
+  padding: 2px 0 16px 18px;
+}
+
+.simulator-answer strong {
+  font-weight: 500;
+}
+
+.simulator-accuracy {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.simulator-accuracy th,
+.simulator-accuracy td {
+  padding: 10px 16px 10px 0;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.simulator-accuracy thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.simulator-accuracy tbody th {
+  width: 30%;
+  font-weight: 500;
+}
+
+.simulator-accuracy td:nth-child(2) {
+  width: 130px;
+  white-space: nowrap;
+}
+
+.simulator-words {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 32px;
+  margin: 0;
+}
+
+.simulator-words dt {
+  font-weight: 500;
+}
+
+.simulator-words dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+.simulator-rects {
+  margin-top: 16px;
+}
+
+.simulator fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.simulator legend {
+  padding-inline: 4px;
+  font-weight: 500;
+}
+
+@container simulator (max-width: 760px) {
+  .simulator-panels-fit {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .simulator-panels-fit .simulator-panel-back {
+    width: 50%;
+  }
+
+  .simulator-panels-fit .simulator-panel-right {
+    width: 75%;
+  }
+
+  .simulator-fits,
+  .simulator-frame,
+  .simulator-rects,
+  .simulator-guide-content,
+  .simulator-words {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .simulator-accuracy thead {
+    display: none;
+  }
+
+  .simulator-accuracy,
+  .simulator-accuracy tbody,
+  .simulator-accuracy tr {
+    display: block;
+  }
+
+  .simulator-accuracy tr {
+    padding-block: 10px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .simulator-accuracy tbody th,
+  .simulator-accuracy td,
+  .simulator-accuracy td:nth-child(2) {
+    display: block;
+    width: auto;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .simulator-clips li {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .simulator-clips li > .simulator-actions {
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 767px) {
+  .simulator {
+    gap: 20px;
+  }
+
+  .simulator-section {
+    padding: 16px;
+  }
+}

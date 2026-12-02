@@ -260,9 +260,10 @@ shutdown and script tests run the entry points in child processes, with the
   them, with overlaps allowed and `cover`/`contain` framing. Bodies are limited
   to 16 KiB. Queries are rejected; lists return every row in creation/UUID order,
   ascending. Responses are private (`no-store`).
-- The migration inserts only the actual, unconfirmed ViPlex photo Version A
-  configuration, not demo data. Presets are for the web administrator converter;
-  mobile keeps its fixed layout. No environment settings are added.
+- The migration seeds the photographed ViPlex Version A editor regions. The
+  [truck LED layout comparison](../hardware_docs/Truck-LED-Screens-and-Signal.md#where-each-pixel-goes)
+  documents their relationship to the unconfirmed physical map. Shared presets serve the web
+  converter. The mobile converter scales Version A locally, and the mobile playlist uses per-phone calibration.
 
 ### Configuration variables
 

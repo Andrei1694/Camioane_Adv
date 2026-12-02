@@ -28,6 +28,7 @@ following the package-specific rules as well.
   fleet API yet, so the home screen says so instead of showing invented data.
   Read `../backend/README.md` and its source before connecting a feature; do not
   invent endpoints or response contracts.
+- The [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist-and-direct-hdmi) explains the separate geometry used by direct playback and prepared playlists.
 - The signed-in HDMI test plays one local video on an external display, with
   phone controls only. It needs a development build; Expo Go and web show an
   unavailable state. Native source and the iOS config plugin live in

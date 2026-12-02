@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   plugins: [react()],
   envDir: false,
+  server: { fs: { allow: ['..'] } },
   test: {
     include: ['tests/**/*.test.{ts,tsx}'],
     environment: 'jsdom',

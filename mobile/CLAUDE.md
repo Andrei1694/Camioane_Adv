@@ -93,6 +93,9 @@ npm install <package>            # Add plain JS dependencies only
   - Queries invalidated on session changes
 
 ### Native Integration: HDMI Player
+
+See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist-and-direct-hdmi) for how the negotiated frame, direct-test placement and calibrated playlist reach the physical panels.
+
 - **Location:** `modules/hdmi-player/` (local Expo module, autolinked)
 - **Config plugin:** `modules/hdmi-player/app.plugin.js` modifies native projects
 - **Platform implementations:**

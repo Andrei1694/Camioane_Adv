@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Size } from './placement'
+import type { Size } from '../../lib/framing'
 
 export interface DisplayScreen extends Screen, EventTarget {
   left: number

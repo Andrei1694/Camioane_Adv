@@ -393,6 +393,8 @@ dependencies are required.
 
 ## Screen presets
 
+The [truck LED layout comparison](../hardware_docs/Truck-LED-Screens-and-Signal.md#where-each-pixel-goes) shows the photographed ViPlex regions used for the seed preset and the separate working model of the physical panels.
+
 `/screen-presets` stores shared screen layouts for the web administrator's van-video
 converter. Every operation rechecks the session and active ADMIN role inside a
 serializable transaction. Presets have no owner restriction. The mobile app does

@@ -376,8 +376,9 @@ confirmed booking.
 ### `DisplayController`
 
 The screen controller on a truck that receives content and reports playback
-(§4.1, §11, C-14). Vendor-specific fields stay minimal until O-01 (which
-controller and API) and O-02 (how many screens per truck) are answered.
+(§4.1, §11, C-14). The documented truck has one TB60 driving three LED faces.
+Vendor-specific fields still depend on fleet inventory, account access and verified
+reporting capabilities (O-01, O-02). [Truck LED reference · controller reporting](../hardware_docs/Truck-LED-Screens-and-Signal.md#remote-scheduling-monitoring-and-proof-of-playback)
 
 | Field | Type | Notes |
 | --- | --- | --- |

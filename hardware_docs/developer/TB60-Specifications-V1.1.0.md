@@ -17,4 +17,6 @@ Source: [TB60-Specifications-V1.1.0.pdf](../TB60-Specifications-V1.1.0.pdf) Vers
 
 ## App implications and unknowns
 
+For the edition differences that affect a show on this truck, see [Controller connections and limits](../Truck-LED-Screens-and-Signal.md#controller-connections-and-limits).
+
 Use this as edition-specific evidence. [V1.2.5](TB60-Specifications-V1.2.5.md) changes playback counts, H.264 limits, USB formats and network wording. Confirm the actual device/firmware and test representative media before selecting limits; do not plan to install the Expo app on the player.

@@ -246,6 +246,44 @@ Open it with **Edit** on a video row in Files, or visit `/files/<file id>/edit` 
 
 The API has no `GET /files/:id`, so the editor finds the file's name and type in the Files pages already cached, or else pages through `GET /files?limit=100` until it finds the ID. A missing or malformed ID shows "This file isn't in Files any more, or the link is wrong."
 
+## Truck-screen simulator
+
+**Simulator ecran** at `/simulator` is for administrators. **Simulează** on an MP4 in
+Files opens the same page with that video. It shows the three panels flat and to scale
+(left 400 × 200 cm, back 200 × 200 cm, right 300 × 200 cm) at their LED resolution, with
+a guide grid of cabinets (50 × 100 cm, 128 × 256 LEDs) or modules (25 × 25 cm, 64 × 64
+LEDs). Add several MP4s from Files; they loop muted. The list is not saved, and each
+video is downloaded whole because the API has no range playback.
+
+Each clip reaches the panels in one of two ways. **Trei copii** matches the phone
+playlist: one copy per panel, with the phone's suggested fill or fit, adjustable per
+panel. **1:1** draws the file from the top-left corner of the HDMI frame, as the HDMI
+test and **Redare pe ecran** do at their default placement. **Automat** uses 1:1 for
+files of exactly 2304 × 512 px and three copies for the rest. The phone playlist would
+prepare a 2304 × 512 file again, so each panel would show all three copies, reduced; the
+page says so.
+
+**Semnal HDMI** sets the frame the phone sends and where the TB60 reads each panel from
+it. LEDs outside the frame stay black and are reported in pixels and centimetres. The
+defaults are a 2304 × 512 frame and contiguous panels called Version B. The
+[truck LED layout comparison](../hardware_docs/Truck-LED-Screens-and-Signal.md#where-each-pixel-goes)
+shows both the simulator geometry and the photographed Version A editor regions. The
+[field measurements](../hardware_docs/Phone-HDMI-Playback.md#photo-measurements) support
+the physical sizes. The installed LED counts and positions still need verification. Enter the read
+positions there once known; they are kept in this browser. Brightness and viewing angle
+are not simulated, and the TB60's own scaling only as far as these positions describe it.
+
+**Întinde pe toată imaginea** is available when every resulting panel is 64–4096 px
+on each side and starts within 4096 px of the origin on each axis. A frame width
+of 288–6144 px and height of 64–4096 px fit these limits. For narrower frames,
+the rounded panel edges determine whether the smallest panel still reaches 64 px.
+
+The page is written for people who don't know LED screens: opening steps with a drawing
+of the truck (closing them is remembered in this browser), a hint beside every control,
+what each fit cuts or leaves black, the live HDMI picture with each screen's part of it,
+and **Explicații** at the bottom with common questions, how certain each thing is, and a
+dictionary.
+
 ## Display playback
 
 **Redare pe ecran** at `/display` is available to every signed-in role. Open a
@@ -324,6 +362,10 @@ unless explicitly controlled by the test; unexpected requests fail even if the
 application catches the rejection. Calendar cases use Europe/Bucharest and fixed
 dates around midnight, leap days and both daylight-saving transitions.
 
+The simulator parity test reads the phone profile at runtime. Run the tests with
+`mobile/` checked out beside `admin/`. The standalone admin production build
+still type-checks the tests using only the admin Docker context.
+
 The suite covers:
 
 | Area | Checks |
@@ -332,7 +374,11 @@ The suite covers:
 | Sessions and access | Restoration, expiry, unavailable storage, cross-tab changes, cache clearing, all four roles, denial/retry and stale asynchronous responses |
 | Management workflows | Users and avatars, cars and campaigns, credits, files, pending controls, retained failed edits, explicit conflict reload, pagination and cache refresh |
 | Editing and persistence | Video segments/history/time mapping and mocked export, saved-route drafts and user isolation, coordinates, conflicts, GeoJSON, and saving with map services unavailable |
+| Truck-screen simulator | Panel geometry and phone parity, canvas drawing, saved calibration and guide, clip selection, playback and framing, accessible help and administrator routes |
 | Shared interface | Notifications and paused timers, navigation, the real app's dashboard/profile/logout path, dashboard calculations and local review actions |
+
+Playback tests check that a completed download joins the loop while the current
+clip keeps its position and its playing or paused state.
 
 Tests live in `tests/*.test.ts` and `tests/*.test.tsx`. Reuse the typed factories
 and controllable responses in `tests/helpers/`, and use `renderPage` for an

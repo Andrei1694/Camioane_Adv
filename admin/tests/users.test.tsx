@@ -9,7 +9,10 @@ import { authenticate, renderPage } from './helpers/render'
 import { deferred, id, user } from './helpers/fixtures'
 
 const other = user({ id: id(9), email: 'other@example.test', role: 'USER', displayName: '', phone: null, status: 'ACTIVE' })
-beforeEach(() => authenticate(user(), [user(), other]))
+beforeEach(() => {
+  authenticate(user(), [user(), other])
+  vi.spyOn(api, 'billing').mockResolvedValue(null)
+})
 
 it('validates required fields and creates a normalized account', async () => {
   const create = vi.spyOn(api, 'createUser').mockResolvedValue(other)

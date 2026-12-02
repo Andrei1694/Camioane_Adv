@@ -23,6 +23,7 @@ import './App.css'
 const RouteBuilderPage = lazyRouteComponent(() => import('./pages/RouteBuilderPage/RouteBuilderPage'))
 const VideoEditorPage = lazyRouteComponent(() => import('./pages/VideoEditorPage/VideoEditorPage'))
 const DisplayPage = lazyRouteComponent(() => import('./pages/DisplayPage/DisplayPage'))
+const SimulatorPage = lazyRouteComponent(() => import('./pages/SimulatorPage/SimulatorPage'))
 const ScreenVideoPage = lazyRouteComponent(() => import('./pages/ScreenVideoPage/ScreenVideoPage'))
 
 function Layout() {
@@ -100,6 +101,16 @@ const fileScreenVideoRoute = createRoute({
   path: '/files/$fileId/screen',
   component: () => <Suspense fallback={<p role="status">Se încarcă pagina pentru ecranul camionului…</p>}><ScreenVideoPage /></Suspense>,
 })
+const simulatorRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/simulator',
+  component: () => <Suspense fallback={<p role="status">Se încarcă simulatorul de ecran…</p>}><SimulatorPage /></Suspense>,
+})
+const fileSimulatorRoute = createRoute({
+  getParentRoute: () => adminRoute,
+  path: '/files/$fileId/simulator',
+  component: () => <Suspense fallback={<p role="status">Se încarcă simulatorul de ecran…</p>}><SimulatorPage /></Suspense>,
+})
 const displayRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/display',
@@ -126,6 +137,7 @@ const router = createRouter({
       adminRoute.addChildren([
         dashboardRoute, campaignRoute, carsRoute, configVariablesRoute, filesRoute,
         videoEditorRoute, creditsRoute, screenVideoRoute, fileScreenVideoRoute,
+        simulatorRoute, fileSimulatorRoute,
         usersRoute, routeBuilderRoute,
       ]),
     ]),

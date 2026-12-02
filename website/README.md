@@ -163,6 +163,8 @@ Caddy configuration. Do not add or modify tests unless explicitly requested.
 
 ## Content
 
+For technical background when writing about advertisers’ images and videos, see [Preparing the artwork](../hardware_docs/Truck-LED-Screens-and-Signal.md#preparing-the-artwork).
+
 - Visitor-facing copy, accessibility text, metadata and the email subject are Romanian. Number formatting uses `ro-RO` (for example, `0,5` hours), with explicit Romanian noun forms. The brand and section anchors stay unchanged; there is no language switcher.
 - The copy follows `../BUSINESS_PLAN.md`, confirmed rules only. Things the plan lists as still unknown (cities, fleet size, real rates, credit price, cancellation terms) don't appear.
 - The pricing example is the plan's §7.2 example. `src/lib/pricing.ts` holds its rows and computes every figure the page shows, in the hero and in the pricing table.

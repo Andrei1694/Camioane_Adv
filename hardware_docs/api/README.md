@@ -8,6 +8,8 @@ The vendor Markdown remains unchanged. The [original index](llms.txt) contains o
 
 ## Reference pages
 
+For how the documented commands, transfer statuses and playback reports apply to this truck, see [Remote scheduling, monitoring and proof of playback](../Truck-LED-Screens-and-Signal.md#remote-scheduling-monitoring-and-proof-of-playback).
+
 | Local document | Purpose or category | Official source |
 | --- | --- | --- |
 | [Obtaining Login URL](api-186409414.md) | Others > Third-Party System Authorization | [Markdown](https://developer-en.vnnox.com/api-186409414.md) |

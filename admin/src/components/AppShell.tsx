@@ -89,6 +89,15 @@ function SidebarContent({ user, canManage, onNavigate }: { user: User, canManage
             Ecran camion
           </Link>
         )}
+        {canManage && (
+          <Link to="/simulator" className="sidebar-link" activeOptions={{ exact: true }} onClick={onNavigate}>
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <rect x="2" y="6" width="20" height="12" rx="1" />
+              <path d="M2 12h20M7 6v12m5-12v12m5-12v12" />
+            </svg>
+            Simulator ecran
+          </Link>
+        )}
         <Link to="/display" className="sidebar-link" activeOptions={{ exact: true }} onClick={onNavigate}>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <rect x="2" y="3" width="20" height="14" rx="2" />

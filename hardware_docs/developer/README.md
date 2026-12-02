@@ -8,7 +8,7 @@ These notes use the local snapshots only. API pages were retrieved on **2026-11-
 
 ## Start here
 
-- **Vehicle installation:** [screen segments and phone-to-HDMI playback](../Phone-HDMI-Playback.md#screen-segments) records the owner-reported 128 × 256 segments, the working pixel interpretation, and the photographed content layout. Confirm units, orientation and segment counts per side before using them as native screen dimensions.
+- **Vehicle installation.** The [Truck LED screens and signal reference](../Truck-LED-Screens-and-Signal.md) connects the controller specifications to the measured truck, the app layouts and the on-truck checks. The [original segment report](../Phone-HDMI-Playback.md#screen-segments) records the owner’s 128 × 256 figure. Its units, orientation and installed counts still need confirmation.
 - **Backend:** [API access and signing](api/doc-4696857.md), [normal publishing](api/api-180502121.md), [playback detail exports](api/api-189311783.md), and [cloud onboarding](api/api-446386210.md).
 - **Web dashboard:** [VNNOX publishing and schedules](VNNOX-Standard-User-Manual-V7.2.0.md), [permissions](VNNOX-System-Management-User-Manual-V1.1.0.md), [scheduled controls](api/api-285406451.md), and [Care screen monitoring](api/api-262298538.md).
 - **Mobile:** [quick start](Taurus-Quick-Start-Guide-3rd-Generation-V1.0.2.md), [ViPlex Handy](ViPlex-Handy-User-Manual-V6.0.0.md), and [device runtime status](api/api-186309730.md).
@@ -167,4 +167,4 @@ Installed firmware, exact screen geometry, optional cellular/GPS/RF/sensor/camer
 
 The full local source content was reviewed, including each manual edition and API schemas/examples. The artwork-only quick-start sheet and relevant media, synchronization, capability and permissions tables/diagrams were inspected visually. Remote image assets referenced by API Markdown are not part of the local snapshots and were not used to infer extra capabilities.
 
-Coverage, local links, PDF page bounds and retained limits were checked. All original vendor files and provenance/API navigation files remain unchanged; the only existing-file edit is the developer-index link in the parent README. No application code or configuration was changed, and no application tests or runtime logs were used.
+The original review checked source coverage, local links, PDF page bounds and the limits quoted in each extract. The parent README links to this index. The vendor files and source manifest preserve the original snapshot.

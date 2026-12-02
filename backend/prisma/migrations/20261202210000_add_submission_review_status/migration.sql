@@ -1,0 +1,9 @@
+BEGIN;
+ALTER TYPE "SubmissionStatus" ADD VALUE 'APPROVED';
+ALTER TYPE "SubmissionStatus" ADD VALUE 'REJECTED';
+ALTER TYPE "SubmissionStatus" ADD VALUE 'DELETED';
+ALTER TABLE "CampaignSubmission"
+  ADD COLUMN "updatedAt" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  ADD COLUMN "version" INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE "CampaignSubmission" ADD CONSTRAINT "CampaignSubmission_version_check" CHECK ("version" >= 1);
+COMMIT;

@@ -4,6 +4,7 @@ let language = 'ro'
 let activeRequest = null
 let status = 'loading'
 let job = null
+let playPrompt = null
 // This iframe alone uses fewer WebGL pixels on touch devices; the parent is unaffected.
 if (matchMedia('(pointer: coarse)').matches && window.devicePixelRatio > 1) {
   try { Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true }) } catch { /* Keep the browser default if read-only. */ }
@@ -12,6 +13,7 @@ const english = { 'Stânga': 'Left', 'Spate': 'Rear', 'Dreapta': 'Right', '⏸ R
 
 function publish(next) {
   status = next
+  if (playPrompt) playPrompt.element.hidden = next !== 'blocked'
   parent.postMessage({ type: 'camioane-preview-status', requestId: activeRequest, status: next }, location.origin)
 }
 function translateControls() {
@@ -23,7 +25,14 @@ function translateControls() {
     if (language === 'ro') for (const [ro, en] of Object.entries(english)) if (text === en) translated = ro
     if (translated !== text) element.textContent = translated
   }
-
+  if (playPrompt) {
+    const copy = language === 'en'
+      ? ['Play the video on the truck', 'Your phone needs a tap to start playback.', 'Start preview', 'Starting…']
+      : ['Vezi videoclipul pe camionetă', 'Telefonul are nevoie de o atingere pentru a porni redarea.', 'Pornește preview-ul', 'Se pornește…']
+    for (const [element, text] of [[playPrompt.title, copy[0]], [playPrompt.description, copy[1]], [playPrompt.button, copy[playPrompt.button.disabled ? 3 : 2]]]) {
+      if (element.textContent !== text) element.textContent = text
+    }
+  }
 }
 function waitFor(find, signal, timeout = 10000) {
   return new Promise((resolve, reject) => {
@@ -56,6 +65,24 @@ function mediaFailure(video) {
 }
 function attachPlayback(video, signal) {
   prepareVideo(video)
+  const scene = document.querySelector('.scene-wrap')
+  if (!scene) throw new Error('Preview scene is missing')
+  const element = document.createElement('section')
+  element.className = 'preview-play-prompt'
+  element.hidden = true
+  element.setAttribute('role', 'group')
+  element.setAttribute('aria-labelledby', 'preview-play-title')
+  const title = document.createElement('h2')
+  title.id = 'preview-play-title'
+  const description = document.createElement('p')
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'preview-play-button'
+  element.append(title, description, button)
+  scene.append(element)
+  const prompt = { element, title, description, button }
+  playPrompt = prompt
+  translateControls()
   let frameHandle = null
   let played = false
   let timeout
@@ -71,17 +98,44 @@ function attachPlayback(video, signal) {
   }
   function paused() { if (played && !signal.aborted) publish('paused') }
   function failed() { if (!signal.aborted) { clearTimeout(timeout); mediaFailure(video) } }
-  function checkBlocked() { if (!played && !signal.aborted && status === 'loading') publish('blocked') }
+  function showBlocked() {
+    button.disabled = false
+    translateControls()
+    publish('blocked')
+  }
+  function checkBlocked() {
+    if (!played && !signal.aborted && ['loading', 'blocked'].includes(status)) showBlocked()
+  }
+  function playbackRejected() {
+    if (signal.aborted) return
+    if (video.error) mediaFailure(video)
+    else showBlocked()
+  }
+  function startFromTap() {
+    if (signal.aborted || button.disabled) return
+    prepareVideo(video)
+    button.disabled = true
+    translateControls()
+    clearTimeout(timeout)
+    timeout = setTimeout(checkBlocked, 6000)
+    // Keep play() in this real iframe click's synchronous call stack. Sending
+    // a message from the parent and starting later can lose iOS activation.
+    const playback = document.querySelector('.playback-buttons button:last-child')
+    if (video.paused && playback && !playback.disabled) {
+      // The supplied renderer calls play() immediately and also updates its label.
+      playback.click()
+    } else {
+      try { video.play().catch(playbackRejected) } catch { playbackRejected() }
+    }
+    // Do not hide the prompt when play() resolves: decodedFrame confirms output.
+  }
   function autoplay() {
     prepareVideo(video)
     video.play().then(() => {
       if (!signal.aborted && !played) playing()
-    }).catch(() => {
-      if (signal.aborted) return
-      if (video.error) mediaFailure(video)
-      else publish('blocked')
-    })
+    }).catch(playbackRejected)
   }
+  button.addEventListener('click', startFromTap)
   video.addEventListener('loadeddata', autoplay)
   video.addEventListener('playing', playing)
   video.addEventListener('timeupdate', decodedFrame)
@@ -96,6 +150,9 @@ function attachPlayback(video, signal) {
     video.removeEventListener('pause', paused)
     video.removeEventListener('error', failed)
     video.removeEventListener('loadeddata', autoplay)
+    button.removeEventListener('click', startFromTap)
+    element.remove()
+    if (playPrompt === prompt) playPrompt = null
     video.pause()
   }, { once: true })
 }

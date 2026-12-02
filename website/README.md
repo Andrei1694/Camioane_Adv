@@ -276,8 +276,9 @@ The adapter normalizes the verified MP4's MIME metadata for file pickers that
 supply an empty/generic type; this does not transcode or change video bytes.
 Playback stays muted and inline. The source video remains inside the viewport
 behind the opaque scene, so there is still only one visible truck preview and no
-second video player. Automatic playback uses a silent server-generated H.264 proxy. No extra overlay
-button is added; the existing playback control remains available if iOS blocks it. Decoder errors,
+second video player. Automatic playback uses a silent server-generated H.264 proxy. If blocked, an
+inline Start preview card appears over the truck; existing playback controls
+remain available. Decoder errors,
 blocked playback, initialization failures and reload are surfaced in RO/EN.
 Confirm preview requires a decoded playing/paused preview status for that file.
 
@@ -320,8 +321,33 @@ unrestricted arbitrary-format upload. Corrupt/encrypted/unsupported streams
 can fail conversion. The preview is silent, maximum 960×540, 24fps, H.264 8-bit;
 it is a review copy, not a final three-screen delivery export.
 
-No extra Play overlay is present. Muted inline autoplay is attempted; a browser
-refusal cannot be overridden by the website, so the existing playback control
-remains. See [WebKit media policies](https://webkit.org/blog/6784/new-video-policies-for-ios/).
+Muted inline autoplay is attempted. If refused, the inline Start preview card
+provides a real user gesture inside the iframe; existing playback controls
+remain available. See [WebKit media policies](https://webkit.org/blog/6784/new-video-policies-for-ios/).
 Physical iPhone/Android verification remains necessary; desktop responsive
 checks cannot prove mobile performance or autoplay policy.
+
+
+## Blocked autoplay fallback
+
+The latest preview adapter restores an inline Start preview card over the
+truck when autoplay is blocked. This supersedes the earlier no-overlay design.
+The iframe handles the user click synchronously, with muted inline video;
+postMessage is used for status reporting, not delayed manual playback. The
+card disappears after decoded playback, and remains available to retry if
+no frames arrive. Existing camera and playback controls remain unchanged.
+The fallback is triggered by actual playback state instead of iPhone UA
+detection, so browsers where autoplay succeeds show no extra card. This
+still needs verification on the physical iPhone after publication; desktop
+checks with simulated autoplay refusal do not prove device behavior.
+
+Local browser checks covered simulated autoplay refusal followed by a real
+iframe click, RO/EN changes, replacement/duplicate messages, normal autoplay,
+unsupported decoding and a play() resolution without frames followed by retry.
+The card stayed until decoded playback; layouts at 320, 390, 768 and 1440px
+fit their viewport. No production service or database was accessed.
+
+
+Campaign status decoders and account/status views accept APPROVED, REJECTED
+and DELETED in addition to UNDER_REVIEW and AWAITING_PAYMENT, with localized
+labels. Administrator review does not change payment or credit amounts.

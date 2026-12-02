@@ -437,5 +437,24 @@ Only previews in the viewport download their authenticated original MP4; the API
 has no thumbnail or Range endpoint. They use muted native controls without
 autoplay. Leaving the viewport/page cancels unused requests, clears the private
 blob cache and revokes object URLs. Unsupported videos retain a download link;
-network errors offer retry. Status is read-only: the submission API has no
-lifecycle-update endpoint, and calendar Campaign records remain separate drafts.
+network errors offer retry. Review actions use the submission status API; calendar Campaign records remain
+separate drafts. See the administrator review controls below.
+
+
+## Administrator review controls and video facts
+
+Received campaign cards place three 36px-high controls in a 150px status
+column: black Approve, transparent Reject with #b45309 amber border and
+#92400e text, and transparent Delete with #b42318 border/text. Controls stack
+on separate rows. Below 700px this column takes the full card width.
+Approved uses the positive badge, Rejected negative, and Deleted muted.
+Pending mutations disable actions; stale-version errors require explicit
+reload. Delete reuses DeleteConfirmationDialog and explicitly says that
+records/files stay in history.
+
+Below the filename/download caption, a definition list shows original
+duration rounded upward to full seconds, original bytes and READY proxy
+bytes using formatByteSize. Labels align left and values right. Missing,
+processing and failed previews use text states. Local browser verification
+with isolated fixtures covered each action, deletion confirmation, a 409
+conflict/reload, media labels and widths of 1440, 768 and 390px.

@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma.ts';
 import { AppError } from '../lib/app-error.ts';
 import { serializable } from '../lib/transaction.ts';
 import { isRoleValid } from '../lib/role.ts';
-import type { SubmissionInput, SubmissionQuoteInput } from '../lib/submission-validation.ts';
+import type { SubmissionInput, SubmissionQuoteInput, SubmissionStatusInput } from '../lib/submission-validation.ts';
 import type { SessionIdentity } from '../types/user.ts';
 const conflict = 'The account or campaign changed. Please retry.';
 async function access(tx: Prisma.TransactionClient, actor: SessionIdentity) {
@@ -52,7 +52,8 @@ async function quote(tx: Prisma.TransactionClient, actor: SessionIdentity, input
   return { durationSeconds, unitPriceMinor, playbacks, operatingDays, endLocal: addDays(startDate, operatingDays - 1), timeFrom, timeTo,
     budgetMinor: input.budgetMinor, creditAppliedMinor, dueMinor: input.budgetMinor - creditAppliedMinor, currency: 'RON' as const, capacityConfirmed: false };
 }
-const publicInclude = { file: { select: { id: true, originalName: true, mimeType: true, size: true } } } as const;
+const publicInclude = { file: { select: { id: true, originalName: true, mimeType: true, size: true, durationSeconds: true,
+  preview: { select: { status: true, size: true } } } } } as const;
 function publicSubmission(value: Prisma.CampaignSubmissionGetPayload<{ include: typeof publicInclude }>) {
   const { requestHash: _hash, requestKey: _key, ...result } = value;
   return { ...result, capacityConfirmed: false, file: { ...result.file, downloadUrl: '/files/' + result.file.id + '/download' } };
@@ -117,5 +118,21 @@ export function getSubmission(actor: SessionIdentity, id: string) {
     const value = await tx.campaignSubmission.findFirst({ where: { id, ...(admin ? {} : { ownerId: actor.id }) }, include: publicInclude });
     if (!value) throw new AppError(404, 'Campaign not found');
     return publicSubmission(value);
+  }, conflict);
+}
+
+export function updateSubmissionStatus(actor: SessionIdentity, id: string, input: SubmissionStatusInput) {
+  return serializable(async (tx) => {
+    if (!await access(tx, actor)) throw new AppError(403, 'Administrator access is required');
+    const current = await tx.campaignSubmission.findUnique({ where: { id }, include: publicInclude });
+    if (!current) throw new AppError(404, 'Campaign not found');
+    if (current.version !== input.version) throw new AppError(409, 'The campaign changed. Reload it before changing its status');
+    if (current.status === input.status) return publicSubmission(current);
+    const result = await tx.campaignSubmission.updateMany({ where: { id, version: input.version },
+      data: { status: input.status, version: { increment: 1 } } });
+    if (result.count !== 1) throw new AppError(409, conflict);
+    const updated = await tx.campaignSubmission.findUnique({ where: { id }, include: publicInclude });
+    if (!updated) throw new AppError(404, 'Campaign not found');
+    return publicSubmission(updated);
   }, conflict);
 }

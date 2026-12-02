@@ -430,3 +430,17 @@ helper's early size check; local playback-only type validation remains unchanged
 Avatar uploads keep their separate backend limit. Update/remove any older
 `UPLOAD_MAX_FILE_SIZE_BYTES` override on the deployed API before using the higher
 limit. Railway's five-minute request-body window still applies.
+
+
+## Received website campaign actions
+
+At /campaign, website request cards show vertically stacked Approve, Reject
+and Delete actions beneath the status. These call the versioned administrator
+PATCH /campaign-submissions/:id/status endpoint. Delete asks for confirmation
+and marks the record DELETED while retaining files and history. Approval and
+rejection can change that status again. Payment/credit are not altered.
+A 409 keeps the action blocked until an explicit Reload data refresh succeeds.
+The media caption includes FFprobe duration, original size and READY preview
+size, using existing decimal byte formatting; missing/pending/failed metadata
+is labeled without fabricated sizes. Apply both backend review migrations
+before deploying the updated clients.

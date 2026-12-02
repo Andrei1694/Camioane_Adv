@@ -5,7 +5,7 @@ body { min-width: 0; background: #ebedef; }
 .preview-panel { margin:0!important; border:0!important; border-radius:0!important; background:#ebedef!important; box-shadow:none!important; }
 .scene-wrap { height:320px!important; min-height:0!important; background:#ebedef!important; }
 .preview-bottom { flex-wrap:wrap; gap:8px; padding:12px!important; }
-.preview-bottom button { color:#24272a!important; background:white!important; border-color:#cbd0d6!important; }
+.preview-bottom button { color:#24272a!important; background:white!important; border-color:#cbd0d6!important; -webkit-appearance: none; appearance: none; -webkit-text-fill-color: currentColor; }
 .scene-tip { color:#626975!important; background:#ebedef!important; }
 :root { font-family: Arial, sans-serif; color: #24272a; background: #ebedef; }
 * { box-sizing: border-box; }
@@ -18,7 +18,11 @@ body { min-width: 0 !important; }
 .preview-bottom { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; justify-content: center; min-height: 0; border-top: 1px solid #d2d6dc; gap: 8px; padding: 12px !important; }
 .view-buttons, .playback-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .preview-bottom button { min-height: 40px; padding: 8px 12px; border: 1px solid #cbd0d6; border-radius: 8px; font: 600 12px Arial, sans-serif; cursor: pointer; }
-.preview-bottom button:hover:not(:disabled) { background: #f5f6f7 !important; }
+/* A selected camera keeps its dark background; iOS can retain :hover after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .preview-bottom button:not(.active):hover:not(:disabled) { background: #f5f6f7 !important; color: #24272a !important; }
+}
+.preview-bottom button:not(.active):active:not(:disabled) { background: #e4e6e9 !important; color: #24272a !important; }
 .preview-bottom button.active { background: #24272a !important; color: white !important; border-color: #24272a !important; }
 .preview-bottom button:focus-visible { outline: 2px solid #245bba; outline-offset: 2px; }
 /* Keep the decoded video in the viewport for iOS, beneath the opaque 3D scene.
@@ -26,3 +30,11 @@ body { min-width: 0 !important; }
 .preview-panel { position: relative; isolation: isolate; }
 .scene-wrap, .preview-bottom { position: relative; z-index: 1; background: #ebedef; }
 .video-source { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; opacity: 1 !important; pointer-events: none !important; z-index: 0; object-fit: contain; }
+.preview-play-prompt { position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(300px, calc(100% - 24px)); padding: 18px; border: 1px solid #d2d6dc; border-radius: 14px; background: #fff; color: #24272a; box-shadow: 0 8px 28px #20222424; text-align: center; overflow-wrap: anywhere; }
+.preview-play-prompt[hidden] { display: none; }
+.preview-play-prompt h2 { margin: 0; font: 600 17px/1.3 Arial, sans-serif; }
+.preview-play-prompt p { margin: 8px 0 14px; font: 400 14px/1.4 Arial, sans-serif; color: #626975; }
+.preview-play-button { display: block; width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid #202224; border-radius: 8px; background: #202224; color: #fff; font: 600 15px/1.4 Arial, sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-text-fill-color: currentColor; }
+.preview-play-button:hover:not(:disabled) { background: #393d42; }
+.preview-play-button:disabled { opacity: .7; cursor: wait; }
+.preview-play-button:focus-visible { outline: 2px solid #245bba; outline-offset: 3px; }

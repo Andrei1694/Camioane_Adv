@@ -26,6 +26,24 @@
 .website-campaign-badge.is-review { color: var(--data-ink); background: var(--data-pale); }
 .website-campaign-badge.is-warning { color: var(--pill-warning-ink); background: var(--pill-warning-bg); }
 .website-campaign-badge.is-positive { color: var(--pill-positive-ink); background: var(--pill-positive-bg); }
+.website-campaign-badge.is-negative { color: var(--pill-negative-ink); background: var(--pill-negative-bg); }
+.website-campaign-badge.is-muted { color: var(--muted); background: var(--hover); }
+.website-campaign-review { display: flex; flex-direction: column; align-items: stretch; gap: 10px; flex: 0 0 150px; min-width: 0; }
+.website-campaign-review > .website-campaign-badge { align-self: flex-start; }
+.website-campaign-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.website-campaign-actions button { min-height: 36px; border: 1px solid; border-radius: 6px; background: transparent; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; -webkit-text-fill-color: currentColor; }
+.website-campaign-actions .is-approve { border-color: #202224; color: #fff; background: #202224; }
+.website-campaign-actions .is-reject { border-color: #b45309; color: #92400e; }
+.website-campaign-actions .is-delete { border-color: #b42318; color: #b42318; }
+.website-campaign-actions .is-approve:hover:not(:disabled) { background: #393d42; }
+.website-campaign-actions .is-reject:hover:not(:disabled) { background: #fff7ed; }
+.website-campaign-actions .is-delete:hover:not(:disabled) { background: #fff1f0; }
+.website-campaign-actions button:disabled { opacity: .5; cursor: default; }
+.website-campaign-action-error { color: var(--danger); font-size: 12px; margin: 0; overflow-wrap: anywhere; }
+.website-campaign-media-values { display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 12px; margin: 12px 0 0; font-size: 12px; }
+.website-campaign-media-values > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.website-campaign-media-values dt { color: var(--muted); }
+.website-campaign-media-values dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .website-campaign-client { margin: 8px 0 16px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .website-campaign-client span { margin-inline: 3px; }
 .website-campaign-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; gap: 12px; }
@@ -58,6 +76,7 @@
   .website-campaign-title-row { flex-wrap: wrap; gap: 8px; }
 }
 @media (max-width: 700px) {
+  .website-campaign-review { flex-basis: 100%; }
   .website-campaign-card { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 20px; }
   .website-campaign-video-frame { aspect-ratio: 16 / 9; }
   .website-campaign-detail-grid { grid-template-columns: minmax(0, 1fr); }

@@ -6,6 +6,7 @@ import type { Avatar, Credentials, User, UserInput } from './user'
 import { getAddressError, getCompanyNameError, getCuiError } from './billing'
 import type { Billing, BillingInput } from './billing'
 import type { FilePage, StoredFile } from './file'
+import { uploadSizeError } from './file'
 import { isPurchaseStatus, isTransactionType } from './credit'
 import type { Adjustment, CreditBalance, CreditPurchase, CreditTransaction, PurchasePage, PurchaseStatus, TransactionPage } from './credit'
 import { isCampaignSchedule, maxCampaignNameLength } from './campaign'
@@ -544,7 +545,10 @@ export const api = {
   files: (page: { limit: number, offset: number }, signal: AbortSignal) => request(
     '/files?' + new URLSearchParams({ limit: String(page.limit), offset: String(page.offset) }), decodeFilePage, { signal },
   ),
-  uploadFile: (file: File, options?: UploadOptions) => upload('POST', '/files', file, decodeFileResponse, options),
+  uploadFile: (file: File, options?: UploadOptions) => {
+    const error = uploadSizeError(file)
+    return error ? Promise.reject(new ApiError(413, error)) : upload('POST', '/files', file, decodeFileResponse, options)
+  },
   // Downloads read the whole file into memory, so they get far longer than the JSON timeout.
   downloadFile: (file: StoredFile, signal?: AbortSignal) => request(file.downloadUrl, decodeBlob, { signal, binary: true, timeout: 10 * 60_000 }),
   deleteFile: (id: string) => request('/files/' + encodeURIComponent(id), () => undefined, { method: 'DELETE' }),

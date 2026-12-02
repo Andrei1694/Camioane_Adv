@@ -1,4 +1,5 @@
 import type { UploadedVideo, CampaignQuote, QuoteInput, SubmissionInput, SavedCampaign } from './submissions'
+import { maxVideoUploadBytes } from './submissions'
 import type { BillingFields, BillingProfiles, CustomerType } from './billing'
 import { getEmailError } from './user'
 import { sessionSignal, signOut, useSession } from '../auth/session'
@@ -163,6 +164,7 @@ export function decodeSavedCampaign(value: unknown): SavedCampaign {
   return value as unknown as SavedCampaign;
 }
 function uploadVideo(file: File, progress: (loaded: number, total: number) => void, signal?: AbortSignal): Promise<UploadedVideo> {
+  if (file.size > maxVideoUploadBytes) return Promise.reject(new ApiError(413, 'The video exceeds the 2 GB upload limit.'));
   const state = useSession.getState();
   if (!state.session) return Promise.reject(new ApiError(401, 'Unauthorized'));
   const global = sessionSignal();

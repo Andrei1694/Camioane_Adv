@@ -495,3 +495,34 @@ even when temporarily disabled during a request. Dividers use #e8eaed. The first
 and last segments have 7px inner corner radii inside the track's 8px outline;
 buttons inherit these radii so inset hover/focus outlines follow the clipped
 outer corners. Middle segments keep square edges in the continuous timeline.
+
+
+## Embedded video readiness and iPhone playback
+
+`MaterialStep` sends a request ID with the selected MP4 to `truck-preview/bridge.js`
+and handles authenticated same-origin/source ready/status messages. Loading,
+blocked, unsupported, failure and decoded playback states have RO/EN text. The
+confirmation button is disabled until this creative reaches playing or paused;
+loading for 20 seconds without a status offers preview reload. Reload preserves
+the uploaded file and all calculator data.
+
+The bridge waits for the renderer's input and actual selection label instead of
+a fixed 100ms delay. Per-request normalization gives the internal File an MP4 MIME
+and unique name without changing bytes; the original filename remains visible
+only in the parent. Duplicate request IDs update language/status without resetting
+playback. The renderer's play/pause handler remains the source of its control label.
+For blocked autoplay, an in-frame black 14px Play button with a 10px radius uses
+a real click to start playback. It disappears when video frames are decoded;
+intentional pause retains the ordinary playback controls without an overlay.
+
+The source video is positioned inside the preview panel under its opaque scene
+and controls, not offscreen or at zero opacity. No duplicate player is visible.
+Parent/iframe initialization failures and codec failures are no longer hidden.
+This changes the adapter/styles only, preserving the supplied generated 3D build.
+
+
+## Campaign upload size copy
+
+The material step and its API helper share a 2,000,000,000-byte maximum from
+`src/lib/submissions.ts`. RO/EN validation copy says 2 GB, using decimal units.
+No preview layout, duration rule, playback policy or progress UI changes.

@@ -1,4 +1,5 @@
 import { api } from '../../lib/api'
+import { maxVideoUploadBytes } from '../../lib/submissions'
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/context'
 import { estimateDraft } from './calculator'
@@ -9,6 +10,7 @@ import type { SelectedVideo } from './campaignFlowState'
 
 import type { CampaignDraft } from './campaign'
 export type { CampaignDraft } from './campaign'
+type PreviewStatus = 'loading' | 'playing' | 'paused' | 'blocked' | 'unsupported' | 'error'
 
 export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, onBack: () => void, accountEmail: string }) {
   const { language } = useLanguage()
@@ -19,7 +21,8 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
   const [progress, setProgress] = useState<{ loaded: number, total: number } | null>(null)
   const [error, setError] = useState<'invalid' | 'failed' | 'metadataFailed' | 'readFailed' | 'timeout' | null>(null)
   const [guide, setGuide] = useState(false)
-  const [previewError, setPreviewError] = useState(false)
+  const [previewStatus, setPreviewStatus] = useState<PreviewStatus>('loading')
+  const [previewAttempt, setPreviewAttempt] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const frame = useRef<HTMLIFrameElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -46,11 +49,17 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
   }, [setState])
   useEffect(() => {
     function receive(event: MessageEvent) {
-      if (event.origin === location.origin && event.source === frame.current?.contentWindow && event.data?.type === 'camioane-preview-error') setPreviewError(true)
+      if (event.origin !== location.origin || event.source !== frame.current?.contentWindow || !selected) return
+      if (event.data?.type === 'camioane-preview-ready') {
+        frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', requestId: selected.fileId, file: selected.file, language }, location.origin)
+      }
+      if (event.data?.type === 'camioane-preview-status' && event.data.requestId === selected.fileId
+        && ['loading', 'playing', 'paused', 'blocked', 'unsupported', 'error'].includes(event.data.status)) setPreviewStatus(event.data.status as PreviewStatus)
     }
     window.addEventListener('message', receive)
-    return () => window.removeEventListener('message', receive)
-  }, [])
+    const timer = selected ? setTimeout(() => setPreviewStatus((previous) => previous === 'loading' ? 'error' : previous), 20000) : undefined
+    return () => { window.removeEventListener('message', receive); clearTimeout(timer) }
+  }, [selected, language, previewAttempt])
 
   function cancel() {
     job.current++
@@ -64,20 +73,20 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
     setSelected(null)
     if (currentUrl.current) { URL.revokeObjectURL(currentUrl.current); currentUrl.current = null }
     setError(null)
-    setPreviewError(false)
+    setPreviewStatus('loading')
     if (input.current) input.current.value = ''
   }
   function sendPreview() {
-    if (selected) frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', file: selected.file, language }, location.origin)
+    if (selected) frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', requestId: selected.fileId, file: selected.file, language }, location.origin)
   }
   useEffect(() => {
-    if (selected) frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', file: selected.file, language }, location.origin)
+    if (selected) frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', requestId: selected.fileId, file: selected.file, language }, location.origin)
   }, [selected, language])
 
   async function choose(file?: File) {
     if (!file) return
     replace()
-    if (!file.size || file.size > 100 * 1024 * 1024 || !/\.mp4$/i.test(file.name)) { setError('invalid'); return }
+    if (!file.size || file.size > maxVideoUploadBytes || !/\.mp4$/i.test(file.name)) { setError('invalid'); return }
     const id = ++job.current
     setProgress({ loaded: 0, total: file.size })
     setState((previous) => ({ ...previous, busy: true }))
@@ -114,11 +123,11 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
           <input ref={input} type="file" accept="video/mp4,.mp4" hidden onChange={(event) => { void choose(event.target.files?.[0]) }} />
           {!selected && !progress && <><button className="wf-button" onClick={() => setGuide(!guide)} aria-expanded={guide}>{t.guide}</button>{guide && <p role="status">{t.guidePending}</p>}<section className="material-card"><h2>{t.one}</h2><p>{t.description}</p><button className="wf-button wf-dark" onClick={() => input.current?.click()}>{t.choose}</button></section></>}
           {progress && <section className={'material-card material-progress' + (progress.loaded === progress.total ? ' is-finishing' : '')} aria-live="polite"><h2>{progress.loaded === progress.total ? (language === 'ro' ? 'Se verifică videoclipul pe server…' : 'Validating the video on the server…') : t.reading}</h2><progress max={progress.total} value={progress.loaded} /><p>{Math.floor(progress.loaded / progress.total * 100)}% · {(progress.loaded / 1048576).toFixed(1)} / {(progress.total / 1048576).toFixed(1)} MB</p><button className="wf-button" onClick={cancel}>{t.cancel}</button></section>}
-          {selected && <><section className="material-preview"><p className="campaign-subtitle">{t.preview}</p><h2>{t.context}</h2><iframe ref={frame} src="/truck-preview/index.html" title={t.preview} onLoad={sendPreview} onError={() => setPreviewError(true)} allow="autoplay" /><p>{t.rotate}</p>{previewError && <p role="status">{t.previewFailed}</p>}<p className="material-filename">{selected.file.name}</p></section>
+          {selected && <><section className="material-preview"><p className="campaign-subtitle">{t.preview}</p><h2>{t.context}</h2><iframe key={previewAttempt} ref={frame} src="/truck-preview/index.html" title={t.preview} onLoad={sendPreview} onError={() => setPreviewStatus('error')} allow="autoplay" /><p>{t.rotate}</p><p className="material-preview-status" role={previewStatus === 'error' || previewStatus === 'unsupported' ? 'alert' : 'status'}>{previewStatus === 'playing' || previewStatus === 'paused' ? t.previewReady : previewStatus === 'blocked' ? t.previewBlocked : previewStatus === 'unsupported' ? t.previewUnsupported : previewStatus === 'error' ? t.previewFailed : t.previewLoading}</p>{previewStatus === 'error' && <button type="button" className="wf-button" onClick={() => { setPreviewStatus('loading'); setPreviewAttempt((previous) => previous + 1) }}>{t.previewReload}</button>}<p className="material-filename">{selected.file.name}</p></section>
           <section className="material-card"><h2>{t.final}: {selected.seconds} {t.seconds}</h2><p>{t.recalculated}</p><dl className="material-summary"><div><dt>{t.cost}</dt><dd>{number.format(estimate.unitPrice)} lei</dd></div><div><dt>{t.total}</dt><dd>{estimate.total} {t.finalPlays}</dd></div><div><dt>{t.budget}</dt><dd>{number.format(draft.budget)} lei</dd></div><div><dt>{t.end}</dt><dd>{dateFormat.format(start)} – {dateFormat.format(end)}</dd></div></dl></section><button className="wf-button" onClick={replace}>{t.replace}</button><p className="campaign-disclaimer">{t.demo}</p></>}
           {error && <p role="alert" className="account-step-error">{t[error]}</p>}<p className="campaign-disclaimer">{t.local}</p>
         </div>
-        {selected && <div className="campaign-submit"><button className="wf-button wf-dark" onClick={() => complete(3)}>{t.confirm}</button></div>}
+        {selected && <div className="campaign-submit"><button className="wf-button wf-dark" disabled={previewStatus !== 'playing' && previewStatus !== 'paused'} onClick={() => complete(3)}>{t.confirm}</button></div>}
       </>
     </main>
   </div>

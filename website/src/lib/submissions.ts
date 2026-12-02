@@ -1,4 +1,6 @@
 import type { CampaignDraft } from '../pages/NewCampaignPage/campaign'
+// Keep aligned with the backend upload default (2 decimal GB).
+export const maxVideoUploadBytes = 2_000_000_000
 export interface UploadedVideo { id: string, originalName: string, size: number, durationSeconds: number }
 export interface QuoteInput { fileId: string, product: 'Start' | 'Plus', route: number, budgetMinor: number, start: string, targeting?: 'segment' | 'time', timeFrom?: string, timeTo?: string, days?: number }
 export interface CampaignQuote { durationSeconds: number, unitPriceMinor: number, playbacks: number, operatingDays: number, endLocal: string, budgetMinor: number, creditAppliedMinor: number, dueMinor: number, currency: 'RON', capacityConfirmed: false }

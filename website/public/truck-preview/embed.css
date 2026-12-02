@@ -21,4 +21,11 @@ body { min-width: 0 !important; }
 .preview-bottom button:hover:not(:disabled) { background: #f5f6f7 !important; }
 .preview-bottom button.active { background: #24272a !important; color: white !important; border-color: #24272a !important; }
 .preview-bottom button:focus-visible { outline: 2px solid #245bba; outline-offset: 2px; }
-.video-source { position: absolute !important; left: -10000px !important; top: 0 !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none !important; }
+/* Keep the decoded video in the viewport for iOS, beneath the opaque 3D scene.
+   It supplies canvas frames without showing a second player below the truck. */
+.preview-panel { position: relative; isolation: isolate; }
+.scene-wrap, .preview-bottom { position: relative; z-index: 1; background: #ebedef; }
+.video-source { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; opacity: 1 !important; pointer-events: none !important; z-index: 0; object-fit: contain; }
+.preview-start-button { position: absolute; z-index: 2; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: calc(100% - 32px); padding: 12px 18px; border: 1px solid #24272a; border-radius: 10px; background: #24272a; color: white; font: 600 14px Arial, sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-text-fill-color: currentColor; }
+.preview-start-button[hidden] { display: none; }
+.preview-start-button:focus-visible { outline: 2px solid #245bba; outline-offset: 3px; }

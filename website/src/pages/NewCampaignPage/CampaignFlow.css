@@ -31,8 +31,9 @@
 .campaign-flow-review video { display: block; width: 100%; max-height: 300px; margin-top: 16px; border-radius: 10px; }
 @media (min-width: 900px) { .campaign-flow-top, .campaign-flow-progress { width: min(1000px, calc(100% - 64px)); } }
 @media (max-width: 899px) {
-  .campaign-progress-track { display: flex; overflow-x: auto; scrollbar-width: none; }
+  .campaign-progress-track { display: flex; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .campaign-progress-track::-webkit-scrollbar { display: none; }
   .campaign-progress-track li { flex: 1 0 auto; }
   .campaign-progress-track button { padding-inline: 12px; }
 }
+.campaign-flow { min-width: 0; max-width: 100%; }

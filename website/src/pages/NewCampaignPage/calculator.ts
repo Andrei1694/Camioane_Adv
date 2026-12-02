@@ -1,11 +1,16 @@
 import type { CampaignDraft, CampaignProduct } from './campaign'
-// Demonstration capacity only; replace when operator availability is available.
-const dailyPlaybackSeconds = 340
+// Demonstration only: eight working hours, with 30% reserved, not real fleet capacity.
+// Keep this estimate aligned with backend submission.service.ts.
+const demonstrationOperatingDays = 3
+const dailyPlaybackSeconds = 8 * 60 * 60 * 0.7
 export function estimateCampaign(budget: number, seconds: number, product: CampaignProduct = 'Start', requestedDays?: number) {
   const unitPrice = seconds * (product === 'Plus' ? 0.1 : 0.05)
   const total = Math.floor(budget / unitPrice + 1e-8)
-  const days = product === 'Plus' && requestedDays ? requestedDays : Math.max(1, Math.ceil(total * seconds / dailyPlaybackSeconds))
-  return { total, days, average: Math.ceil(total / days), unitPrice }
+  const maximumDailyPlaybacks = Math.floor(dailyPlaybackSeconds / seconds)
+  const minimumDays = product === 'Plus' && requestedDays ? requestedDays : demonstrationOperatingDays
+  const capacityDays = maximumDailyPlaybacks > 0 ? Math.ceil(total / maximumDailyPlaybacks) : 0
+  const days = Math.max(minimumDays, capacityDays)
+  return { total, days, average: maximumDailyPlaybacks > 0 ? Math.ceil(total / days) : 0, unitPrice }
 }
 
 export function initialStart() {

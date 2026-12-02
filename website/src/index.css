@@ -37,6 +37,10 @@
 /* Anchor jumps stop below the sticky header (72px, 64px on phones; see App.css). */
 html {
   scroll-padding-top: 72px;
+  /* Keep iOS text inflation from changing the layout after rotation/focus.
+     Browser pinch zoom and accessibility text settings remain available. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 @media (max-width: 767px) {

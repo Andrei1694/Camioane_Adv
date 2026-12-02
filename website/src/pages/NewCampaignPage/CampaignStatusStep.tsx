@@ -10,7 +10,7 @@ export default function CampaignStatusStep({ campaign }: { campaign: SavedCampai
   const heading = useRef<HTMLHeadingElement>(null)
   const waiting = campaign.status === 'AWAITING_PAYMENT'
   const title = waiting ? (ro ? 'Campanie salvată · plata în așteptare' : 'Campaign saved · payment pending') : (ro ? 'Campanie în analiză' : 'Campaign under review')
-  useEffect(() => { heading.current?.focus(); document.title = title + ' · BUCUREȘTI / ADS' }, [title])
+  useEffect(() => { heading.current?.focus({ preventScroll: true }); document.title = title + ' · BUCUREȘTI / ADS' }, [title])
   return <div className="wf-page campaign-page account-step campaign-status-step"><div className="campaign-header"><Link to="/account">‹ {ro ? 'Contul meu' : 'My account'}</Link></div><main id="main" className="campaign-main"><h1 ref={heading} tabIndex={-1}>{title}</h1><p className="campaign-subtitle">{campaign.product} · {campaign.name}</p><div className="account-step-panel campaign-status-panel">
     <section className="campaign-notice"><h2>{ro ? 'Cerere înregistrată' : 'Request registered'}</h2><p>{ro ? 'Campania și videoclipul au fost salvate. Poți reveni la ele din cont.' : 'The campaign and video have been saved. You can return to them from your account.'}</p><p>ID: {campaign.id}</p></section>
     <section className="campaign-notice"><h2>{ro ? 'Ce verificăm' : 'What we review'}</h2><ol><li>{ro ? 'Materialele și încadrarea reclamei.' : 'The creative and ad framing.'}</li><li>{ro ? 'Alocarea difuzărilor în intervalul solicitat.' : 'Playback allocation within the requested window.'}</li></ol></section>

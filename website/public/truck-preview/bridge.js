@@ -4,12 +4,14 @@ let language = 'ro'
 let activeRequest = null
 let status = 'loading'
 let job = null
-let startButton = null
+// This iframe alone uses fewer WebGL pixels on touch devices; the parent is unaffected.
+if (matchMedia('(pointer: coarse)').matches && window.devicePixelRatio > 1) {
+  try { Object.defineProperty(window, 'devicePixelRatio', { value: 1, configurable: true }) } catch { /* Keep the browser default if read-only. */ }
+}
 const english = { 'Stânga': 'Left', 'Spate': 'Rear', 'Dreapta': 'Right', '⏸ Rotire': '⏸ Rotate', '↻ Rotire': '↻ Rotate', '⏸ Clip': '⏸ Video', '▶ Clip': '▶ Video', '↔   Trage pentru a roti   ·   Scroll pentru zoom': '↔ Drag to rotate · Scroll to zoom' }
 
 function publish(next) {
   status = next
-  if (startButton) startButton.hidden = next !== 'blocked'
   parent.postMessage({ type: 'camioane-preview-status', requestId: activeRequest, status: next }, location.origin)
 }
 function translateControls() {
@@ -21,10 +23,7 @@ function translateControls() {
     if (language === 'ro') for (const [ro, en] of Object.entries(english)) if (text === en) translated = ro
     if (translated !== text) element.textContent = translated
   }
-  if (startButton) {
-    const text = language === 'en' ? 'Play video on the truck' : 'Pornește clipul pe camionetă'
-    if (startButton.textContent !== text) startButton.textContent = text
-  }
+
 }
 function waitFor(find, signal, timeout = 10000) {
   return new Promise((resolve, reject) => {
@@ -57,13 +56,6 @@ function mediaFailure(video) {
 }
 function attachPlayback(video, signal) {
   prepareVideo(video)
-  startButton = document.createElement('button')
-  const button = startButton
-  button.type = 'button'
-  button.className = 'preview-start-button'
-  button.hidden = true
-  video.parentElement.append(button)
-  translateControls()
   let frameHandle = null
   let played = false
   let timeout
@@ -80,15 +72,8 @@ function attachPlayback(video, signal) {
   function paused() { if (played && !signal.aborted) publish('paused') }
   function failed() { if (!signal.aborted) { clearTimeout(timeout); mediaFailure(video) } }
   function checkBlocked() { if (!played && !signal.aborted && status === 'loading') publish('blocked') }
-  function playFromTap() {
-    // Call play synchronously in the actual iframe click, retaining iOS activation.
+  function autoplay() {
     prepareVideo(video)
-    const playback = document.querySelector('.playback-buttons button:last-child')
-    if (playback && !playback.disabled) {
-      // Reuse the renderer's handler so its Play/Pause label stays synchronized.
-      playback.click()
-      return
-    }
     video.play().then(() => {
       if (!signal.aborted && !played) playing()
     }).catch(() => {
@@ -97,7 +82,7 @@ function attachPlayback(video, signal) {
       else publish('blocked')
     })
   }
-  button.addEventListener('click', playFromTap)
+  video.addEventListener('loadeddata', autoplay)
   video.addEventListener('playing', playing)
   video.addEventListener('timeupdate', decodedFrame)
   video.addEventListener('pause', paused)
@@ -110,9 +95,7 @@ function attachPlayback(video, signal) {
     video.removeEventListener('timeupdate', decodedFrame)
     video.removeEventListener('pause', paused)
     video.removeEventListener('error', failed)
-    button.removeEventListener('click', playFromTap)
-    button.remove()
-    if (startButton === button) startButton = null
+    video.removeEventListener('loadeddata', autoplay)
     video.pause()
   }, { once: true })
 }

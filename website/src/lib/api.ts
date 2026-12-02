@@ -204,8 +204,44 @@ function uploadVideo(file: File, progress: (loaded: number, total: number) => vo
   });
 }
 
+export interface VideoPreview {
+  fileId: string
+  status: 'QUEUED' | 'PROCESSING' | 'READY' | 'FAILED'
+  progress: number
+  size: number | null
+  errorCode: string | null
+  downloadUrl: string | null
+}
+function decodePreview(data: unknown, id: string): VideoPreview {
+  const value = record(data) ? data.preview : null
+  if (!record(value) || value.fileId !== id || !['QUEUED', 'PROCESSING', 'READY', 'FAILED'].includes(String(value.status))
+    || typeof value.progress !== 'number' || !Number.isInteger(value.progress) || value.progress < 0 || value.progress > 100
+    || !(value.errorCode === null || typeof value.errorCode === 'string')
+    || !(value.size === null || (typeof value.size === 'number' && Number.isSafeInteger(value.size) && value.size > 0))
+    || (value.status === 'READY' ? value.downloadUrl !== '/files/' + id + '/preview/download' || value.size === null || value.progress !== 100 : value.downloadUrl !== null)) throw new ApiError(0, 'Invalid video preview response')
+  return value as unknown as VideoPreview
+}
+
+async function downloadVideo(id: string, signal?: AbortSignal, preview = false) {
+  const state = useSession.getState()
+  const global = sessionSignal()
+  if (!state.session) throw new ApiError(401, 'Unauthorized')
+  const response = await fetch(apiBase() + '/files/' + encodeURIComponent(id) + (preview ? '/preview/download' : '/download'), {
+    credentials: 'omit', cache: 'no-store', headers: { Authorization: 'Bearer ' + state.session.accessToken },
+    signal: AbortSignal.any([global, AbortSignal.timeout(600000), ...(signal ? [signal] : [])]),
+  })
+  if (response.status === 401) signOut()
+  if (!response.ok) throw new ApiError(response.status, 'Download failed')
+  const blob = await response.blob()
+  if (signal?.aborted || global.aborted || state.revision !== useSession.getState().revision) throw new DOMException('Cancelled', 'AbortError')
+  return blob
+}
+
 export const api = {
   uploadVideo,
+  ensureVideoPreview: (id: string, signal?: AbortSignal) => request('/files/' + encodeURIComponent(id) + '/preview', (data) => decodePreview(data, id), { method: 'POST', authenticated: true, signal }),
+  videoPreview: (id: string, signal?: AbortSignal) => request('/files/' + encodeURIComponent(id) + '/preview', (data) => decodePreview(data, id), { authenticated: true, signal }),
+  downloadPreview: (id: string, signal?: AbortSignal) => downloadVideo(id, signal, true),
   campaignQuote: (input: QuoteInput, signal?: AbortSignal) => request('/campaign-submissions/quote', (data) => {
     if (!record(data)) throw new ApiError(0, 'Invalid campaign quote'); return decodeQuote(data.quote);
   }, { method: 'POST', body: input, authenticated: true, signal }),
@@ -216,16 +252,7 @@ export const api = {
     if (!record(data) || !Array.isArray(data.campaigns) || typeof data.total !== 'number') throw new ApiError(0, 'Invalid campaign list');
     return { campaigns: data.campaigns.map(decodeSavedCampaign), total: data.total };
   }, { authenticated: true, signal }),
-  downloadVideo: async (id: string, signal?: AbortSignal) => {
-    const state = useSession.getState(); const global = sessionSignal();
-    if (!state.session) throw new ApiError(401, 'Unauthorized');
-    const response = await fetch(apiBase() + '/files/' + encodeURIComponent(id) + '/download', { credentials: 'omit', cache: 'no-store', headers: { Authorization: 'Bearer ' + state.session.accessToken }, signal: AbortSignal.any([global, AbortSignal.timeout(600000), ...(signal ? [signal] : [])]) });
-    if (response.status === 401) signOut();
-    if (!response.ok) throw new ApiError(response.status, 'Download failed');
-    const blob = await response.blob();
-    if (global.aborted || state.revision !== useSession.getState().revision) throw new DOMException('Cancelled', 'AbortError');
-    return blob;
-  },
+  downloadVideo,
   billingProfiles: (userId: string, signal: AbortSignal): Promise<BillingProfiles> => request('/users/' + encodeURIComponent(userId) + '/billing-profiles', (data) => {
     if (!record(data) || !Array.isArray(data.profiles)) throw new ApiError(0, 'Invalid billing response');
     return data.profiles.map(decodeBillingProfile);

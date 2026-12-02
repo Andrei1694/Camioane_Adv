@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { createFilePreviewController } from '../controllers/file-preview.controller.ts';
+import { createFilePreviewService } from '../services/file-preview.service.ts';
 import { createFileController } from '../controllers/file.controller.ts';
 import { fileUploadTypes } from '../lib/file-validation.ts';
 import { authenticate } from '../middleware/authenticate.ts';
@@ -14,6 +16,10 @@ export function createFileRouter(storage: FileStorageRegistry, maxFileSize: numb
     next();
   });
   router.use(authenticate);
+  const previews = createFilePreviewController(createFilePreviewService(storage));
+  router.post('/:id/preview', previews.ensure);
+  router.get('/:id/preview', previews.status);
+  router.get('/:id/preview/download', previews.download);
   router.post('/', createUploadMiddleware(storage.uploadStorage, maxFileSize, { accept: fileUploadTypes }), controller.create);
   router.get('/', controller.list);
   router.get('/:id/download', controller.download);

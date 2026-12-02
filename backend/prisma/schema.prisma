@@ -230,6 +230,37 @@ model UploadedFile {
   durationSeconds Float?
   deleting        Boolean @default(false)
   submissions     CampaignSubmission[]
+  preview         FilePreview?
+}
+
+enum FilePreviewStatus {
+  QUEUED
+  PROCESSING
+  READY
+  FAILED
+}
+
+model FilePreview {
+  fileId          String @id @db.Uuid
+  file            UploadedFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  status          FilePreviewStatus @default(QUEUED)
+  progress        Int @default(0)
+  profileVersion  Int @default(1)
+  attempts        Int @default(0)
+  runId           String? @db.Uuid
+  leaseUntil      DateTime? @db.Timestamptz(3)
+  storageProvider String?
+  storageKey      String?
+  size            Int?
+  durationSeconds Float?
+  width           Int?
+  height          Int?
+  errorCode       String? @db.VarChar(40)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@unique([storageProvider, storageKey])
 }
 
 /// A request to buy credits with money. Credits reach the balance only through

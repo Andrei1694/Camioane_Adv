@@ -31,6 +31,7 @@ export interface VideoInfo {
   width: number;
   height: number;
   durationSeconds: number;
+  colorTransfer?: string;
 }
 
 /**
@@ -112,7 +113,8 @@ export function parseProbeOutput(output: string): VideoInfo {
   if (!Number.isFinite(duration) || duration <= 0) {
     throw new InvalidVideoError('The video has no readable duration.');
   }
-  return { codec, width, height, durationSeconds: duration };
+  return { codec, width, height, durationSeconds: duration,
+    ...(typeof stream.color_transfer === 'string' ? { colorTransfer: stream.color_transfer } : {}) };
 }
 
 /**
@@ -130,7 +132,7 @@ export async function probeVideo(ffprobePath: string, inputPath: string) {
       '-protocol_whitelist', 'file',
       '-f', 'mp4',
       '-select_streams', 'v:0',
-      '-show_entries', 'stream=codec_name,width,height:format=duration',
+      '-show_entries', 'stream=codec_name,width,height,color_transfer:format=duration',
       '-of', 'json',
       // The file: prefix keeps a path from ever being parsed as an option or protocol.
       `file:${inputPath}`,

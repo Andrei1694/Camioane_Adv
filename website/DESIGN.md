@@ -511,9 +511,9 @@ a fixed 100ms delay. Per-request normalization gives the internal File an MP4 MI
 and unique name without changing bytes; the original filename remains visible
 only in the parent. Duplicate request IDs update language/status without resetting
 playback. The renderer's play/pause handler remains the source of its control label.
-For blocked autoplay, an in-frame black 14px Play button with a 10px radius uses
-a real click to start playback. It disappears when video frames are decoded;
-intentional pause retains the ordinary playback controls without an overlay.
+Autoplay uses the silent optimized copy, muted and inline. There is no overlay
+Play button. The ordinary playback controls handle intentional pause or an
+iOS autoplay refusal.
 
 The source video is positioned inside the preview panel under its opaque scene
 and controls, not offscreen or at zero opacity. No duplicate player is visible.
@@ -526,3 +526,55 @@ This changes the adapter/styles only, preserving the supplied generated 3D build
 The material step and its API helper share a 2,000,000,000-byte maximum from
 `src/lib/submissions.ts`. RO/EN validation copy says 2 GB, using decimal units.
 No preview layout, duration rule, playback policy or progress UI changes.
+
+
+## Server-optimized campaign preview
+
+The material card keeps its existing primary upload and cancel actions. One
+full-width progress track uses 0–50% for actual upload bytes and 50–100% for
+server encoding progress. Two 13px labels identify the stages; the active one
+uses weight 600 and #24272a, the other #626975. Upload percentage/MB stay visible
+while optimization runs. The preview mounts only after the optimized copy is
+ready and downloaded. Original duration and filename remain the billing/display
+source. Touch-device preview WebGL density is capped at 1 within the iframe
+only; the parent page and generated renderer bundle are untouched.
+
+
+## Campaign mobile width and focus
+
+Campaign pages wrap long campaign names, company names, email addresses and
+references instead of increasing the document width. Shared metrics and summary
+columns use minmax(0, 1fr); saved billing choices also have a shrinkable grid
+column. Fieldsets/forms have min-width: 0 so native intrinsic sizing cannot
+expand the layout. Full-bleed mobile panels retain their existing margins.
+
+Below 900px, editable campaign inputs, selects and textareas use 16px type,
+including Plus time fields and Premium fields. This avoids iOS focus zoom from
+small control text. Manual browser zoom is not restricted by viewport metadata.
+The root sets text-size-adjust and its WebKit prefix to 100% to stabilize text
+size on orientation changes. Heading focus uses preventScroll; normal validation
+focus still scrolls invalid fields into view. The timeline scrolls inside its own
+track with horizontal overscroll containment; it does not widen the page.
+
+Responsive inspection covered the real components with isolated demonstration
+data (no account/database writes), in RO/EN at 320, 390, 430, 768 and 1440px.
+It included Start, Plus, account/login, material/preview, summary, billing choice,
+individual/company billing, payment, campaign status, Premium and landing.
+Long text previously widened the final status page; it now wraps. Physical iOS
+keyboard, rotation and cold-navigation verification are still required.
+
+
+## Demonstration daily distribution
+
+Daily demonstration capacity is 20,160 seconds: eight hours minus a 30%
+reserve. The cap is floor(20,160 / clipSeconds) complete playbacks/day. Total
+remains floor(budget / unitPrice), operating days are max(minimumDays,
+ceil(total / dailyCap)), and daily average is ceil(total / operatingDays).
+Start keeps a minimum of three days; Plus uses its chosen period as a minimum
+and shows a localized notice when the estimate needs more days. At 10 seconds,
+50 RON produces 100 total / about 34 daily over 3 days; 4,000 RON produces
+8,000 total / 2,000 daily over 4 days, below the cap of 2,016/day.
+Material and summary reuse this helper, and backend quotes mirror the same
+formula. Actual fleet/slot availability is not confirmed. Pricing, video
+duration, credit and persistence mechanisms are unchanged. Existing submitted
+campaigns keep their saved estimates.

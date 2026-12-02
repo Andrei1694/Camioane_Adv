@@ -1,7 +1,7 @@
 import { getEmailError } from '../../lib/user'
 
-export type CustomerType = 'individual' | 'company'
-export interface BillingFields { name: string, cui: string, address: string, email: string, phone: string }
+import type { CustomerType, BillingFields } from '../../lib/billing'
+export type { CustomerType, BillingFields } from '../../lib/billing'
 export interface BillingDraft { type: CustomerType | null, individual: BillingFields, company: BillingFields }
 export type BillingErrors = Partial<Record<keyof BillingFields, 'required' | 'invalidEmail' | 'invalidPhone' | 'invalidCui'>>
 

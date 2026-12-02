@@ -1,4 +1,5 @@
 import cors from 'cors';
+import { createSubmissionRouter } from './routes/submission.routes.ts';
 import express from 'express';
 import { authConfig } from './config/auth.ts';
 import { loadCreditConfig } from './config/credits.ts';
@@ -43,6 +44,7 @@ export function createApp(options: { fileStorage?: FileStorageRegistry; uploadMa
     fileConfig.ffprobePath,
   ));
   app.use('/credits', createCreditRouter(loadCreditConfig()));
+  app.use('/campaign-submissions', createSubmissionRouter());
   app.use('/campaigns', createCampaignRouter());
   app.use('/cars', createCarRouter());
   app.use('/routes', createRouteRouter());

@@ -67,7 +67,7 @@ Use Node.js 24+ and npm. Run each command from inside its package.
 - On every request, `middleware/authenticate.ts` loads the user and compares that session version with the database. Changing a user's email, password, or role increments the version, which revokes all of that user's tokens.
 - Admin CRUD operations run in serializable transactions that are retried on conflict. They enforce two invariants: there must always be at least one admin, and an admin can't delete or demote themselves.
 - Password hashing happens outside the transaction.
-- Public registration doesn't exist. Admins are created with the local `admin:bootstrap` script.
+- Public registration at `POST /users/register` creates USER accounts only, with immediate login and no email verification yet. Admins are created with the local `admin:bootstrap` script or administrator account management.
 
 **Admin:**
 - Zustand (`src/auth/session.ts`) owns session state. It persists only the token and its expiry, under `camioane.session.v1`. Every session change goes through `replaceSession`, which does four things:

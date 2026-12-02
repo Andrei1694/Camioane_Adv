@@ -1,5 +1,44 @@
 # Camioane Backend
 
+## Multiple saved billing addresses
+
+BillingProfile is a common table for both INDIVIDUAL and COMPANY records. A user
+can own multiple profiles of either type. Each has an immutable UUID and version.
+Company fields: name, CUI, address, email. Individual fields: name, phone, address,
+email. Phone formatting is normalized; CUI uses the existing Romanian syntax.
+These are reusable account preferences, not immutable order/invoice snapshots.
+
+- GET /users/:id/billing-profiles returns { profiles: [...] }, oldest first.
+- POST /users/:id/billing-profiles accepts type (individual/company), name,
+  address, email and cui (company) or phone (individual); returns 201 { profile }.
+- PUT /users/:id/billing-profiles/:profileId accepts the same full fields plus
+  version. A stale version returns 409 and never silently overwrites newer data.
+
+All endpoints require authentication and self-or-active-administrator access,
+rechecked in serializable transactions. Profiles belonging to another owner are
+never returned or updated. Clients cannot choose the owner through body fields.
+The migration creates the common table and copies existing UserBilling company
+rows without removing them. The old GET/PUT/DELETE /users/:id/billing endpoint
+remains compatible with the admin company editor: its designated company profile
+is mirrored atomically in both directions. Other profiles are never overwritten
+or removed by that single-company editor. The first new company profile becomes
+the designated one if none exists. The old UserBilling table is retained for
+compatibility; the new table holds the full reusable address collection.
+
+## Campaign account registration
+
+`POST /users/register` accepts exactly `{ email, password }` and returns HTTP 201
+with the same bearer authentication response as login. It creates an ACTIVE USER
+in the existing users table, visible through the administrator user list.
+Clients cannot supply roles, status or other account-management fields. Passwords
+use the existing Argon2id settings and validation. Duplicate email returns 409;
+registration and login share the existing IP rate limiter. The USER role must
+exist and be currently valid. No schema migration is required.
+
+Email verification is not implemented or asserted by this endpoint. As explicitly
+requested for the current campaign flow, new accounts can proceed immediately.
+Administrator creation continues to use the administrator-only flows/bootstrap.
+
 Express 5, TypeScript, Prisma 7, PostgreSQL, and Node.js 24+. Node runs TypeScript directly; there is no backend build step.
 
 ## Local setup
@@ -599,3 +638,62 @@ Concurrent administrator changes are still verified manually, with disposable de
 Verify role lifecycle changes in an isolated development database because modifying a shared role affects all its accounts. Check inactive, future, expired, bounded, and open-ended roles; exact start/end boundaries; login and profile availability; `403` responses for administrator operations; reactivation with an existing token; service-level enforcement; and bootstrap rejection without silently activating a role. Check migration preservation and the date-range and referenced-role deletion constraints as well.
 
 Other commands: `npm run dev:server`, `npm run typecheck:watch`, `npm run db:studio`, and `npm run prisma:generate`.
+
+
+## Website campaign submissions and promotional credit
+
+The website wizard uses a separate `CampaignSubmission` request model; existing
+`Campaign` calendar drafts, scheduling APIs and EUR credit ledgers are unchanged.
+Apply the committed `20261202140000_add_campaign_submissions` migration after the
+billing-profile migration before starting this version. Old uploaded videos with
+no saved duration must be uploaded again for this flow.
+
+Authenticated API:
+
+- `POST /campaign-submissions/quote`: `{ fileId, product: "Start" | "Plus", route: 0 | 1, budgetMinor, start }`.
+  Plus also requires `targeting: "segment" | "time"` and `days` (1–365);
+  time targeting requires `timeFrom` and `timeTo`. `start` is `YYYY-MM-DDTHH:mm`,
+  in Europe/Bucharest, in the future, within 08:00–22:00. Segment starts at 08:00.
+  Budget is integer RON bani: Start 5000–1000000, Plus 5100–1000000.
+  Returns `{ quote }` with server-derived duration, per-playback price,
+  playback count, estimated period, credit applied and amount due.
+- `POST /campaign-submissions`: quote fields plus `name`, `billingProfileId`,
+  `billingVersion`, UUID `requestKey`, `expectedCreditMinor`, `expectedDueMinor`.
+  Returns `201 { campaign }`. Reusing the same key and payload returns the same
+  campaign; changing that payload returns 409. Changed billing versions or credit
+  totals also return 409, requiring review. The video and billing profile must
+  belong to the authenticated user.
+- `GET /campaign-submissions?limit=20&offset=0`: own `{ campaigns, total }`.
+- `GET /campaign-submissions/admin?limit=20&offset=0`: all requests, active ADMIN only.
+- `GET /campaign-submissions/:id`: owner or active ADMIN.
+
+The server stores an immutable billing snapshot and reads video duration from
+ffprobe metadata recorded on authenticated `/files` upload. `UploadedFile` adds
+`durationSeconds` and an internal `deleting` flag. Linked videos cannot be removed
+through DELETE /files (409). Downloads retain owner/admin authorization.
+The original video is preserved; the browser truck preview does not produce a
+new processed three-screen video file. Upload remains one multipart request with
+actual transfer progress, not resumable/chunked upload.
+
+`CampaignPromotion` grants **50 RON per account**, consumed/allocated atomically
+with creation of a request in a serializable transaction. It is separate from
+EUR legacy credits, cannot be supplied by the browser and cannot be reused by
+retrying a request. Accounts that predate this migration also receive this grant
+on first use of this new flow. This is per account, not per payment card or person;
+email confirmation and anti-multiple-account eligibility are not implemented.
+If the credit covers the budget: UNDER_REVIEW / CREDIT_COVERED. Otherwise:
+AWAITING_PAYMENT / PENDING, with the displayed credit allocated to that request.
+No Stripe charge is made. Cancellation, automatic credit restoration, approval,
+fiscal invoice issuance and scheduler allocation are separate integrations.
+
+Pricing is 5 bani/second Start, 10 bani/second Plus; server duration rounds upward
+and playback count rounds downward. Start estimates use the agreed demonstration
+capacity of 340 playback-seconds/day; Plus uses the requested number of days.
+`capacityConfirmed: false` always: requests do not reserve fleet slots.
+
+For Railway, run reviewed `prisma migrate deploy` before the new API starts and
+retain a persistent volume at `/data` (`FILE_STORAGE_ROOT=/data/uploads` in the
+Dockerfile). Keep existing storage intact. FFprobe is installed by the image;
+local Windows paths must not be used in production. Website/admin origins and
+public API URLs must match their deployments. This change does not deploy or
+modify Railway. Back up the database before applying migrations there.

@@ -1,46 +1,62 @@
-import { productText } from './campaign'
-import type { CampaignProduct } from './campaign'
 import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useLanguage } from '../../i18n/context'
+import { api, ApiError, errorMessage } from '../../lib/api'
+import { quoteInput } from '../../lib/submissions'
+import type { SubmissionContext } from '../../lib/submissions'
+import { useSession } from '../../auth/session'
 import type { BillingDraft } from './billing'
-import { calculateCheckout } from './checkout'
-import { paymentCopy } from './paymentCopy'
+import { useCampaignFlow } from './campaignFlowState'
 import './PaymentStep.css'
-import CampaignStatusStep from './CampaignStatusStep'
 
-export default function PaymentStep({ billing, budget, onEdit, product }: { billing: BillingDraft, budget: number, onEdit: () => void, product: CampaignProduct }) {
+export default function PaymentStep({ billing, onEdit, submission }: { billing: BillingDraft, budget: number, onEdit: () => void, product: 'Start' | 'Plus', submission: SubmissionContext }) {
   const { language } = useLanguage()
-  const t = paymentCopy[language]
-  const [confirmed, setConfirmed] = useState(false)
-  const heading = useRef<HTMLHeadingElement>(null)
+  const ro = language === 'ro'
+  const revision = useSession((state) => state.revision)
+  const input = quoteInput(submission)
+  const quote = useQuery({ queryKey: ['campaign-quote', revision, input], queryFn: ({ signal }) => api.campaignQuote(input, signal), retry: false, staleTime: 0 })
+  const { state, setState } = useCampaignFlow()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+  const request = useRef<AbortController | null>(null)
   const fields = billing.type ? billing[billing.type] : null
-  const amounts = calculateCheckout(budget)
-  const number = new Intl.NumberFormat(language === 'ro' ? 'ro-RO' : 'en-GB', { maximumFractionDigits: 2 })
-  const total = number.format(amounts.totalMinor / 100)
-  const credit = number.format(amounts.creditMinor / 100)
-  const due = number.format(amounts.dueMinor / 100)
-  const button = amounts.dueMinor === 0 ? t.creditButton.replace('{credit}', credit) : t.payButton.replace('{due}', due)
-
-  useEffect(() => {
-    heading.current?.focus()
-    document.title = (confirmed ? t.next : t.title) + ' · BUCUREȘTI / ADS'
-  }, [confirmed, t])
-
-  if (confirmed) return <CampaignStatusStep product={product} onBack={() => setConfirmed(false)} />
-
-  return <div className="wf-page campaign-page account-step payment-step">
-    <div className="campaign-header"><button className="account-step-back" onClick={confirmed ? () => setConfirmed(false) : onEdit}>‹ {t.back}</button></div>
-    <main id="main" className="campaign-main">
-      <h1 ref={heading} tabIndex={-1}>{confirmed ? t.next : t.title}</h1><p className="campaign-subtitle">{productText(t.subtitle, product)}</p>
-      {confirmed ? <section className="campaign-next"><p role="status">{t.pending}</p><p className="campaign-disclaimer">{t.demo}</p><button className="wf-button" onClick={() => setConfirmed(false)}>{t.back}</button></section> : <>
-        <div className="account-step-panel payment-panel">
-          <section className="material-card payment-billing"><h2>{t.billing}</h2>{fields && <><p>{billing.type === 'company' ? t.company : t.individual} · {fields.name}<br />{fields.address}</p>{billing.type === 'company' && <p>{fields.cui}</p>}<p>{fields.email}{billing.type === 'individual' && <> · {fields.phone}</>}</p></>}<button className="wf-button" onClick={onEdit}>{t.edit}</button></section>
-          <section className="campaign-notice payment-summary"><h2>{productText(t.product, product)}</h2><dl className="material-summary"><div><dt>{t.total}</dt><dd>{total} lei</dd></div><div><dt>{t.credit}</dt><dd>−{credit} lei</dd></div><div><dt>{t.due}</dt><dd>{due} lei</dd></div></dl></section>
-          <section className="material-card"><h2>{t.method}</h2>{amounts.dueMinor === 0 ? <p>{t.covered}</p> : <><p>{t.stripePending}</p><fieldset disabled className="payment-stripe-placeholder"><legend className="sr-only">Stripe</legend><label>{t.card}<input placeholder="•••• •••• •••• ••••" autoComplete="off" /></label><div><label>{t.expiry}<input placeholder="MM / YY" autoComplete="off" /></label><label>{t.security}<input placeholder="•••" autoComplete="off" /></label></div></fieldset></>}</section>
-          <p className="payment-review">{t.review}</p><p className="payment-consent">{t.consent}</p><p className="campaign-disclaimer">{t.demo}</p>
-        </div>
-        <div className="campaign-submit"><button className="wf-button wf-dark" onClick={() => setConfirmed(true)}>{button}</button></div>
+  const title = ro ? 'Facturare și plată' : 'Billing and payment'
+  const number = new Intl.NumberFormat(ro ? 'ro-RO' : 'en-GB', { maximumFractionDigits: 2 })
+  function money(minor: number) { return number.format(minor / 100) + ' lei' }
+  useEffect(() => { document.title = title + ' · BUCUREȘTI / ADS' }, [title])
+  useEffect(() => () => request.current?.abort(), [])
+  async function submit() {
+    if (pending || !quote.data || !fields?.id || !fields.version) return
+    const controller = new AbortController(); request.current = controller
+    setPending(true); setError('')
+    setState((previous) => ({ ...previous, busy: true }))
+    try {
+      // Keep uncertain network retries identical even if a background quote changes.
+      const payload = state.retryPayload ?? { ...input, name: submission.name, billingProfileId: fields.id, billingVersion: fields.version, requestKey: crypto.randomUUID(),
+        expectedCreditMinor: quote.data.creditAppliedMinor, expectedDueMinor: quote.data.dueMinor }
+      setState((previous) => ({ ...previous, retryPayload: payload }))
+      const saved = await api.submitCampaign(payload, controller.signal)
+      if (!controller.signal.aborted) setState((previous) => ({ ...previous, campaign: saved, completed: [1, 2, 3, 4, 5, 6, 7], step: 7, busy: false, retryPayload: null }))
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        if (cause instanceof ApiError && cause.status >= 400 && cause.status < 500) setState((previous) => ({ ...previous, retryPayload: null }))
+        setError(errorMessage(cause))
+      }
+    }
+    finally { if (!controller.signal.aborted) { setPending(false); setState((previous) => ({ ...previous, busy: false })) } }
+  }
+  return <div className="wf-page campaign-page account-step payment-step"><div className="campaign-header"><button className="account-step-back" disabled={pending || Boolean(state.retryPayload)} onClick={onEdit}>‹ {ro ? 'Înapoi' : 'Back'}</button></div><main id="main" className="campaign-main"><h1>{title}</h1><p className="campaign-subtitle">{submission.draft.product} · {ro ? 'Confirmarea cererii' : 'Request confirmation'}</p>
+    <div className="account-step-panel payment-panel">
+      <section className="material-card"><h2>{ro ? 'Date de facturare' : 'Billing details'}</h2><p>{fields?.name}<br />{fields?.address}<br />{fields?.email}</p><button className="wf-button" disabled={pending || Boolean(state.retryPayload)} onClick={onEdit}>{ro ? 'Modifică datele' : 'Edit details'}</button></section>
+      {quote.isPending ? <p role="status">{ro ? 'Se verifică sumele…' : 'Checking totals…'}</p> : quote.isError ? <p role="alert">{errorMessage(quote.error)}</p> : <>
+        <section className="campaign-notice"><h2>{submission.draft.product} · {ro ? 'Preview confirmat' : 'Preview confirmed'}</h2><dl className="material-summary"><div><dt>{ro ? 'Total campanie' : 'Campaign total'}</dt><dd>{money(quote.data.budgetMinor)}</dd></div><div><dt>{ro ? 'Credit promoțional aplicat' : 'Promotional credit applied'}</dt><dd>−{money(quote.data.creditAppliedMinor)}</dd></div><div><dt>{ro ? 'Rămâne de plată' : 'Remaining amount due'}</dt><dd>{money(quote.data.dueMinor)}</dd></div></dl></section>
+        <section className="material-card"><h2>{ro ? 'Modalitate de plată' : 'Payment method'}</h2><p>{quote.data.dueMinor === 0 ? (ro ? 'Campania este acoperită din creditul promoțional. Nu se solicită cardul.' : 'The campaign is covered by promotional credit. No card is required.') : (ro ? 'Stripe nu este conectat încă. Cererea se salvează cu plata în așteptare; nu se încasează bani. Creditul afișat este alocat acestei cereri.' : 'Stripe is not connected yet. The request is saved with payment pending; no money is charged. The displayed credit is allocated to this request.')}</p></section>
+        <p className="payment-review">{ro ? 'Cererea și materialul sunt salvate pentru verificare. Disponibilitatea traseului și programul final necesită confirmarea echipei.' : 'The request and creative are saved for review. Route availability and final schedule require team confirmation.'}</p>
+        <p className="payment-consent">{ro ? 'Prin confirmare accept configurația și condițiile campaniei.' : 'By confirming, I accept the configuration and campaign terms.'}</p>
       </>}
-    </main>
-  </div>
+      {error && <p role="alert" className="account-step-error">{error}{state.retryPayload && (ro ? ' Reîncearcă confirmarea pentru a verifica rezultatul înainte să modifici datele.' : ' Retry confirmation to check the result before changing any details.')}</p>}
+      {(error || quote.isError) && <button className="wf-button" disabled={pending} onClick={() => void quote.refetch()}>{ro ? 'Reverifică sumele' : 'Recheck totals'}</button>}
+    </div>
+    <div className="campaign-submit"><button className="wf-button wf-dark" disabled={pending || !quote.data || quote.isError || quote.isFetching || !fields?.id} onClick={() => void submit()}>{pending ? (ro ? 'Se salvează…' : 'Saving…') : quote.data?.dueMinor === 0 ? (ro ? `Confirmă cu ${money(quote.data.creditAppliedMinor)} credit` : `Confirm with ${money(quote.data.creditAppliedMinor)} credit`) : (ro ? 'Salvează cererea · plata în așteptare' : 'Save request · payment pending')}</button></div>
+  </main></div>
 }

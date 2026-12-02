@@ -61,6 +61,22 @@ export async function findSessionUser(id: string): Promise<SessionUser | null> {
   return prisma.user.findUnique({ where: { id }, select: sessionSelect });
 }
 
+export async function registerUser(credentials: UserCredentials) {
+  const password = await hash(credentials.password, hashOptions);
+  const user = await transaction(async (tx) => {
+    const role = await resolveRole(tx, 'USER');
+    if (!isRoleValid(role)) throw new AppError(409, 'Registration is currently unavailable');
+    return tx.user.create({
+      data: {
+        email: credentials.email, password, roleId: role.id,
+        passwordChangedAt: new Date(), lastLoginAt: new Date(),
+      },
+      select: sessionSelect,
+    });
+  });
+  return createAuthenticationData({ ...publicUser(user), sessionVersion: user.sessionVersion });
+}
+
 function isWriteConflict(error: unknown) {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') return true;
   // adapter-pg can surface a commit-time serialization failure directly rather

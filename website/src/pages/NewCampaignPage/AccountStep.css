@@ -21,3 +21,5 @@
 .account-step-error { color: #a32121; margin-top: 16px; font-size: 14px; }
 .account-step-status:not(:empty) { margin-top: 14px; font-size: 14px; }
 .account-step .campaign-submit { position: static; background: white; padding-block: 12px; }
+.account-step-fields { border: 0; min-width: 0; margin-top: 0; margin-bottom: 0; }
+.account-step button:disabled { cursor: wait; opacity: .65; }

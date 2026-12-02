@@ -37,3 +37,38 @@
 .campaign-dialog p { margin-top: 16px; color: #626975; font-size: 14px; }
 @media (min-width: 900px) { .campaign-header, .campaign-main { width: min(1000px, calc(100% - 64px)); } }
 @media (max-width: 480px) { .campaign-calculator { padding: 16px; margin-inline: -20px; } .campaign-main h1 { font-size: 26px; } .campaign-metrics strong { font-size: 34px; } .campaign-metrics > div { padding: 16px; } }
+/* Explicit budget controls: track 5px -> 6px, thumb 20px -> 24px. */
+.campaign-page input.campaign-budget-range { appearance: none; -webkit-appearance: none; background: transparent; padding: 0; }
+.campaign-budget-range::-webkit-slider-runnable-track { height: 6px; background: #d3d5d8; border-radius: 6px; }
+.campaign-budget-range::-webkit-slider-thumb { appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin-top: -9px; border: 2px solid #24272a; border-radius: 50%; background: white; }
+.campaign-budget-range::-moz-range-track { height: 6px; background: #d3d5d8; border-radius: 6px; }
+.campaign-budget-range::-moz-range-progress { height: 6px; background: #24272a; border-radius: 6px; }
+.campaign-budget-range::-moz-range-thumb { box-sizing: border-box; width: 24px; height: 24px; border: 2px solid #24272a; border-radius: 50%; background: white; }
+
+/* Temporal controls have their own internal value box on iOS Safari.
+   Size both boxes so populated and empty fields retain readable text. */
+.campaign-page input:is([type='date'], [type='time'], [type='datetime-local']) {
+  -webkit-appearance: none;
+  appearance: none;
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  max-width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 24px;
+  padding-block: 10px;
+  color: #24272a;
+  -webkit-text-fill-color: currentColor;
+  text-align: left;
+}
+.campaign-page input:is([type='date'], [type='time'], [type='datetime-local'])::-webkit-date-and-time-value {
+  height: 24px;
+  min-height: 24px;
+  line-height: 24px;
+  text-align: left;
+}
+.campaign-page input:is([type='date'], [type='time'], [type='datetime-local'])::-webkit-datetime-edit {
+  padding: 0;
+  line-height: 24px;
+}

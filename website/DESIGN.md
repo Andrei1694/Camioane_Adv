@@ -383,3 +383,115 @@ Calculator layout correction: step 1 now keeps its full-width Continue button be
 `/campanie-plus` provides a separate first-step calculator and then reuses the full Start wizard. `campaign.ts` carries an explicit Start/Plus product plus optional targeting/window/days. Shared estimate helpers price Plus at 0.10 lei per second per playback (1 leu/10s), retaining the requested day count after real video metadata is read. Start retains its previous 0.05 lei/second and mock capacity-driven completion. Plus defaults to 300 lei, 10 seconds, three days (300 total, 100/day); range is 51–10000 lei and days 1–365. Custom duration is 21–180 seconds for estimation only. The day control decrements/increments with localized singular/plural. Segment uses demonstrative central-segment selections for either route, full hours 08:00–22:00; time-window mode uses complete routes and editable native time controls defaulting to 17:00–20:00. Future date and ordered time windows within mock operating hours are validated. No real segment catalog or capacity check is claimed.
 
 Product identity is propagated through account, material estimates, confirmation route/window/day summary, billing labels, checkout and final status; no Plus purchase is labelled Start. Existing 50 lei credit eligibility remains explicitly simulated. Landing Configure Start/Plus links now target the corresponding calculators; Premium remains its quote route. Browser checks confirmed default metrics, 20-second recalculation, day increment, target-window switching and continuation into the shared Plus-labelled account step. Build/lint pass. Backend, dependencies, migrations and production are unchanged.
+
+### Account integration and budget range sizing
+
+The budget range now has a 6px track and 24px thumb (20% larger than the explicit 5px/20px baseline), with consistent WebKit/Firefox rules in Start and Plus. AccountStep replaces its simulated login/register/verify progression with real login/USER registration and a session-bound `/users/me` query. Existing valid website sessions go directly to materials, and new accounts do not use email verification yet, as requested. Passwords remain transient and are cleared after sign-in. Registration responses share the existing runtime decoder. The root wizard Outlet keeps a stable key on session changes so signing in does not discard calculator data; the account gate invalidates private content on sign-out and session revision. No account data is trusted merely because a token exists. Google/Apple/reset remain unavailable. Existing backend schema is reused, without migration. Later upload, checkout and campaign submission remain separate work; this change does not make those simulated steps real.
+
+### Multiple persisted billing addresses
+
+The account now owns an array of typed profiles in the common BillingProfile table,
+not one slot per type. BillingStep queries revision/user-scoped Query keys, lists
+saved addresses with name and address, and offers new individual/company entries.
+Editing preserves profile ID/version; adding an entry or saving a copy generates
+a separate profile. Successful saves update the profile cache and advance to
+payment with normalized saved fields. A stale-version error preserves typed input
+until explicit Reload replaces it. Save-pending controls prevent repeated writes.
+Account lists every saved address. The existing admin editor remains a compatible
+single-company editor linked to its designated profile; it does not manage the
+full collection yet. Additive migration backfills company records and preserves
+the old compatibility table. Backend authorization is owner-or-active-admin and
+runs inside serializable transactions. Billing preferences are not invoice
+snapshots. No source dependency or authentication contract was changed by billing.
+
+Local verification: additive migration applied to guarded camioane_local; real API
+checks created/read two personal and two company addresses, updated one with version
+checking, rejected another owner's access and invalid mixed fields, and verified
+legacy company-editor synchronization without altering the other profiles. All
+runtime-check accounts were cleaned up. Website lint/build and backend typecheck
+pass. The website's six pre-existing landing tests remain incompatible; an existing
+backend test asserting registration is disabled now fails because USER registration
+was enabled at the user's request. Tests were not rewritten.
+
+
+## Current persisted wizard behavior
+
+This update supersedes the earlier wireframe-only descriptions above. Account,
+billing, upload, checkout and status views call the real authenticated API. Upload
+progress measures HTTP transfer; after 100% a server validation message remains
+until ffprobe completes. The saved video ID follows the shared Start/Plus wizard.
+Final confirmation creates a server request with an immutable billing snapshot
+and real per-account promotional-credit allocation. Covered requests show review;
+unpaid balances show payment pending, with no fake Stripe controls or success.
+Account and admin lists expose the saved original video through authenticated
+fetch and temporary object URLs. Pricing and promotional totals are rechecked
+server-side; route capacity and truck adaptation remain demonstrations. Drafts
+before submission remain in memory. All new visitor text supports RO and EN.
+
+
+## Campaign progress and revisiting stages
+
+Start and Plus share `CampaignFlowProvider`, the `CampaignWizard` controller and
+an in-memory draft scoped to the current wizard route. Calculator input state
+remains mounted in its parent; creative, billing, campaign name, completion flags
+and the final response live in the provider. Step components render independently
+instead of nesting the next step. The provider owns and revokes the creative URL.
+
+A full-width bordered track contains seven equal clickable stages: Calculator,
+Account, Creative, Summary, Billing, Payment, Confirmation (RO/EN). Completed
+contiguous stages have black backgrounds and white labels/checkmarks; the current
+stage is marked with aria-current and an inset underline. Future unavailable
+stages are disabled. The track uses 32px buttons with an 8px radius. Each stage is a single line,
+for example `1. Calculator ✓`, retaining its number after completion. The visible
+step/percentage caption is removed; accessible current/completed states remain.
+Below 900px the track scrolls horizontally rather than shrinking or wrapping
+labels; changing the current stage brings it into view without scrolling the page.
+A single Back control appears above it across the flow. Keyboard focus moves to
+the new page heading; the progress is announced through an accessible status.
+
+Previously completed stages remain reachable, including forward navigation.
+Calculator changes invalidate its completion and summary/payment confirmation;
+creative replacement invalidates creative/summary/payment, and billing/name edits
+invalidate their dependent confirmations. Existing field values remain intact.
+Authentication is rechecked through `/users/me` before private steps render.
+Returning to an already completed account stage shows the signed-in email;
+newly validated accounts advance automatically to creative upload. A different
+account clears the prior private draft. Passwords remain step-local only.
+
+Navigation is disabled during uploads, authentication, billing save and final
+submission. An uncertain final request retains its exact idempotency payload in
+the shared draft and locks editing until a retry resolves it. After successful
+submission the track reaches 100%; earlier stages display saved read-only
+snapshots and forward/back never resubmits or consumes promotional credit again.
+Draft retention applies while this wizard is open, including switching languages;
+refresh, route exit or closing the page still discards an unsubmitted draft.
+No database draft model or new backend endpoint is introduced.
+
+
+## Native control appearance on iOS
+
+Website buttons define their default colour explicitly in `src/index.css` and
+reset native button appearance, avoiding Safari's blue label default. Component
+colours still override this default, including white labels on black buttons.
+WebKit text fill follows currentColor. Select labels also have explicit colour,
+while their native picker appearance remains available.
+
+Campaign date/time/datetime-local inputs have explicit 48px border-box height,
+16px text and 24px line height. WebKit's internal date-and-time-value box also
+gets 24px height/line height, so empty and populated controls cannot collapse.
+The native picker and stored input values are unchanged. Related engine issues:
+[collapsed date values](https://bugs.webkit.org/show_bug.cgi?id=198959) and
+[temporal-value alignment](https://bugs.webkit.org/show_bug.cgi?id=139848).
+These styles must still be checked on the actual iPhone; desktop viewport
+resizing does not reproduce the device's native picker or WebKit rendering.
+
+
+### Unvisited stages and rounded interaction outlines
+
+The progress track has a transparent base instead of a grey fill. Stages that
+are neither current nor complete use muted #969da6 text; unavailable stages also
+use 55% label opacity. Current and completed stages retain their normal contrast,
+even when temporarily disabled during a request. Dividers use #e8eaed. The first
+and last segments have 7px inner corner radii inside the track's 8px outline;
+buttons inherit these radii so inset hover/focus outlines follow the clipped
+outer corners. Middle segments keep square edges in the continuous timeline.

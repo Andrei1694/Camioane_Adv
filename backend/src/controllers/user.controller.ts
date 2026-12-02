@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../lib/app-error.ts';
-import { parseCreateUser, parseCredentials, parseUpdateUser, parseUserId } from '../lib/user-validation.ts';
+import { parseCreateUser, parseCredentials, parseRegistration, parseUpdateUser, parseUserId } from '../lib/user-validation.ts';
 import type { AvatarService } from '../services/avatar.service.ts';
-import { createUser, deleteUser, listUsers, loginUser, updateUser } from '../services/user.service.ts';
+import { createUser, deleteUser, listUsers, loginUser, registerUser, updateUser } from '../services/user.service.ts';
 import type { UserLocals } from '../types/user.ts';
 
 type UserResponse = Response<unknown, UserLocals>;
@@ -14,6 +14,10 @@ function actor(res: UserResponse) {
 
 export async function login(req: Request, res: Response) {
   res.json(await loginUser(parseCredentials(req.body)));
+}
+
+export async function register(req: Request, res: Response) {
+  res.status(201).json(await registerUser(parseRegistration(req.body)));
 }
 
 export function me(req: Request, res: UserResponse) {

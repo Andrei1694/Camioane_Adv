@@ -50,6 +50,23 @@ body {
   min-width: 280px;
 }
 
+/* Use the site's text colour instead of iOS's native blue button label.
+   Component colours (including white primary labels) override this default. */
+button,
+input[type='button'],
+input[type='submit'],
+input[type='reset'] {
+  -webkit-appearance: none;
+  appearance: none;
+  color: var(--text);
+  -webkit-text-fill-color: currentColor;
+}
+
+select {
+  color: var(--text);
+  -webkit-text-fill-color: currentColor;
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;

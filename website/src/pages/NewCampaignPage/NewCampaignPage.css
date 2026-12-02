@@ -1,0 +1,39 @@
+.campaign-page { min-height: 100svh; background: #fff; padding-bottom: 32px; }
+.campaign-header, .campaign-main { width: min(760px, calc(100% - 40px)); margin-inline: auto; }
+.campaign-header { display: flex; justify-content: space-between; align-items: center; padding-block: 24px 12px; color: #626975; }
+.campaign-header a, .campaign-header select { min-height: 44px; display: inline-flex; align-items: center; }
+.campaign-header select { font: inherit; background: white; border: 1px solid #d2d6dc; border-radius: 8px; padding: 6px; }
+.campaign-main h1 { font-size: 30px; line-height: 1.25; }
+.campaign-subtitle { color: #626975; font-size: 13px; margin-block: 10px 20px; }
+.campaign-calculator { background: #f5f6f7; border-radius: 16px; padding: 24px; }
+.campaign-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.campaign-metrics > div { background: #ebedef; border-radius: 16px; padding: 18px; }
+.campaign-metrics span { display: block; font-size: 12px; color: #626975; text-transform: uppercase; font-weight: 500; }
+.campaign-metrics strong { display: block; font-size: 36px; line-height: 1.3; margin-top: 4px; }
+.campaign-estimate { margin-block: 12px; color: #626975; font-size: 14px; }
+.campaign-choices { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; }
+.campaign-choices button { min-width: 0; flex: 1; min-height: 44px; border: 0; border-radius: 14px; font: inherit; font-size: 14px; font-weight: 600; background: #ebedef; cursor: pointer; }
+.campaign-choices button[aria-pressed=true] { color: white; background: #202224; }
+.campaign-field { display: block; margin-top: 16px; font-size: 15px; }
+.campaign-field input:not([type=range]) { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 6px; padding: 10px 12px; border: 1px solid #d2d6dc; border-radius: 9px; font: inherit; background: white; color: #24272a; }
+.campaign-money { position: relative; }
+.campaign-money input { padding-right: 50px !important; }
+.campaign-money span { position: absolute; right: 16px; top: 12px; color: #626975; pointer-events: none; }
+.campaign-page input[type=range] { width: 100%; height: 44px; margin: 8px 0; accent-color: #24272a; cursor: pointer; }
+.campaign-stops { margin-top: 12px; font-size: 12px; }
+.campaign-map-link { display: block; margin-left: auto; min-height: 44px; border: 0; background: none; text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: 13px; cursor: pointer; }
+.campaign-date { font-size: 12px; color: #626975; margin-top: 6px; }
+.campaign-notice { margin-top: 20px; background: #ebedef; border-radius: 16px; padding: 18px; }
+.campaign-notice h2 { font-size: 17px; letter-spacing: 0; }
+.campaign-notice p { margin-top: 8px; color: #626975; font-size: 14px; }
+.campaign-disclaimer { margin-top: 12px; color: #626975; font-size: 12px; }
+.campaign-submit { padding: 16px 0; }
+.campaign-submit button { width: 100%; font: inherit; font-weight: 600; cursor: pointer; }
+.campaign-next { background: #f5f6f7; border-radius: 14px; padding: 24px; }
+.campaign-next button { margin-top: 20px; font: inherit; cursor: pointer; }
+.campaign-dialog { width: min(760px, calc(100% - 32px)); max-height: 85svh; border: 1px solid #d2d6dc; border-radius: 16px; padding: 24px; color: #24272a; }
+.campaign-dialog::backdrop { background: #0008; }
+.campaign-dialog > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.campaign-dialog p { margin-top: 16px; color: #626975; font-size: 14px; }
+@media (min-width: 900px) { .campaign-header, .campaign-main { width: min(1000px, calc(100% - 64px)); } }
+@media (max-width: 480px) { .campaign-calculator { padding: 16px; margin-inline: -20px; } .campaign-main h1 { font-size: 26px; } .campaign-metrics strong { font-size: 34px; } .campaign-metrics > div { padding: 16px; } }

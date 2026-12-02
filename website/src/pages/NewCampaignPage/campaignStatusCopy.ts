@@ -1,0 +1,8 @@
+export const campaignStatusCopy = {
+  ro: {
+    title: 'Campanie în analiză', subtitle: 'Achiziție confirmată', purchase: 'Achiziție confirmată', submitted: 'Campania a fost trimisă pentru verificare. Revenim în maximum 24 de ore de la confirmarea achiziției.', review: 'Ce verificăm', checks: ['Materialele și încadrarea reclamei.', 'Alocarea difuzărilor în fereastra de timp aleasă.'], campaign: 'Stare campanie', reviewing: 'În analiză', payment: 'Stare plată', confirmed: 'Confirmată', refund: 'Dacă nu putem difuza, suma se adaugă în creditul contului pentru o campanie viitoare.', view: 'Vezi campaniile', back: 'Înapoi', demo: 'Machetă: statusurile sunt simulate. Nu a fost creată o campanie și nu s-a efectuat nicio plată.', accountNote: 'Butonul deschide contul existent. Lista campaniilor va fi integrată ulterior; fără o sesiune reală, se deschide autentificarea.',
+  },
+  en: {
+    title: 'Campaign under review', subtitle: 'Purchase confirmed', purchase: 'Purchase confirmed', submitted: 'Your campaign has been submitted for review. We will get back to you within 24 hours of purchase confirmation.', review: 'What we check', checks: ['The creatives and ad framing.', 'Playback allocation within your chosen time window.'], campaign: 'Campaign status', reviewing: 'Under review', payment: 'Payment status', confirmed: 'Confirmed', refund: 'If we cannot run the campaign, the amount is added to your account credit for a future campaign.', view: 'View campaigns', back: 'Back', demo: 'Wireframe: these statuses are simulated. No campaign was created and no payment was made.', accountNote: 'The button opens the existing account page. The campaign list will be integrated later; without a real session, sign-in opens instead.',
+  },
+}

@@ -1,0 +1,23 @@
+.account-step .campaign-header, .account-step .campaign-main { width: min(440px, calc(100% - 40px)); }
+.account-step .campaign-main form { display: flex; flex-direction: column; gap: 0; }
+.account-step-panel { padding: 16px 20px; margin-inline: -20px; border-radius: 16px; background: #f5f6f7; min-height: max(440px, calc(100svh - 260px)); }
+.account-step-panel > .wf-button { width: 100%; margin-top: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.account-step-panel > .wf-button:first-child { margin-top: 0; }
+.account-provider { gap: 10px; }
+.account-step-back { background: none; border: 0; color: inherit; font: inherit; padding: 0; min-height: 44px; cursor: pointer; }
+.account-step-divider { display: flex; align-items: center; gap: 8px; margin: 14px auto; width: 75%; color: #626975; font-size: 13px; }
+.account-step-divider::before, .account-step-divider::after { content: ''; height: 1px; background: #cbd0d6; flex: 1; }
+.account-step-divider span { white-space: nowrap; }
+.account-step-panel .campaign-field { margin-top: 12px; }
+.account-step-panel .campaign-notice { margin-top: 12px; padding: 14px; }
+.account-step-panel .campaign-notice h2, .account-step-inbox h2 { font-size: 16px; }
+.account-step-panel .campaign-notice p { font-size: 13px; line-height: 1.4; }
+.account-step-consent { color: #626975; font-size: 13px; margin-top: 18px; }
+.account-step-consent a { text-decoration: underline; text-underline-offset: 3px; }
+.account-step-inbox { padding: 18px; border: 1px solid #d2d6dc; background: #fff; border-radius: 14px; }
+.account-step-inbox p { margin-top: 10px; color: #626975; font-size: 14px; overflow-wrap: anywhere; }
+.account-step-inbox strong { font-weight: 400; }
+.account-step-demo { font-size: 12px; color: #626975; margin-top: 18px; line-height: 1.5; }
+.account-step-error { color: #a32121; margin-top: 16px; font-size: 14px; }
+.account-step-status:not(:empty) { margin-top: 14px; font-size: 14px; }
+.account-step .campaign-submit { position: static; background: white; padding-block: 12px; }

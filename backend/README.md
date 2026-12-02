@@ -775,3 +775,39 @@ uploads can multiply that disk usage. CPU/disk capacity affects queue waiting
 time; the upload request limit documented above remains unchanged.
 Deployment requires the migration and a writable persistent storage volume;
 no production migration, variable change or deployment was performed locally.
+
+
+## Administrator campaign review
+
+Apply migrations 20261202210000_add_submission_review_status and
+20261202211000_separate_submission_payment_status before starting the updated
+API. They add APPROVED, REJECTED and DELETED to SubmissionStatus, version
+(default 1) and updatedAt. The second migration retains payment/amount checks
+while allowing review statuses independently of payment status. No existing
+campaign rows or files are deleted.
+
+PATCH /campaign-submissions/:id/status requires an active ADMIN and JSON
+{ status: 'APPROVED' | 'REJECTED' | 'DELETED', version: number }. Unknown
+fields/query parameters and invalid IDs/versions are rejected. Returns
+{ campaign } with the updated version and metadata. Session/admin validity
+is checked inside a serializable transaction; stale versions return 409.
+Repeating the current status with its current version is a no-op.
+
+DELETED is a reversible status, not physical deletion: records and files stay
+in history and an administrator may approve/reject again. Review actions do
+not confirm payments, launch playback, refund/reallocate promotional credit
+or modify the legacy calendar Campaign records. Existing submission retries
+remain idempotent and return the latest record. Website list/status consumers
+accept and display the new states.
+
+Submission file responses now include the original byte size, FFprobe
+durationSeconds (nullable for legacy files), and preview metadata
+(null or { status, size }). Only READY preview sizes are displayed. Values
+come from server-validated stored-file metadata; storage keys are private.
+No videos are re-probed or downloaded merely to calculate these labels.
+
+Local checks used temporary accounts, campaigns and files, removed afterward.
+They covered authorization, validation, status changes, concurrent-version
+conflicts, soft deletion/restoration, original/preview retention, idempotent
+retries, actual media metadata and unchanged payment/promotion values.
+No production database migration or deployment was performed.

@@ -1,4 +1,5 @@
 import { isWebsiteCampaign } from './websiteCampaign'
+import type { WebsiteCampaignAction } from './websiteCampaign'
 import { sessionSignal, signOut, useSession } from '../auth/session'
 import { apiErrorMessage } from './apiErrorMessage'
 import { getDisplayNameError, getEmailError, getPhoneError, isRole, isUserStatus } from './user'
@@ -474,6 +475,10 @@ function decodeConfigVariableResponse(value: unknown) {
 }
 
 export const api = {
+  updateWebsiteCampaignStatus: (id: string, status: WebsiteCampaignAction, version: number) => request('/campaign-submissions/' + encodeURIComponent(id) + '/status', (data) => {
+    if (!record(data) || !isWebsiteCampaign(data.campaign)) throw new ApiError(0, 'Răspuns invalid pentru statusul campaniei.')
+    return data.campaign
+  }, { method: 'PATCH', body: { status, version } }),
   websiteCampaigns: (offset: number, signal: AbortSignal) => request('/campaign-submissions/admin?limit=20&offset=' + offset, (data) => {
     if (!record(data) || !Array.isArray(data.campaigns) || !data.campaigns.every(isWebsiteCampaign) || typeof data.total !== 'number') throw new ApiError(0, 'Răspuns invalid pentru cererile de campanie.');
     return { campaigns: data.campaigns, total: data.total };

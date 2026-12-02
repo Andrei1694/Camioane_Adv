@@ -511,9 +511,9 @@ a fixed 100ms delay. Per-request normalization gives the internal File an MP4 MI
 and unique name without changing bytes; the original filename remains visible
 only in the parent. Duplicate request IDs update language/status without resetting
 playback. The renderer's play/pause handler remains the source of its control label.
-Autoplay uses the silent optimized copy, muted and inline. There is no overlay
-Play button. The ordinary playback controls handle intentional pause or an
-iOS autoplay refusal.
+Autoplay uses the silent optimized copy, muted and inline. An inline Start
+preview card handles blocked autoplay. The ordinary playback controls remain
+for intentional pause/resume.
 
 The source video is positioned inside the preview panel under its opaque scene
 and controls, not offscreen or at zero opacity. No duplicate player is visible.
@@ -578,3 +578,35 @@ Material and summary reuse this helper, and backend quotes mirror the same
 formula. Actual fleet/slot availability is not confirmed. Pricing, video
 duration, credit and persistence mechanisms are unchanged. Existing submitted
 campaigns keep their saved estimates.
+
+
+## Manual playback prompt after blocked autoplay
+
+The embedded scene attempts muted inline playback first. If it is rejected or
+no decoded frame arrives during the initial six-second wait, an inline white
+card appears over the truck: 300px maximum width, 18px padding, 14px radius,
+subtle shadow and a full-width black 48px-high Start preview button. It is not
+a separate browser window or modal. RO/EN text follows the page language.
+The same fallback is available to any browser reporting blocked playback;
+successful autoplay does not show it.
+
+A real click inside the iframe starts playback in that same synchronous event
+stack, using the renderer playback handler when available to preserve its
+Play/Pause label. The card stays until a decoded video frame is confirmed,
+not merely until play() resolves. While starting, the button is disabled and
+shows localized Starting text. After six seconds without frames it can be
+pressed again. Decoder errors use the existing error state, not the prompt.
+Intentional pause after successful playback does not reopen it. Replacing
+the file removes the old prompt and listeners. No additional parent-page
+button, upload, backend or database change is involved.
+
+
+## Embedded preview button contrast
+
+The view/playback buttons use explicit dark labels on white and WebKit text
+fill follows currentColor. Selected camera buttons stay dark with white labels
+through hover, focus and press. Only unselected, enabled buttons get the light
+hover background, and only on devices with a fine pointer that support hover.
+Touch press uses a light-grey background with a dark label. This avoids iOS
+sticky-hover styling and the more-specific light hover rule previously
+overriding a selected button background while leaving its label white.

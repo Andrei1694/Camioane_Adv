@@ -324,6 +324,9 @@ model CampaignPromotion {
 enum SubmissionStatus {
   UNDER_REVIEW
   AWAITING_PAYMENT
+  APPROVED
+  REJECTED
+  DELETED
 }
 
 enum SubmissionPaymentStatus {
@@ -361,6 +364,8 @@ model CampaignSubmission {
   status             SubmissionStatus
   paymentStatus      SubmissionPaymentStatus
   createdAt          DateTime                @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime                @default(now()) @updatedAt @db.Timestamptz(3)
+  version            Int                     @default(1)
 
   @@unique([ownerId, requestKey])
   @@index([ownerId, createdAt, id])

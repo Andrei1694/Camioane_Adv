@@ -156,7 +156,7 @@ function decodeQuote(value: unknown): CampaignQuote {
 }
 export function decodeSavedCampaign(value: unknown): SavedCampaign {
   if (!record(value) || typeof value.id !== 'string' || typeof value.name !== 'string' || !['Start', 'Plus'].includes(String(value.product))
-    || !['UNDER_REVIEW', 'AWAITING_PAYMENT'].includes(String(value.status)) || !['CREDIT_COVERED', 'PENDING'].includes(String(value.paymentStatus))
+    || !['UNDER_REVIEW', 'AWAITING_PAYMENT', 'APPROVED', 'REJECTED', 'DELETED'].includes(String(value.status)) || !['CREDIT_COVERED', 'PENDING'].includes(String(value.paymentStatus))
     || typeof value.startLocal !== 'string' || !isTimestamp(value.createdAt) || !record(value.file) || typeof value.file.id !== 'string'
     || typeof value.file.originalName !== 'string' || value.file.downloadUrl !== '/files/' + value.file.id + '/download'
     || !record(value.billingSnapshot) || typeof value.billingSnapshot.name !== 'string' || typeof value.billingSnapshot.address !== 'string' || typeof value.billingSnapshot.email !== 'string') throw new ApiError(0, 'Invalid saved campaign');

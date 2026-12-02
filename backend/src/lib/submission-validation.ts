@@ -30,3 +30,10 @@ export function parseSubmission(body: unknown) {
 }
 export type SubmissionQuoteInput = ReturnType<typeof parseSubmissionQuote>;
 export type SubmissionInput = ReturnType<typeof parseSubmission>;
+
+export function parseSubmissionStatus(body: unknown) {
+  const data = parse(objectSchema('A JSON body is required'), body);
+  parse(allowedKeysSchema(['status', 'version'], 'Unsupported status fields'), data);
+  return parse(z.object({ status: z.enum(['APPROVED', 'REJECTED', 'DELETED']), version: z.number().int().min(1).max(2147483646) }), data);
+}
+export type SubmissionStatusInput = ReturnType<typeof parseSubmissionStatus>;

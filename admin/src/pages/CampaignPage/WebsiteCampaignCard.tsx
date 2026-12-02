@@ -1,6 +1,8 @@
 import type { WebsiteCampaign } from '../../lib/websiteCampaign'
+import { websiteCampaignStatusLabels } from '../../lib/websiteCampaign'
 import { formatCount, formatMoney } from '../../lib/format'
 import WebsiteCampaignVideo from './WebsiteCampaignVideo'
+import WebsiteCampaignActions from './WebsiteCampaignActions'
 
 const dayFormat = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Bucharest' })
 function campaignDay(value: string) {
@@ -8,13 +10,13 @@ function campaignDay(value: string) {
   return Number.isNaN(date.getTime()) ? '—' : dayFormat.format(date)
 }
 export default function WebsiteCampaignCard({ campaign, revision }: { campaign: WebsiteCampaign, revision: number }) {
-  const waiting = campaign.status === 'AWAITING_PAYMENT'
+  const status = websiteCampaignStatusLabels[campaign.status]
   const covered = campaign.paymentStatus === 'CREDIT_COVERED'
   const targeting = campaign.targeting === 'segment' ? 'Segment central' : campaign.targeting === 'time' ? 'Interval orar' : 'Traseu integral'
   return <article className="website-campaign-card" aria-labelledby={'campaign-title-' + campaign.id}>
     <WebsiteCampaignVideo file={campaign.file} revision={revision} />
     <div className="website-campaign-content">
-      <div className="website-campaign-title-row"><div><span className="website-campaign-eyebrow">Campanie {campaign.product}</span><h3 id={'campaign-title-' + campaign.id}>{campaign.name}</h3></div><span className={'website-campaign-badge ' + (waiting ? 'is-warning' : 'is-review')}><span aria-hidden="true" />{waiting ? 'Așteaptă plata' : 'În analiză'}</span></div>
+      <div className="website-campaign-title-row"><div><span className="website-campaign-eyebrow">Campanie {campaign.product}</span><h3 id={'campaign-title-' + campaign.id}>{campaign.name}</h3></div><div className="website-campaign-review"><span className={'website-campaign-badge ' + status.tone}><span aria-hidden="true" />{status.label}</span><WebsiteCampaignActions campaign={campaign} revision={revision} /></div></div>
       <p className="website-campaign-client">{campaign.billingSnapshot.name} <span aria-hidden="true">·</span> {campaign.billingSnapshot.email}</p>
       <dl className="website-campaign-facts"><div><dt>Buget total</dt><dd>{formatMoney(campaign.budgetMinor, 'RON')}</dd></div><div><dt>Difuzări estimate</dt><dd>{formatCount(campaign.playbacks)}</dd></div><div><dt>Material</dt><dd>{formatCount(campaign.durationSeconds)} secunde</dd></div></dl>
       <p className="website-campaign-schedule">Traseul {campaign.route + 1} · {targeting}<br /><time dateTime={campaign.startLocal}>{campaignDay(campaign.startLocal)}</time> – <time dateTime={campaign.endLocal}>{campaignDay(campaign.endLocal)}</time> · {campaign.timeFrom}–{campaign.timeTo}</p>
@@ -25,7 +27,7 @@ export default function WebsiteCampaignCard({ campaign, revision }: { campaign: 
         </div>
         <div className="website-campaign-reference"><span>ID campanie</span><code>{campaign.id}</code><span>ID utilizator</span><code>{campaign.ownerId ?? 'Cont șters'}</code></div>
         <p className="website-campaign-hint">Orele sunt în fusul Europe/Bucharest. Perioada și difuzările sunt estimative; alocarea necesită verificarea echipei.</p>
-        <p className="website-campaign-status-note">Statusul este stabilit automat la trimiterea cererii. Modificarea manuală nu este disponibilă încă.</p>
+        <p className="website-campaign-status-note">Statusul campaniei poate fi schimbat de administrator. Aprobarea nu confirmă plata și nu pornește automat difuzarea. Respingerea sau ștergerea nu restituie automat creditul.</p>
       </details>
     </div>
   </article>

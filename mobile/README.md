@@ -14,7 +14,7 @@ Sign in with `admin` / `admin` to open an offline Operator preview without a bac
 
 Requirements: Node.js 24+ and npm. To run the app, use either the Expo Go app on a phone on the same Wi-Fi as your computer, or an iOS Simulator (macOS with Xcode) or Android emulator (Android Studio).
 
-Start the backend first; see `../backend/README.md`. Then, from `mobile/`:
+Native development on this machine uses the deployed Railway API. For a local backend, follow `../backend/README.md`. Start the app from `mobile/`.
 
 ```sh
 npm ci
@@ -29,22 +29,20 @@ To run the same driver app in a browser:
 npm run web
 ```
 
-Open `http://localhost:5173`. This uses the same port as the admin dashboard, so stop the dashboard first if it is running. The default port matches the API's `FRONTEND_ORIGIN`; if you use another browser origin, configure the backend to allow it. Browser sessions use the current tab's `sessionStorage`, survive reloads, and end when the tab closes. Native apps continue to use secure device storage.
+Open `http://localhost:5173`. This uses the same port as the admin dashboard, so stop the dashboard first if it is running. For browser sign-in, point the app at a backend that already allows this origin (see API address below). Browser sessions use the current tab's `sessionStorage`, survive reloads, and end when the tab closes. Native apps continue to use secure device storage.
 
 ### API address
 
-In development the app calls the API on the computer that runs Metro: it takes the host from Metro's address and uses port 3000, for example `http://192.168.1.20:3000`. The backend listens on every network interface, so this works from a phone on the same network as long as the computer's firewall lets in port 3000.
+Release uses `https://camioaneadv-production.up.railway.app` from the tracked `.env.production`. On this machine, the ignored `.env.local` sets the same `EXPO_PUBLIC_API_BASE_URL` for native development. Metro embeds this public value in the bundle. Restart Metro after changing it, and rebuild to change an installed Release app.
 
-To use another address, for example with `npx expo start --tunnel` or a remote API, copy `.env.example` to `.env.local`, set `EXPO_PUBLIC_API_BASE_URL`, and restart Metro. The value is public: Metro inlines it into the app bundle. Never put secrets in it.
-
-CORS doesn't apply to native apps, which send no `Origin` header. The browser version does use CORS and must match the backend's `FRONTEND_ORIGIN`, which also serves the web dashboard; `WEBSITE_ORIGIN` configures the separate website's allowed origin. In browser development, the API defaults to the page's hostname on port 3000. Every protected request still needs the bearer token.
+For browser development, Railway does not allow localhost origins. Set `EXPO_PUBLIC_API_BASE_URL=http://localhost:3000` in `.env.development.local` and run `npm run web` against a local backend that allows the page's exact origin (`FRONTEND_ORIGIN`). Expo SDK 58 gives this file priority over `.env.local` and the shell in development. Remove the development override to use Railway again. Native apps send no browser origin. Without either local file, development falls back to Metro’s host (the page’s host on web) on port 3000.
 
 ## Sign-in and sessions
 
-- The app signs in with `POST /users/login` and checks the account with `GET /users/me` before any signed-in screen renders. It checks again each time the app returns to the foreground.
+- The app signs in with `POST /users/login` and checks the account with `GET /users/me` before any signed-in screen renders. It checks again when the app returns to the foreground with a valid token. A failed network recheck keeps the verified screens and local playback mounted.
 - Only the one-hour access token and its expiry are stored, in the iOS Keychain or Android Keystore through `expo-secure-store`. Reopening the app restores an unexpired session; it is still verified with the API first.
-- The app signs out, with an explanation, when the token expires or the API answers 401. That happens, for example, after an administrator changes the account's email, password or role. Sign-out discards the token on the device. As on the web, there are no refresh tokens or server-side logout.
-- If the session can't be verified (no connection, or the API is down), the app offers Retry and Sign out without discarding the session.
+- Expiry signs you out unless playback has started on the open Playlist HDMI screen. That screen keeps local controls until you leave, including after Pause, Stop, an interruption or HDMI disconnection. Protected requests and server imports are blocked after expiry. Leaving then signs you out. A 401 from the server or a manual sign-out ends playback immediately.
+- If the initial check fails because the API is unreachable, use Retry or Sign out. For a cold start without signal, use the offline preview with its own prepared playlist.
 
 ## Checks
 
@@ -78,7 +76,7 @@ The tracked native integration lives in `modules/hdmi-player`. Expo autolinks th
 
 Before a production build:
 
-- Set `EXPO_PUBLIC_API_BASE_URL` to the deployed API's HTTPS URL. Release builds have no fallback and refuse plain HTTP.
+- Check the embedded `EXPO_PUBLIC_API_BASE_URL` against the Railway HTTPS address above. Release builds require HTTPS.
 - Confirm the placeholder `ios.bundleIdentifier` and `android.package` (`com.camioane.driver`) in `app.json`. They can't change after the app is published.
 
 The icon and splash come from `../assets/app-icon/`. The iOS icon is flattened onto white because the App Store rejects icons with transparency.
@@ -134,7 +132,7 @@ Imported files are copied into app cache; your original file is not modified or 
 
 Replacing a file or leaving the test removes its imported copy only after native detachment is confirmed. Disposal waits for startup, releases the player, and retries release once if it fails. If release still fails, copies are retained and a cleanup warning appears on the next visit to the HDMI test. An unexpected preparation or teardown failure requires leaving and reopening the test; its copies are retained until release succeeds. File choice and playback do not persist across launches; every new HDMI test starts with the sample selected by its home-screen button and never autoplays. If the app is terminated abruptly or cache deletion fails, the OS may retain the temporary copy until cache eviction.
 
-On both platforms, `start(sessionId, expiresAt)` accepts the login expiry in epoch milliseconds, or null for the offline preview. The native `prepare(sessionId, uris, startIndex = 0)` promise resolves on playable readiness, rejects after media failure cleanup, and is cancelled by replacement, release, or module destruction. Status events reserve `loading` for initial preparation and report `buffering` only while an explicit Play request is waiting for media. Pause, Stop, interruption, disconnection, and backgrounding on Android below API 30 clear that request; late native events cannot resume it or replace the stopped/error state. Rebuild the development app after changing this native contract; a JavaScript reload alone is insufficient.
+On both platforms, the HDMI test and calibration pass the login expiry in epoch milliseconds to `start(sessionId, expiresAt)`. Playlists pass null because JavaScript manages their deadline. Offline preview also passes null. The native `prepare(sessionId, uris, startIndex = 0)` promise resolves on playable readiness, rejects after media failure cleanup, and is cancelled by replacement, release, or module destruction. Status events reserve `loading` for initial preparation and report `buffering` only while an explicit Play request is waiting for media. Pause, Stop, interruption, disconnection, and backgrounding on Android below API 30 clear that request; late native events cannot resume it or replace the stopped/error state. Rebuild the development app after changing this native contract; a JavaScript reload alone is insufficient.
 
 The HDMI test uses one local video and one external display; Playlist HDMI uses an ordered list on the same native player. Neither streams from the API, sets custom HDMI timings, nor configures TB60 mapping or scaling. Use **Ecrane camioane** to compose the three regions before opening the player. The displayed resolution is the output mode negotiated by the phone and adapter, not the dimensions of the video file. USB-C alone does not guarantee video-output support; screen-mirroring-only adapters may not expose a separate display.
 
@@ -256,10 +254,10 @@ with originals in `videos/` and composed copies in `prepared/`. Lists saved befo
 preparation existed load as not prepared. Restarting or signing out does not erase the list. Removal
 waits for native file readers to detach. iOS marks the playlist directory excluded
 from backup and permits its videos to be read after the first unlock. There is no
-backend playlist endpoint; server downloads remain local copies.
+backend playlist endpoint. Server downloads remain local copies. An active admin can see all server files. Other accounts see their own uploads. Clips added in offline preview belong to that preview account.
 
 Rebuild the native app for the new playlist API and Android manifest/service.
-iPhone background playback and native session expiry also apply to playlists.
+Once the native player first reports playing or buffering, the open playlist can keep playing local clips past the one-hour login deadline. Pause, Stop, a call or a disconnected cable keeps that ability until you leave the playlist. You can press Redă to resume. Server files require a fresh sign-in after expiry. A playlist that has never started signs out at expiry. iPhone supports background playback.
 On Android 11+ a mediaPlayback foreground service keeps playback active when the
 activity backgrounds, with an ongoing **Playing on HDMI** notification that opens
 the app. No runtime notification prompt is added; on Android 13+ the notification
@@ -281,6 +279,8 @@ Persistent imports, server downloads with a real account, actual multi-item HDMI
 output, background/lock playback, session expiry and adapter compatibility remain
 unverified on hardware. No automated tests were added or modified.
 
+On 29 November 2026, the Railway Release build was installed and launched on the iPhone 15 Pro Max. A deliberate invalid simulator login showed Railway’s “Invalid email or password” response. With a two-minute local token and a 1920 × 1080 simulated display, playback survived a failed foreground recheck and token expiry. Pause, Stop and Play still worked after expiry, server import was disabled, and leaving signed out. A never-started playlist signed out at expiry. A server 401 during playback signed out and turned the simulated output black. Real-account server downloads, Android runtime and the truck display require separate verification.
+
 ### Hardware verification
 
 Compilation and simulator checks cannot establish physical HDMI compatibility. On each test phone, check:
@@ -299,13 +299,14 @@ Compilation and simulator checks cannot establish physical HDMI compatibility. O
 - During buffering, confirm that Pause and Stop still work, an existing dim overlay and keep-awake remain active, and playback recovers without another Play. Starting a new dim operation must remain disabled until video is playing.
 - Interrupt native playback while dimmed: controls and brightness return, status says Paused, and ending the interruption does not resume playback. Check that late player events after Stop or a decoder failure cannot change the terminal state.
 - On Android, add or change another presentation display while playing: the current valid output must remain selected. Removing it may select another eligible display, but the new output stays black until Play.
-- Disconnect/reconnect on either platform: require an explicit Play to resume. On Android 11+, go Home and switch apps: HDMI must keep moving, with the playback service active. Verify the notification opens the app (also test denied notification permission), and the phone does not time out. Check manual lock separately: record whether HDMI blanks and use dimming if it does. Older Android must pause when backgrounded. On iPhone, switch apps and fully lock the phone for at least ten minutes: HDMI must keep moving across loop boundaries, with the sample and an imported MP4. Unlock/return must preserve playing, paused, or stopped state without restarting the video. Verify expiry stops output while locked, and test an imported MP4 without an audio track.
+- Disconnect/reconnect on either platform: require an explicit Play to resume. On Android 11+, go Home and switch apps: HDMI must keep moving, with the playback service active. Verify the notification opens the app (also test denied notification permission), and the phone does not time out. Check manual lock separately: record whether HDMI blanks and use dimming if it does. Older Android must pause when backgrounded. On iPhone, switch apps and fully lock the phone for at least ten minutes: HDMI must keep moving across loop boundaries, with the sample and an imported MP4. Unlock/return must preserve playing, paused, or stopped state without restarting the video. For the HDMI test, verify expiry stops output while locked, and test an imported MP4 without an audio track.
 - Open and dismiss Control Center or a brief system alert on iOS while dimmed: playback continues and dim mode remains enabled unless the app actually backgrounds.
 - Leave during file selection or preparation, reopen, sign out, and allow the session to expire: no orphaned playback or retained selection.
 - Playlist: add several device MP4s and server MP4s; verify download progress/cancel, preview-account restrictions, up/down reorder and removal. Kill and relaunch, sign in to the same account, and confirm order and files persist. Switch accounts and confirm isolation.
 - Playlist: loop at least twice through every item; check next/previous with playing, paused and stopped intent, including wrapping. Remove the playing item and the last item; verify readers detach before file deletion, output stays black, and Play is required after every edit.
 - Playlist: add an unsupported later item and confirm the error names it; on iOS preflight fails before playback, while Android detects decoder support on transition. Verify recovery by removing the item or retrying preparation.
-- Playlist: background/lock the iPhone across item boundaries, including silent MP4s. Let the session expire while backgrounded on each platform: output and the Android service must stop. Pause, Stop, HDMI removal and leaving the screen must also remove the Android notification.
+- Playlist: background/lock the iPhone across item boundaries, including silent MP4s. After Play, let the token expire while backgrounded. Verify playback continues, server import is disabled on return, and Pause/Play, Stop/Play and cable reconnection still work. Leave the playlist and verify sign-out. With playback never started, verify ordinary expiry. On Android, Pause, Stop, HDMI removal and leaving the screen must remove the notification.
+- Interrupt network access after a successful session check, background the app and return. The same screen and playback should remain. Before expiry, repeat with a server 401 and verify sign-out and stopped playback.
 - Playlist: leave or sign out during picker/download/preparation; no stale session may resume or delete permanent playlist files. Reconnect HDMI while backgrounded and verify return + Play is required.
 - Repeat on the actual TB60 installation and confirm its input/mapping separately.
 

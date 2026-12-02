@@ -14,6 +14,8 @@ interface SessionState {
   session: Session | null
   /** Offline preview (admin / admin) is memory-only and never grants a backend session. */
   preview: boolean
+  held: boolean
+  expired: boolean
   revision: number
   /** The saved session has been read from platform storage. */
   hydrated: boolean
@@ -41,7 +43,7 @@ function parseSession(saved: string | null): Session | null {
 }
 
 export const useSession = create<SessionState>(() => ({
-  session: null, preview: false, revision: 0, hydrated: false, notice: '', message: '',
+  session: null, preview: false, held: false, expired: false, revision: 0, hydrated: false, notice: '', message: '',
 }))
 let requests = new AbortController()
 let writes = Promise.resolve()
@@ -87,7 +89,7 @@ function replaceSession(session: Session | null, message = '', preview = false) 
   void queryClient.cancelQueries()
   queryClient.clear()
   persist(session)
-  useSession.setState((state) => ({ session, preview, revision: state.revision + 1, message }))
+  useSession.setState((state) => ({ session, preview, held: false, expired: false, revision: state.revision + 1, message }))
 }
 
 /**
@@ -120,16 +122,27 @@ export function signOut(message = '') {
   replaceSession(null, message)
 }
 
-/** Signs out when the token expires. Timers pause in the background, so recheck on return. */
+/** A started playlist can keep playing local files until its screen loses focus. */
+export function holdSession() {
+  const { revision, session } = useSession.getState()
+  if (session && session.expiresAt > Date.now()) useSession.setState({ held: true })
+  return () => {
+    const state = useSession.getState()
+    if (state.revision === revision && state.held) useSession.setState({ held: false })
+  }
+}
+
+/** Timers pause in the background, so also enforce the deadline on return. */
 export function startSessionSync() {
   let timer: ReturnType<typeof setTimeout> | undefined
   function scheduleExpiry() {
     clearTimeout(timer)
-    const session = useSession.getState().session
+    const { session, held, expired } = useSession.getState()
     if (!session) return
     const remaining = session.expiresAt - Date.now()
-    if (remaining <= 0) signOut(expiredMessage)
-    else timer = setTimeout(scheduleExpiry, Math.min(remaining, 2_147_483_647))
+    if (remaining > 0 && !expired) timer = setTimeout(scheduleExpiry, Math.min(remaining, 2_147_483_647))
+    else if (!held) signOut(expiredMessage)
+    else if (!expired) useSession.setState({ expired: true })
   }
   const unsubscribe = useSession.subscribe(scheduleExpiry)
   const appState = AppState.addEventListener('change', (state) => {

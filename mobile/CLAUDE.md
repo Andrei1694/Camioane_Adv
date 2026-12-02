@@ -46,13 +46,12 @@ npm install <package>            # Add plain JS dependencies only
 
 ## Development Setup
 
-1. **Backend required:** Start the backend first (see `../backend/README.md`). The app can show sign-in without it, but authentication requires a running API, database, and existing account.
+1. **Backend required:** Native builds use the deployed Railway API. For a local backend, follow `../backend/README.md`. The app can show sign-in without it, but authentication requires a running API, database, and existing account.
 
 2. **API address:**
-   - Development: Defaults to Metro's host on port 3000 (e.g., `http://192.168.1.20:3000`)
-   - To override: Copy `.env.example` to `.env.local`, set `EXPO_PUBLIC_API_BASE_URL`, restart Metro
-   - Browser: Must match backend's `FRONTEND_ORIGIN` (default `http://localhost:5173`)
-   - Production builds: Require explicit HTTPS value, no fallback
+   - Release embeds `https://camioaneadv-production.up.railway.app` from `.env.production`. This machine’s ignored `.env.local` sets the same address for development.
+   - Removing `.env.local` restores the development fallback to Metro’s host on port 3000. Restart Metro after changing the address.
+   - Browser development requires `EXPO_PUBLIC_API_BASE_URL` pointing to a backend that allows the exact page origin. Railway does not allow localhost origins.
 
 3. **Preview modes:**
    - **Expo Go:** `npm start`, scan QR code (HDMI test unavailable)
@@ -69,7 +68,7 @@ npm install <package>            # Add plain JS dependencies only
   - Native: `expo-secure-store` (iOS Keychain/Android Keystore) via `src/auth/storage.ts`
   - Web: `sessionStorage` via `src/auth/storage.web.ts`
 - **Flow:** `POST /users/login` → verify with `GET /users/me` → check on foreground return
-- **Sign-out triggers:** 401 response, token expiry, manual sign-out
+- **Sign-out triggers:** A 401 or manual sign-out ends every session. Expiry signs out unless a started playlist holds the screen open. While held after expiry, skip protected requests and foreground rechecks. A network failure after initial verification keeps the screens mounted.
 - **Session changes:** Every change aborts requests, clears query cache, bumps `revision`, persists changes
 
 ### API Client
@@ -117,11 +116,14 @@ npm install <package>            # Add plain JS dependencies only
   The runtime decoder drops missing files; writes are serialized and the manifest
   is replaced through a temporary file. Phone imports use picker cache copies;
   server imports use the existing authenticated `/files` download flow and are
-  disabled in local preview. Session/revision changes abort transfers.
+  disabled in local preview and after token expiry. Session/revision changes abort transfers.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
   `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
   `count`; an empty list clears playback, and Stop rewinds to item zero with black
-  output. Both platforms enforce login expiry natively. List edits preserve the
+  output. Test and calibration pass the native login deadline. Playlists pass null.
+  First playing/buffering holds the session until the playlist loses focus, including
+  across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
+  leaving then signs out. A 401 still ends playback immediately. List edits preserve the
   current item where possible and require Play again. Removal must await prepare
   or its detached error codes before deleting the permanent file. Session cleanup
   never deletes playlist files. Keep the test's one-video API calls as `[uri]`.

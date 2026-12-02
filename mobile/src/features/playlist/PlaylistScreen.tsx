@@ -106,11 +106,12 @@ export default function PlaylistScreen() {
         })}
         <Button label="Adaugă din Poze" disabled={!editable} onPress={() => void playlist.addPhotos()} />
         <Button label="Adaugă din Fișierele telefonului" disabled={!editable} onPress={() => void playlist.addDocuments()} />
-        <Button label="Adaugă din Fișiere (server)" disabled={!editable || playlist.preview} onPress={() => {
+        <Button label="Adaugă din Fișiere (server)" disabled={!editable || playlist.preview || playlist.expired} onPress={() => {
           void hdmi.control('pause')
           setLibrary(true)
         }} />
         {playlist.preview ? <Text style={styles.muted}>Fișierele de pe server nu sunt disponibile în contul de previzualizare.</Text> : null}
+        {playlist.expired ? <Text style={styles.body} accessibilityLiveRegion="polite">Sesiunea a expirat. Poți reda clipurile salvate până ieși din playlist. Pentru fișiere de pe server, ieși și autentifică-te din nou.</Text> : null}
         <Text style={styles.muted}>După orice modificare a listei, apasă Redă din nou. Păstrează aplicația deschisă cât timp se pregătesc clipurile.</Text>
       </View>
       {playlist.phase ? <View style={styles.section} accessibilityLiveRegion="polite">
@@ -129,10 +130,10 @@ export default function PlaylistScreen() {
         profile={profile} onClose={() => setPreviewed(null)} /> : null}
       <Text style={styles.muted}>{Platform.OS === 'ios'
         ? 'Pe iPhone, păstrează aplicația deschisă cât redai și folosește întunecarea ecranului. Redarea cu altă aplicație deschisă sau cu telefonul blocat nu este verificată pe ecranele dubei.'
-        : 'Pe Android 11 și versiunile mai noi, redarea continuă pe ecranul principal sau în altă aplicație. Pe versiunile mai vechi, păstrează aplicația deschisă. Blocarea telefonului poate stinge HDMI; folosește întunecarea ecranului.'} Ține apăsat o secundă pentru a reveni la comenzi. Deconectarea HDMI pune redarea pe pauză; reconectează și apasă Redă. Ieșirea din playlist, deconectarea contului sau expirarea sesiunii oprește redarea.</Text>
+        : 'Pe Android 11 și versiunile mai noi, redarea continuă pe ecranul principal sau în altă aplicație. Pe versiunile mai vechi, păstrează aplicația deschisă. Blocarea telefonului poate stinge HDMI; folosește întunecarea ecranului.'} Ține apăsat o secundă pentru a reveni la comenzi. Deconectarea HDMI pune redarea pe pauză. Reconectează și apasă Redă. După ce ai pornit redarea, poți folosi playlistul și după expirarea sesiunii. Redarea se oprește când ieși din playlist sau din cont.</Text>
     </>}
     <Button label="Înapoi" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-    {library && !playlist.preview ? <Modal visible animationType="slide" onRequestClose={() => setLibrary(false)}>
+    {library && !playlist.preview && !playlist.expired ? <Modal visible animationType="slide" onRequestClose={() => setLibrary(false)}>
       <Screen>
         <Button label="Închide Fișiere" onPress={() => setLibrary(false)} />
         <FilePicker disabled={busy} actionLabel="Adaugă în playlist" selectedIds={items?.flatMap((item) => item.fileId ? [item.fileId] : [])}

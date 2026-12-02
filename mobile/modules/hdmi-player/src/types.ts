@@ -35,7 +35,7 @@ export interface HdmiStatus {
 }
 
 export interface HdmiPlayer {
-  /** Both platforms enforce the login expiry (epoch milliseconds); null is the local preview. */
+  /** Test and calibration pass the login deadline in epoch milliseconds. Playlists and offline preview pass null. */
   start(sessionId: string, expiresAt?: number | null): Promise<HdmiStatus>
   /** Integer offsets −4096…4096, finite scale 0.1…4. Rejects stale/expired sessions. */
   setPlacement(sessionId: string, x: number, y: number, scale: number): Promise<void>

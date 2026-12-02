@@ -42,7 +42,7 @@ Use Node.js 24+ and npm. Run each command from inside its package.
 - `npm start`: start Metro; open the app in Expo Go or a simulator. The backend must be running and reachable from the device.
 - `npm run typecheck` and `npm run lint` (Oxlint, silent when clean): run both after any code change. Also bundle both platforms with `npx expo export --platform android --platform ios --output-dir <tmp>`. When a device or simulator is available, check the changed interactions there.
 - Add Expo and React Native dependencies with `npx expo install` so versions match the SDK. If the Expo API is unreachable, set `EXPO_OFFLINE=1`.
-- `EXPO_PUBLIC_API_BASE_URL` falls back to Metro's host on port 3000 only in dev. Release builds need an explicit HTTPS value.
+- Release and this machine’s native development builds use `https://camioaneadv-production.up.railway.app` from `mobile/.env.production` and `mobile/.env.local`. Removing the local override restores Metro's host on port 3000 in development. Set a browser development override to a backend that allows the page origin.
 
 **website/** (React 19, Vite, and TypeScript, set up like `admin/`; there is no test runner)
 - `npm run dev`: start Vite on port 5174 with strict port selection, beside the admin app on 5173.
@@ -95,18 +95,18 @@ Use Node.js 24+ and npm. Run each command from inside its package.
 - Display playback (`admin/src/pages/DisplayPage/`, `/display` and `/files/$fileId/display`) is available to every signed-in role. A same-origin popup renders a React portal for muted, looping test-video or ordered-playlist playback, with two video elements for preloading, fullscreen controls, wake lock, live X/Y/scale and a calibration grid. IndexedDB keeps playlist manifests and video blobs per account in atomic transactions; placement lives in browser-wide localStorage. Leaving or changing sessions closes playback but keeps playlists. Files and successful screen conversions offer “Redă pe ecran”. Screen selection uses Window Management when available, otherwise users move the popup manually; HDMI mode selection belongs to the OS.
 
 **Mobile (`mobile/`):**
-- It is for the `DRIVER` and `OPERATOR` roles. `appRoles` in `src/lib/user.ts` decides this; other roles see an explanation and a sign-out button.
+- All four roles can sign in to mobile. An active admin can access all server files. Other users can access their own uploads.
 - `src/auth/session.ts` and `src/lib/api.ts` port the web client's session store and fetch client: same runtime decoding, 15 s timeout, stale-response drop and 401 sign-out. The token and its expiry persist in `expo-secure-store` under `camioane.session.v1`, and writes are chained so they land in order.
 - Expo Router reads routes from `src/app/`. The root `_layout.tsx` holds the splash screen until fonts and the saved session load, then uses `Stack.Protected` to choose between `(app)` and `sign-in`. `(app)/_layout.tsx` checks `GET /users/me`, applies the role gate, and is keyed on `revision`.
-- TanStack Query's `focusManager` follows `AppState`, so returning to the foreground rechecks the session.
+- TanStack Query's `focusManager` follows `AppState`, so returning to the foreground rechecks an unexpired token. A network failure after verification keeps the mounted screens. A 401 signs out.
 - `/playlist` provides persistent per-user HDMI playlists from Photos, phone files and
   the existing Files API. `mobile/src/features/playlist/` owns metadata, originals and
   prepared copies under `Paths.document/hdmi-playlist/<userId>/`. Every clip is converted
   on the phone into three copies at the calibrated panel positions (`prepareClip.ts`);
   only copies matching the current calibration and fits are played, at 0,0 and 100%.
   Edits re-prepare and require Play;
-  files are removed only after native readers detach. Both platforms enforce
-  session expiry. iOS loops an AVQueuePlayer in background; Android 11+ uses a
+  files are removed only after native readers detach. A started playlist holds local playback across token expiry until the
+  screen loses focus. Server requests stop at expiry. The HDMI test and calibration enforce the native deadline. iOS loops an AVQueuePlayer in background; Android 11+ uses a
   display window context and a mediaPlayback foreground service. Android lock
   behaviour needs hardware verification; dim the phone instead if HDMI blanks.
   Rebuild the development app after native changes.

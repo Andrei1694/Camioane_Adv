@@ -94,6 +94,10 @@ function begin(authenticated: boolean): RequestContext {
   if (authenticated && state.preview) {
     throw new ApiError(0, 'Local preview has no backend account. Sign out and use your account to access server data.')
   }
+  // A foreground refetch can run before the expiry timer resumes.
+  if (authenticated && (state.expired || (state.session && state.session.expiresAt <= Date.now()))) {
+    throw new ApiError(0, 'Your session expired. Please sign in again to access server data.')
+  }
   return { token: authenticated ? state.session?.accessToken : undefined, revision: state.revision, globalSignal: sessionSignal() }
 }
 

@@ -45,11 +45,14 @@ following the package-specific rules as well.
   The runtime decoder drops missing files; writes are serialized and the manifest
   is replaced through a temporary file. Phone imports use picker cache copies;
   server imports use the existing authenticated `/files` download flow and are
-  disabled in local preview. Session/revision changes abort transfers.
+  disabled in local preview and after token expiry. Session/revision changes abort transfers.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
   `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
   `count`; an empty list clears playback, and Stop rewinds to item zero with black
-  output. Both platforms enforce login expiry natively. List edits preserve the
+  output. Test and calibration pass the native login deadline. Playlists pass null.
+  First playing/buffering holds the session until the playlist loses focus, including
+  across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
+  leaving then signs out. A 401 still ends playback immediately. List edits preserve the
   current item where possible and require Play again. Removal must await prepare
   or its detached error codes before deleting the permanent file. Session cleanup
   never deletes playlist files. Keep the test's one-video API calls as `[uri]`.
@@ -256,20 +259,21 @@ above ran.
   aborts the global request signal, clears the TanStack Query cache, bumps
   `revision`, and persists the change. Storage writes are chained so they land
   in order on every platform.
-- `startSessionSync` signs out at expiry and rechecks when the app returns to
-  the foreground, because timers pause in the background.
+- `startSessionSync` checks expiry at the deadline and on foreground return. A
+  started playlist defers sign-out until it loses focus. Only token and expiry persist.
 - TanStack Query owns server data. Don't copy it into Zustand. `focusManager`
-  treats the app becoming active as focus, so the session check refetches and a
-  revoked token signs the user out.
+  treats the app becoming active as focus, so the session check refetches while the token is valid.
+  Keep verified screens mounted on a failed network recheck. A 401 signs the user out.
 - `src/lib/api.ts` is the single typed fetch client. It runtime-decodes every
   response, times out after 15 s (10 minutes for file transfers), drops responses that arrive after a session
   change, and signs out on a 401. Mirror changes to the web client's shared
   logic (`../admin/src/lib/api.ts`, `../admin/src/auth/session.ts`) when
   they apply here.
-- `EXPO_PUBLIC_API_BASE_URL` is public: Metro inlines it into the bundle. In
-  development it falls back to Metro's host on port 3000, or the page's host
-  in the browser. Browser requests must match the backend's `FRONTEND_ORIGIN`.
-  Release builds require an explicit HTTPS value. Never put secrets in
+- `EXPO_PUBLIC_API_BASE_URL` points to `https://camioaneadv-production.up.railway.app`
+  in tracked `.env.production` and this machine's ignored `.env.local`. Removing the
+  local override restores the development fallback to Metro's or the page's host
+  on port 3000. For browser development, select a backend that allows the page's
+  origin. Release requires HTTPS. Never put secrets in
   `EXPO_PUBLIC_*` variables.
 
 ## UI and verification

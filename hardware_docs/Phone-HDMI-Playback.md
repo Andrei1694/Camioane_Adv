@@ -212,7 +212,7 @@ Sources: [TB60 HDMI and USB limits, page 7](TB60-Specifications-V1.2.5.pdf#page=
 - Maintain a tested list of phone models and adapters. A USB-C connector alone does not establish video-output support. See [Apple display compatibility](https://support.apple.com/en-us/105099) and [Samsung wired display compatibility](https://www.samsung.com/us/support/answer/ANS10001955/).
 - Show the advertisement on the external display and controls on the phone. Android provides the [Presentation API](https://developer.android.com/reference/android/app/Presentation). Our Expo app uses native integration and needs a [custom development/production build](https://docs.expo.dev/workflow/customizing/).
 - Plan charging, heat management, playback recovery and content caching. For an initial implementation, downloading before playback avoids dependence on cellular reception; the existing backend does not implement HTTP range playback.
-- Define playback behavior when the driver's session expires. The [current mobile app](../mobile/README.md#sign-in-and-sessions) signs out after its one-hour access token expires.
+- On the truck, verify that a started playlist can play local clips past the one-hour token deadline, including after a cable reconnect and explicit Play. Server imports require a fresh sign-in. Leaving the playlist after expiry signs out. The HDMI test and calibration keep their native deadline. [Mobile session behavior](../mobile/README.md#sign-in-and-sessions)
 
 ## First hardware check
 

@@ -41,6 +41,7 @@ export function usePlaylist() {
   const user = useCurrentUser()
   const revision = useSession((state) => state.revision)
   const preview = useSession((state) => state.preview)
+  const expired = useSession((state) => state.expired)
   const store = useMemo(() => createPlaylistStore(user.id, () => {
     if (useSession.getState().revision !== revision) throw abortError()
   }), [user.id, revision])
@@ -210,7 +211,7 @@ export function usePlaylist() {
     if (profile && display) updateProfile({ ...profile, frame: { width: display.width, height: display.height }, confirmed: false })
   }
 
-  return { items, playable, pending, profile, profileError, hdmi, preview, phase, progress, error, busy: working || hdmi.busy,
+  return { items, playable, pending, profile, profileError, hdmi, preview, expired, phase, progress, error, busy: working || hdmi.busy,
     clipUri: store.uri, addDocuments: () => addLocal('Se adaugă din Fișiere…', pickDocuments), addPhotos: () => addLocal('Se adaugă din Poze…', pickPhotos),
     addServer, preparePending, setFits, remove, move, adoptFrame, cancel: () => operation.current?.abort() }
 }

@@ -81,9 +81,11 @@ Keep Metro running and the Mac and iPhone on the same local network. Allow the
 app's local-network access prompt. If server discovery fails, use **Enter URL
 manually** in the installed app with `http://<Mac-LAN-IP>:8081`; no Expo account
 login is needed. A server bound with `--localhost` is unsuitable for a physical
-phone. Likewise, `EXPO_PUBLIC_API_BASE_URL` must use an address reachable from
-the phone, not `localhost`; without an override, development uses Metro's host
-on API port 3000. Preserve existing environment files.
+phone. `mobile/.env.production` and this machine’s ignored `mobile/.env.local` set
+`EXPO_PUBLIC_API_BASE_URL` to `https://camioaneadv-production.up.railway.app`.
+Removing the local override restores Metro’s host on port 3000 in development.
+For browser development, point the app at a backend that allows its origin.
+Preserve existing environment files.
 
 If installation succeeds but launch reports **Untrusted Developer**, ask the
 user to open **Settings → General → VPN & Device Management**, select their

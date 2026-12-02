@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { hdmiPlayer } from '../../../modules/hdmi-player'
 import type { HdmiStatus } from '../../../modules/hdmi-player'
-import { useSession } from '../../auth/session'
+import { holdSession, useSession } from '../../auth/session'
 import type { PlaylistItem, PlaylistStore } from './types'
 import { defaultPlacement } from '../hdmi-placement/placement'
 import type { Size } from '../truck-screen/profile'
@@ -81,14 +81,16 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     setFailedName('')
     setError(cleanupWarning)
     cleanupWarning = ''
+    let releaseHold: (() => void) | undefined
     const listener = player.addListener('onStatus', (next) => {
       if (!current.alive || next.sessionId !== current.id) return
+      if (next.playback === 'playing' || next.playback === 'buffering') releaseHold ??= holdSession()
       current.status = next
       setStatus(next)
       setFailedName(next.error && next.index !== null ? current.items?.[next.index]?.name ?? '' : '')
     })
     const revision = useSession.getState().revision
-    const startup = player.start(current.id, useSession.getState().session?.expiresAt ?? null).then(async (next) => {
+    const startup = player.start(current.id, null).then(async (next) => {
       if (!current.alive) return
       current.status = next
       setStatus(next)
@@ -122,6 +124,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
         }
         cleanupWarning = 'Redarea HDMI nu a putut fi închisă complet. Redeschide playlistul.'
       })
+      releaseHold?.()
     }
     return dispose
   }, [prepare]))

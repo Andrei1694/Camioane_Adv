@@ -18,9 +18,11 @@ const previewUser: User = {
 // Mirrors admin/src/auth/Authenticated.tsx: every session is checked with GET /users/me
 // before any signed-in screen renders, and again whenever the app returns to the foreground.
 function VerifiedApp({ revision }: { revision: number }) {
+  const expired = useSession((state) => state.expired)
   const current = useQuery({
     queryKey: ['me', revision],
     queryFn: ({ signal }) => api.me(signal),
+    enabled: !expired,
   })
 
   if (current.isPending || (!current.isFetchedAfterMount && !current.isError)) {
@@ -32,7 +34,7 @@ function VerifiedApp({ revision }: { revision: number }) {
     )
   }
 
-  if (!current.data || current.isError) {
+  if (!current.data) {
     return (
       <Screen>
         <Text style={styles.title} accessibilityRole="header">Could not verify your session</Text>

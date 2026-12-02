@@ -157,7 +157,7 @@ shutdown and script tests run the entry points in child processes, with the
 - Persist provider/key per file. Switching the upload provider must not reroute
   existing files. Never expose storage paths/keys or serve the root statically.
 - Uploads accept one multipart `file`, no text fields, JPEG/PNG/WebP/MP4 signatures,
-  and a configurable 100 MiB default limit. Preserve streaming and bounded detection.
+  and a configurable 2 GB (2,000,000,000-byte) default limit. Preserve streaming and bounded detection.
 - MP4 uploads are probed with `ffprobe` from a temporary copy, after storage and
   before metadata creation; unreadable videos return 422 and their object is deleted.
   Run FFmpeg tools only through `runMediaTool` in `src/lib/ffmpeg.ts`, with argument

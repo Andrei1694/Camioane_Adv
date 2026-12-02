@@ -422,3 +422,11 @@ MP4 with authentication; there is no thumbnail or streamed Range endpoint yet.
 They do not autoplay and release their blob URLs when no longer visible.
 The displayed statuses are read-only; neither website submissions nor calendar
 drafts currently implement an approval/rejection/payment-status editing workflow.
+
+
+General file uploads now allow up to 2 decimal GB (2,000,000,000 bytes), aligned
+with the backend default. `uploadSizeError` provides the Files page and upload API
+helper's early size check; local playback-only type validation remains unchanged.
+Avatar uploads keep their separate backend limit. Update/remove any older
+`UPLOAD_MAX_FILE_SIZE_BYTES` override on the deployed API before using the higher
+limit. Railway's five-minute request-body window still applies.

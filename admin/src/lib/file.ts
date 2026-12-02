@@ -18,6 +18,12 @@ export interface FilePage {
 // Mirrors allowedTypes in backend/src/lib/file-validation.ts. The API sniffs the content and
 // stays the authority; the browser uses this list for the file picker and an early check.
 export const acceptedFileTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4'] as const
+// Keep aligned with the backend upload default (2 decimal GB).
+export const maxUploadBytes = 2_000_000_000
+
+export function uploadSizeError(file: Pick<File, 'size'>): string | undefined {
+  if (file.size > maxUploadBytes) return 'Fișierul depășește limita de încărcare de 2 GB.'
+}
 
 const typeLabels: Record<string, string> = {
   'image/jpeg': 'Imagine JPEG',

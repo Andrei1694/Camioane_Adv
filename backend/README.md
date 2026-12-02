@@ -82,7 +82,7 @@ The API listens on port 3000 by default. Compose runs PostgreSQL only. `npm run 
 | `CLIENT_IP_HEADER` | Optional client-IP header for the login limiter, unset by default; trimmed and lowercased, with only letters, digits and hyphens allowed. Set only behind a proxy that overwrites it, such as Railway's `x-real-ip` |
 | `FILE_STORAGE_DRIVER` | Provider for new uploads, default `filesystem`; unknown providers fail startup |
 | `FILE_STORAGE_ROOT` | Private filesystem directory, default `./uploads`; relative to `backend/`, independent of the working directory |
-| `UPLOAD_MAX_FILE_SIZE_BYTES` | Maximum file bytes, default `104857600` (100 MiB); integer from 1 through 2147483647 |
+| `UPLOAD_MAX_FILE_SIZE_BYTES` | Maximum file bytes, default `2000000000` (2 GB, decimal); integer from 1 through 2147483647 |
 | `FFPROBE_PATH` | `ffprobe` command name or path, default `ffprobe` from `PATH`; startup fails if it can't run or isn't ffprobe |
 | `CREDIT_CURRENCY` | Three-letter uppercase currency code for credit purchases, default `EUR` |
 | `CREDIT_UNIT_PRICE_MINOR` | Price of one credit in the currency's minor unit (cents), default `100`; integer from 1 through 21474 |
@@ -135,7 +135,7 @@ Set these service variables in the dashboard:
 | `WEBSITE_ORIGIN` | `https://${{website.RAILWAY_PUBLIC_DOMAIN}}` references the website service's HTTPS origin so CORS permits that site; adjust `website` to its service name, or use the exact HTTPS origin for a custom domain. Set this after generating the website domain; the localhost default stays until then |
 | `CLIENT_IP_HEADER` | `x-real-ip` keeps login limits per client behind Railway's edge, which overwrites this header |
 | `RAILWAY_RUN_UID` | `0` allows access to the root-owned volume mount; the image otherwise runs as the non-root `node` user |
-| `UPLOAD_MAX_FILE_SIZE_BYTES` (optional) | Override the default 100 MiB file limit if needed |
+| `UPLOAD_MAX_FILE_SIZE_BYTES` (optional) | Default is 2 GB (`2000000000` bytes); remove or update any older 100 MiB override |
 | `CREDIT_CURRENCY`, `CREDIT_UNIT_PRICE_MINOR` (optional) | Override the default credit currency and unit price |
 
 The image defaults to `NODE_ENV=production`, `PORT=3000`, and
@@ -163,7 +163,7 @@ After the service is deployed:
 Use a single replica: [services with volumes cannot have replicas](https://docs.railway.com/volumes/reference),
 and the in-memory login limiter also requires a single API instance. Expect
 brief downtime on each redeploy because the volume cannot be mounted by both
-deployments at once. Uploading a 100 MiB file must finish within Railway's
+deployments at once. Uploading a file, including the new 2 GB maximum, must finish within Railway's
 [five-minute request-body window](https://docs.railway.com/networking/public-networking/specs-and-limits).
 
 ## API
@@ -697,3 +697,29 @@ Dockerfile). Keep existing storage intact. FFprobe is installed by the image;
 local Windows paths must not be used in production. Website/admin origins and
 public API URLs must match their deployments. This change does not deploy or
 modify Railway. Back up the database before applying migrations there.
+
+
+## 2 GB upload limit
+
+General file and campaign-video uploads default to **2,000,000,000 bytes**
+(2 decimal GB, approximately 1.86 GiB). This fits the existing PostgreSQL INT4
+`UploadedFile.size` field; no migration is needed. The website and admin reject
+larger files before transfer, and Multer enforces the configured limit server-side.
+Avatar uploads retain their separate 10 MiB limit. Existing files are unchanged.
+
+`UPLOAD_MAX_FILE_SIZE_BYTES` overrides the default. On Railway, change an existing
+`104857600` override to `2000000000`, or remove it to use the new default, then
+redeploy the backend. The local ignored .env override was updated to 2000000000 while preserving
+all other values; restart the backend to load it. No production variables were changed here.
+
+Upload bodies are streamed to private storage, not buffered by the API in RAM.
+Video validation still makes a temporary seekable copy: allow up to 2 GB of
+temporary disk space in addition to the stored original for each concurrent
+maximum-sized video. Provision sufficient persistent volume and temporary disk.
+
+The existing upload is one multipart request, not resumable chunks. Railway
+[requires the request body to finish within five minutes](https://docs.railway.com/networking/public-networking/specs-and-limits).
+A full 2 GB upload needs more than 53.3 Mbit/s of effective upload throughput to
+fit that window, with additional headroom for protocol overhead. Increasing a
+client/server timeout cannot remove this platform restriction. Resumable uploads
+or direct object-storage uploads are a separate feature for slower connections.

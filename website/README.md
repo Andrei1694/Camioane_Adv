@@ -261,3 +261,45 @@ network response from final submission must be retried before editing is unlocke
 Refresh/closing the page still loses an unsubmitted in-memory draft; already
 uploaded videos, saved billing addresses and submitted campaigns remain on the
 server. No migrations or dependency changes are needed for this UI update.
+
+
+## iPhone truck-preview playback
+
+The embedded preview now uses a same-origin readiness/status handshake keyed by
+uploaded file ID. Repeated onLoad/ready/language messages do not reload the same
+creative. The adapter waits for the renderer to acknowledge its file selection
+rather than clicking its preview action after a fixed delay. A unique internal
+preview filename also distinguishes different uploads with the same original
+filename. The original name shown to the user and the server file are unchanged.
+
+The adapter normalizes the verified MP4's MIME metadata for file pickers that
+supply an empty/generic type; this does not transcode or change video bytes.
+Playback stays muted and inline. The source video remains inside the viewport
+behind the opaque scene, so there is still only one visible truck preview and no
+second video player. If automatic playback is blocked, a visible in-frame Play
+button starts playback synchronously from the user's gesture. Decoder errors,
+blocked playback, initialization failures and reload are surfaced in RO/EN.
+Confirm preview requires a decoded playing/paused preview status for that file.
+
+The generated Three/React bundle, dependencies, backend and database are unchanged.
+An MP4 container alone does not ensure the device supports its codec. Unsupported
+files show a specific compatibility message instead of silently showing the
+placeholder truck. References: [WebKit media policies](https://webkit.org/blog/6784/new-video-policies-for-ios/).
+
+Local browser verification used an H.264 example (including an empty-MIME transfer),
+duplicate messages, pause/resume, an unsupported MPEG-4 Part 2 sample, and a
+simulated autoplay rejection followed by a real click. No production service or
+database was used. Actual iPhone 15 Pro Max / Chrome and Safari playback still
+requires device verification after this branch is published; desktop checks do
+not prove the hardware-specific result.
+
+
+## Upload size
+
+Campaign MP4s may be up to **2 GB = 2,000,000,000 bytes**. The material picker and
+API helper use the same `maxVideoUploadBytes` value. The backend must use its new
+2 GB default or `UPLOAD_MAX_FILE_SIZE_BYTES=2000000000`; an old environment override
+continues to enforce the lower limit until changed. No database migration or
+package update is needed. This is still one streamed multipart upload; Railway's
+five-minute request-body window remains applicable. The size increase alone does
+not implement resumable uploads or guarantee a 2 GB transfer on slow networks.

@@ -4,7 +4,7 @@ import { useBlocker } from '@tanstack/react-router'
 import { useSession } from '../../auth/session'
 import { api, ApiError, errorMessage, isRetryableUpload } from '../../lib/api'
 import { useNotify } from '../../lib/useNotify'
-import { acceptedFileTypes, declaredTypeError } from '../../lib/file'
+import { acceptedFileTypes, declaredTypeError, uploadSizeError } from '../../lib/file'
 import type { StoredFile } from '../../lib/file'
 import { formatByteSize } from '../../lib/format'
 import FilePreviewDialog from './components/FilePreviewDialog'
@@ -53,7 +53,7 @@ export default function FilesPage() {
   }
 
   async function startUpload(file: File) {
-    const early = declaredTypeError(file)
+    const early = declaredTypeError(file) ?? uploadSizeError(file)
     if (early) {
       setUpload({ file, phase: 'failed', error: early, retryable: false })
       return
@@ -144,7 +144,7 @@ export default function FilesPage() {
               if (file) void startUpload(file)
             }} />
         </div>
-        <p className="page-description">Toate imaginile și videoclipurile încărcate în Camioane App, începând cu cele mai recente. Încarcă JPEG, PNG, WebP sau MP4.</p>
+        <p className="page-description">Toate imaginile și videoclipurile încărcate în Camioane App, începând cu cele mai recente. Încarcă JPEG, PNG, WebP sau MP4, de maximum 2 GB per fișier.</p>
       </header>
       {upload && (
         <UploadProgress id={uploadId} upload={upload}

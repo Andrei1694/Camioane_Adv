@@ -1,5 +1,6 @@
-import { api } from '../../lib/api'
-import { maxVideoUploadBytes } from '../../lib/submissions'
+import { api, ApiError } from '../../lib/api'
+import { prepareVideoUpload, videoPickerAccept, VideoSelectionError } from './videoUpload'
+import type { VideoSelectionFailure } from './videoUpload'
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../i18n/context'
 import { estimateDraft } from './calculator'
@@ -29,7 +30,8 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
   function setSelected(video: SelectedVideo | null) { setState((previous) => ({ ...previous, video, completed: previous.completed.filter((step) => ![3, 4, 6].includes(step)) })) }
   const [progress, setProgress] = useState<{ loaded: number, total: number } | null>(null)
   const [optimization, setOptimization] = useState<number | null>(null)
-  const [error, setError] = useState<'invalid' | 'failed' | 'metadataFailed' | 'readFailed' | 'timeout' | 'optimizationFailed' | null>(null)
+  const [error, setError] = useState<VideoSelectionFailure | 'metadataFailed' | 'readFailed' | 'timeout' | 'optimizationFailed' | null>(null)
+  const [preparing, setPreparing] = useState(false)
   const [guide, setGuide] = useState(false)
   const [previewStatus, setPreviewStatus] = useState<PreviewStatus>('loading')
   const [previewAttempt, setPreviewAttempt] = useState(0)
@@ -77,15 +79,25 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
     setState((previous) => ({ ...previous, busy: false }))
     setProgress(null)
     setOptimization(null)
+    setPreparing(false)
     if (!selected && currentUrl.current) { URL.revokeObjectURL(currentUrl.current); currentUrl.current = null }
   }
-  function replace() {
+  function resetMaterial() {
     cancel()
     setSelected(null)
     if (currentUrl.current) { URL.revokeObjectURL(currentUrl.current); currentUrl.current = null }
     setError(null)
     setPreviewStatus('loading')
+  }
+  function replace() {
+    resetMaterial()
     if (input.current) input.current.value = ''
+  }
+  function openPicker() {
+    if (state.busy || !input.current) return
+    // Resetăm înainte de alegere, niciodată după primirea noului fișier nativ.
+    input.current.value = ''
+    input.current.click()
   }
   function sendPreview() {
     if (selected) frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', requestId: selected.fileId, file: selected.file, language }, location.origin)
@@ -94,17 +106,20 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
     if (selected) frame.current?.contentWindow?.postMessage({ type: 'camioane-preview-file', requestId: selected.fileId, file: selected.file, language }, location.origin)
   }, [selected, language])
 
-  async function choose(file?: File) {
-    if (!file) return
-    replace()
-    if (!file.size || file.size > maxVideoUploadBytes || !/\.mp4$/i.test(file.name)) { setError('invalid'); return }
+  async function choose(source?: File) {
+    if (!source) return
+    resetMaterial()
     const id = ++job.current
-    setProgress({ loaded: 0, total: file.size })
+    setPreparing(true)
     setState((previous) => ({ ...previous, busy: true }))
     let optimizing = false
     try {
       const controller = new AbortController()
       upload.current = controller
+      const file = await prepareVideoUpload(source, controller.signal)
+      if (job.current !== id) return
+      setPreparing(false)
+      setProgress({ loaded: 0, total: file.size })
       const saved = await api.uploadVideo(file, (loaded, total) => { if (job.current === id) setProgress({ loaded, total }) }, controller.signal)
       if (job.current !== id) return
       optimizing = true
@@ -137,7 +152,12 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
     } catch (cause) {
       if (job.current !== id) return
       const message = cause instanceof Error ? cause.message : ''
-      setError(optimizing ? 'optimizationFailed' : message === 'timeout' ? 'timeout' : message === 'metadataFailed' ? 'metadataFailed' : 'readFailed')
+      setError(cause instanceof VideoSelectionError ? cause.code : optimizing ? 'optimizationFailed'
+        : cause instanceof ApiError && cause.status === 413 ? 'fileTooLarge'
+        : cause instanceof ApiError && cause.status === 415 ? 'fileFormat'
+        : cause instanceof ApiError && cause.status === 422 ? 'metadataFailed'
+        : message === 'timeout' ? 'timeout' : 'readFailed')
+      setPreparing(false)
       setProgress(null)
       setOptimization(null)
       setState((previous) => ({ ...previous, busy: false }))
@@ -151,8 +171,9 @@ export default function MaterialStep({ draft, onBack }: { draft: CampaignDraft, 
     <main id="main" className="campaign-main"><h1 tabIndex={-1} ref={heading}>{t.title}</h1><p className="campaign-subtitle">{t.subtitle}</p>
       <>
         <div className="account-step-panel material-panel">
-          <input ref={input} type="file" accept="video/mp4,.mp4" hidden onChange={(event) => { void choose(event.target.files?.[0]) }} />
-          {!selected && !progress && <><button className="wf-button" onClick={() => setGuide(!guide)} aria-expanded={guide}>{t.guide}</button>{guide && <p role="status">{t.guidePending}</p>}<section className="material-card"><h2>{t.one}</h2><p>{t.description}</p><button className="wf-button wf-dark" onClick={() => input.current?.click()}>{t.choose}</button></section></>}
+          <input ref={input} type="file" accept={videoPickerAccept} hidden onChange={(event) => { void choose(event.currentTarget.files?.[0]) }} />
+          {!selected && !progress && !preparing && <><button className="wf-button" onClick={() => setGuide(!guide)} aria-expanded={guide}>{t.guide}</button>{guide && <p role="status">{t.guidePending}</p>}<section className="material-card"><h2>{t.one}</h2><p>{t.description}</p><button className="wf-button wf-dark" onClick={openPicker}>{t.choose}</button></section></>}
+          {preparing && <section className="material-card" role="status"><h2>{t.checkingFile}</h2><p>{t.checkingFileHint}</p><button className="wf-button" onClick={cancel}>{t.cancel}</button></section>}
           {progress && <section className="material-card material-progress" aria-live="polite">
             <h2>{optimization === null ? t.reading : t.optimizing}</h2>
             <div className="material-progress-stages"><span className={optimization === null ? 'is-current' : ''}>{t.uploadStage}</span><span className={optimization !== null ? 'is-current' : ''}>{t.optimizeStage}</span></div>

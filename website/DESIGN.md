@@ -610,3 +610,22 @@ hover background, and only on devices with a fine pointer that support hover.
 Touch press uses a light-grey background with a dark label. This avoids iOS
 sticky-hover styling and the more-specific light hover rule previously
 overriding a selected button background while leaving its label white.
+
+
+### Advertiser account
+
+Use the existing neutral campaign wireframe palette: white cards, #f5f6f7 panels,
+#ebedef notices, #24272a active/primary controls and rounded 12–18px corners.
+The five destinations (Acasă, Campanii, Facturare, Suport, Cont) are a sticky
+220px desktop rail and a fixed mobile bottom bar under 768px. The active item
+has a black pill and white icon/text. Reserve document space for the bottom bar
+and safe-area inset; keep the mobile Create campaign action in normal flow.
+Form text is at least 16px, controls at least 46px high (inputs 48px), with
+shrinkable columns, wrapping long data and pointer-specific hover states.
+Do not simulate real saved cards, sent support requests, invoices, notification
+preferences or playback counts where their APIs do not exist.
+
+Page-title `h1[tabindex="-1"]` focus remains available for screen-reader page
+announcements without a control outline. Interactive controls keep visible
+keyboard focus. Account filters use a centered 16px SVG chevron beside a single
+wrapping text label, independent of platform font glyph baselines.

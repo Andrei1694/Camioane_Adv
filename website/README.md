@@ -316,7 +316,7 @@ file ID and ffprobe duration. Original names remain visible. Progress combines
 upload (first half, actual bytes) and encoding (second half, actual FFmpeg time).
 Cancel stops browser requests, while an already queued job may finish and cache
 on the server. Replacing the material uploads a new original. Failed encoding
-shows an error and does not permit confirmation. This is still MP4 input, not
+shows an error and does not permit confirmation. Inputs are MP4 or MOV, not
 unrestricted arbitrary-format upload. Corrupt/encrypted/unsupported streams
 can fail conversion. The preview is silent, maximum 960×540, 24fps, H.264 8-bit;
 it is a review copy, not a final three-screen delivery export.
@@ -351,3 +351,61 @@ fit their viewport. No production service or database was accessed.
 Campaign status decoders and account/status views accept APPROVED, REJECTED
 and DELETED in addition to UNDER_REVIEW and AWAITING_PAYMENT, with localized
 labels. Administrator review does not change payment or credit amounts.
+
+## iPhone video selection
+
+The campaign picker accepts MP4 and MOV/QuickTime, including HEVC inputs that
+the server can decode. It keeps the native selection intact while uploading;
+the input is cleared before opening the picker or when explicitly replacing
+the material. This also permits selecting the same file again after a failure.
+Before transfer, it checks size and reads only the first/last 64 KiB, with a
+15-second reading deadline. It does not decode the original in the browser or
+copy the entire original into JavaScript memory. Separate RO/EN messages cover
+empty, oversized, unsupported and inaccessible files. For an inaccessible
+Photos/iCloud selection, save/download the original in Files before retrying.
+The 2 GB limit, server content checks, original file ID, billing duration and
+H.264 optimized preview remain in effect. Physical iPhone verification is still
+needed; desktop checks cannot reproduce the iOS Photos picker/export behavior.
+
+
+## Advertiser account wireframe
+
+`/account` has five sections: Home, Campaigns, Billing, Support and Account.
+Query parameters `section`, `view` and `campaign` preserve navigation in browser
+history; no new server rewrite is needed. The legacy `/account#campaigns` link
+still opens campaigns. Romanian is the default and English uses the same language
+switch. Authentication/session revalidation and cache clearing are preserved.
+
+Home shows the user's first name when present, the real RON promotional balance
+and the latest three campaigns. Campaigns load every existing owner-list page,
+sort newest first, and filter by creation date (Europe/Bucharest), status and
+name. Filters include future states with zero counts; approved/rejected/deleted
+remain distinct from scheduled/changes-required/cancelled. The detail view uses
+the authenticated single-campaign endpoint and shows the saved creative metadata,
+original pricing, targeting, billing snapshot and optimized private preview.
+No delivered-playback counters are invented.
+
+Billing reads `/campaign-submissions/promotion`, not legacy EUR credits. Initial
+eligibility, total used and campaign-level debits are labelled as a summary plus
+breakdown, not additional transactions. Refunds/invoices have no API yet. Multiple
+individual/company profiles can be added, edited and deleted with version checks
+and an explicit confirmation; campaign snapshots are preserved. Account settings
+save only name/phone via PUT /users/me; email is read-only. Notification preferences,
+Stripe saved cards and support/chat are clearly marked unavailable. Support text
+is kept only in the mounted account workspace while navigating tabs and is never
+reported as sent or saved to the server.
+
+Desktop navigation stays in a sticky pill-shaped rail below the shared header,
+with Create campaign underneath. Below 768px it becomes a fixed five-item bottom
+bar. The document reserves bottom space plus `env(safe-area-inset-bottom)`; the
+mobile Create button stays in document flow. Panels use `svh`, inputs use at least
+16px text/48px height, grids use shrinkable columns and hover rules apply only to
+fine pointers. Browser chrome belongs to iOS and cannot be hidden by this page;
+real-device keyboard and expanding browser-toolbar behavior still needs checking.
+
+Local checks covered desktop/mobile navigation, zero-result filters and counts,
+more than one campaign page, search/details, RO/EN, billing forms and support draft
+retention, with layouts at 320/390/1440px. Isolated API checks exercised promotion
+reads, self-profile whitelisting, foreign-owner denial, stale billing versions and
+campaign snapshot retention after billing deletion. Temporary database fixtures
+were removed. No production service or database was accessed.

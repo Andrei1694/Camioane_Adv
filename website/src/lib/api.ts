@@ -83,7 +83,7 @@ function decodeLogin(value: unknown): LoginResult {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PUT'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
   signal?: AbortSignal
   /** Milliseconds before the request gives up; 15 s by default. */
@@ -161,6 +161,11 @@ export function decodeSavedCampaign(value: unknown): SavedCampaign {
     || typeof value.file.originalName !== 'string' || value.file.downloadUrl !== '/files/' + value.file.id + '/download'
     || !record(value.billingSnapshot) || typeof value.billingSnapshot.name !== 'string' || typeof value.billingSnapshot.address !== 'string' || typeof value.billingSnapshot.email !== 'string') throw new ApiError(0, 'Invalid saved campaign');
   decodeQuote(value);
+  if ((value.file.mimeType !== undefined && typeof value.file.mimeType !== 'string')
+    || (value.file.size !== undefined && (typeof value.file.size !== 'number' || !Number.isSafeInteger(value.file.size) || value.file.size < 0))
+    || (value.file.durationSeconds !== undefined && value.file.durationSeconds !== null && (typeof value.file.durationSeconds !== 'number' || !Number.isFinite(value.file.durationSeconds) || value.file.durationSeconds <= 0))
+    || (value.file.preview !== undefined && value.file.preview !== null && (!record(value.file.preview) || !['QUEUED', 'PROCESSING', 'READY', 'FAILED'].includes(String(value.file.preview.status))
+      || (value.file.preview.size !== null && (typeof value.file.preview.size !== 'number' || !Number.isSafeInteger(value.file.preview.size) || value.file.preview.size < 0))))) throw new ApiError(0, 'Invalid campaign file metadata');
   return value as unknown as SavedCampaign;
 }
 function uploadVideo(file: File, progress: (loaded: number, total: number) => void, signal?: AbortSignal): Promise<UploadedVideo> {
@@ -194,7 +199,7 @@ function uploadVideo(file: File, progress: (loaded: number, total: number) => vo
       if (xhr.status === 401) signOut('Sesiunea nu mai este validă.');
       if (xhr.status < 200 || xhr.status >= 300) { finish(new ApiError(xhr.status, record(data) && typeof data.error === 'string' ? data.error : 'Upload failed')); return; }
       const value = record(data) ? data.file : null;
-      if (!record(value) || typeof value.id !== 'string' || value.mimeType !== 'video/mp4' || typeof value.originalName !== 'string' || typeof value.size !== 'number'
+      if (!record(value) || typeof value.id !== 'string' || !['video/mp4', 'video/quicktime'].includes(String(value.mimeType)) || typeof value.originalName !== 'string' || typeof value.size !== 'number'
         || typeof value.durationSeconds !== 'number' || !Number.isFinite(value.durationSeconds) || value.durationSeconds <= 0) { finish(new ApiError(0, 'Invalid video metadata')); return; }
       finish(undefined, { id: value.id, size: value.size, originalName: value.originalName, durationSeconds: value.durationSeconds });
     };
@@ -238,6 +243,24 @@ async function downloadVideo(id: string, signal?: AbortSignal, preview = false) 
 }
 
 export const api = {
+  promotion: (signal: AbortSignal) => request('/campaign-submissions/promotion', (data) => {
+    const value = record(data) ? data.promotion : null;
+    if (!record(value) || value.currency !== 'RON' || ![value.grantMinor, value.usedMinor, value.availableMinor].every((n) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0)
+      || (value.grantMinor as number) - (value.usedMinor as number) !== value.availableMinor) throw new ApiError(0, 'Invalid promotion response');
+    return { grantMinor: value.grantMinor as number, usedMinor: value.usedMinor as number, availableMinor: value.availableMinor as number };
+  }, { authenticated: true, signal }),
+  campaign: (id: string, signal: AbortSignal) => request('/campaign-submissions/' + encodeURIComponent(id), (data) => {
+    if (!record(data)) throw new ApiError(0, 'Invalid campaign response');
+    return decodeSavedCampaign(data.campaign);
+  }, { authenticated: true, signal }),
+  removeBillingProfile: (userId: string, id: string, version: number) => request('/users/' + encodeURIComponent(userId) + '/billing-profiles/' + encodeURIComponent(id), (data) => {
+    if (!record(data) || data.deleted !== true) throw new ApiError(0, 'Invalid billing response');
+    return true;
+  }, { method: 'DELETE', body: { version }, authenticated: true }),
+  saveProfile: (fields: { displayName: string, phone: string | null }) => request('/users/me', (data) => {
+    if (!record(data)) throw new ApiError(0, 'Invalid account response');
+    return decodeUser(data.user);
+  }, { method: 'PUT', body: fields, authenticated: true }),
   uploadVideo,
   ensureVideoPreview: (id: string, signal?: AbortSignal) => request('/files/' + encodeURIComponent(id) + '/preview', (data) => decodePreview(data, id), { method: 'POST', authenticated: true, signal }),
   videoPreview: (id: string, signal?: AbortSignal) => request('/files/' + encodeURIComponent(id) + '/preview', (data) => decodePreview(data, id), { authenticated: true, signal }),

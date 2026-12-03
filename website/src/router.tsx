@@ -11,6 +11,7 @@ import NewCampaignPage from './pages/NewCampaignPage/NewCampaignPage'
 import InformationPage from './pages/InformationPage/InformationPage'
 import AccountLayout from './components/AccountLayout'
 import AccountPage from './pages/AccountPage/AccountPage'
+import { accountSearch } from './pages/AccountPage/accountData'
 import DemoMapHeroPage from './pages/DemoMapHeroPage/DemoMapHeroPage'
 import LoginPage from './pages/LoginPage/LoginPage'
 import { startSessionSync, useSession } from './auth/session'
@@ -48,7 +49,7 @@ const rootRoute = createRootRoute({ component: RootLayout, notFoundComponent: No
 const landingRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: LandingPage })
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/index.html', component: IndexRedirect })
 const loginRoute = createRoute({ getParentRoute: () => rootRoute, path: '/login', component: LoginPage })
-const accountRoute = createRoute({ getParentRoute: () => rootRoute, path: '/account', component: AccountPage })
+const accountRoute = createRoute({ getParentRoute: () => rootRoute, path: '/account', validateSearch: accountSearch, component: AccountPage })
 const demoMapHeroRoute = createRoute({ getParentRoute: () => rootRoute, path: '/demo-map-hero', component: DemoMapHeroPage })
 const contactRoute = createRoute({ getParentRoute: () => rootRoute, path: '/contact', component: function ContactPage() { return <InformationPage page={0} /> } })
 const termsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/terms', component: function TermsPage() { return <InformationPage page={1} /> } })

@@ -118,7 +118,7 @@ export function parseProbeOutput(output: string): VideoInfo {
 }
 
 /**
- * Read the first video stream of a local MP4 file. Throws InvalidVideoError when
+ * Read the first video stream of a local MP4 or MOV file. Throws InvalidVideoError when
  * ffprobe cannot read the file or it lacks a usable video stream; any other error
  * means ffprobe itself failed.
  */
@@ -129,6 +129,7 @@ export async function probeVideo(ffprobePath: string, inputPath: string) {
       '-v', 'error',
       // Uploads are untrusted: allow only local file reads and only the MP4 demuxer,
       // so a crafted file cannot make ffprobe fetch URLs or parse playlists.
+      // FFmpeg folosește același demuxer pentru MP4 și QuickTime/MOV.
       '-protocol_whitelist', 'file',
       '-f', 'mp4',
       '-select_streams', 'v:0',

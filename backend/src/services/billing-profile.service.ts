@@ -46,3 +46,15 @@ export function updateBillingProfile(actor: SessionIdentity, userId: string, id:
     return tx.billingProfile.findUniqueOrThrow({ where: { id }, select });
   }, conflict);
 }
+export function removeBillingProfile(actor: SessionIdentity, userId: string, id: string, version: number) {
+  return serializable(async (tx) => {
+    await authorize(tx, actor, userId);
+    const current = await tx.billingProfile.findFirst({ where: { id, userId }, select: { version: true, legacyKey: true } });
+    if (!current) throw new AppError(404, 'Billing profile not found');
+    if (current.version !== version) throw new AppError(409, conflict);
+    const removed = await tx.billingProfile.deleteMany({ where: { id, userId, version } });
+    if (removed.count !== 1) throw new AppError(409, conflict);
+    if (current.legacyKey === 'company') await tx.userBilling.deleteMany({ where: { userId } });
+    // Campaniile păstrează copia datelor de facturare, independent de profil.
+  }, conflict);
+}

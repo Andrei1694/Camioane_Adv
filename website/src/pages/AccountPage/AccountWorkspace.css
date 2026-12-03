@@ -1,0 +1,102 @@
+.my-account { --ma-ink: #24272a; --ma-muted: #626975; color: var(--ma-ink); background: white; width: 100%; padding: 28px 24px 60px; }
+.ma-layout { display: grid; grid-template-columns: 220px minmax(0, 780px); gap: 48px; max-width: 1080px; margin-inline: auto; align-items: start; }
+.ma-layout > *, .ma-panel > *, .ma-main, .ma-field { min-width: 0; }
+.ma-rail { position: sticky; top: 112px; display: grid; gap: 20px; }
+.ma-nav { background: white; border: 1px solid #e0e3e7; border-radius: 26px; padding: 10px; display: grid; gap: 6px; }
+.my-account a { color: inherit; text-decoration: none; }
+.ma-nav-link { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 12px 16px; border-radius: 18px; font-size: 15px; font-weight: 500; }
+.ma-nav-link svg { flex: 0 0 auto; }
+.my-account .ma-nav-link.is-active { background: #24272a; color: white; }
+.ma-heading { margin-bottom: 20px; }
+.ma-heading h1 { font-size: clamp(26px, 3vw, 34px); line-height: 1.25; letter-spacing: -.025em; margin: 8px 0; overflow-wrap: anywhere; }
+.ma-heading p { color: var(--ma-muted); font-size: 14px; margin: 0; }
+.ma-back { display: inline-flex; min-height: 44px; align-items: center; font-size: 13px; }
+.ma-stack { display: flex; flex-direction: column; gap: 14px; }
+.ma-panel { background: #f5f6f7; border: 1px solid #f0f1f3; border-radius: 18px; padding: 24px; min-height: min(620px, calc(100svh - 240px)); }
+.ma-card, .ma-notice { padding: 18px; border-radius: 14px; background: white; overflow-wrap: anywhere; }
+.ma-card { border: 1px solid #e0e3e7; }
+.ma-notice { background: #ebedef; }
+.my-account h2 { font-size: 17px; font-weight: 600; line-height: 1.4; margin: 0 0 8px; letter-spacing: 0; }
+.my-account p { line-height: 1.5; }
+.ma-card p, .ma-notice p { margin: 6px 0 0; color: var(--ma-muted); font-size: 14px; }
+.ma-card > .ma-button { margin-top: 14px; }
+.ma-card .ma-payment { color: var(--ma-ink); }
+.ma-campaign { display: block; }
+.my-account .ma-campaign h2 { margin-top: 7px; }
+.ma-badge { display: inline-block; font-size: 11px; font-weight: 600; text-transform: uppercase; color: #555d68; }
+.ma-status-under_review, .ma-status-awaiting_payment { color: #845406; }
+.ma-status-approved { color: #1b6548; }
+.ma-status-rejected, .ma-status-deleted { color: #a32d2d; }
+.ma-button { width: 100%; min-height: 46px; border: 1px solid #d2d6dc; background: white; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; font: inherit; font-size: 14px; font-weight: 600; color: var(--ma-ink); text-align: center; cursor: pointer; -webkit-appearance: none; appearance: none; -webkit-text-fill-color: currentColor; text-decoration: none; touch-action: manipulation; overflow-wrap: anywhere; }
+.my-account .ma-primary, .my-account .ma-button.is-selected { color: white; background: #24272a; border-color: #24272a; }
+.ma-button:disabled { opacity: .55; cursor: default; }
+.ma-button:focus-visible, .ma-nav-link:focus-visible, .ma-campaign:focus-visible { outline: 2px solid #626975; outline-offset: 3px; }
+.ma-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ma-filter { min-width: 0; position: relative; }
+.ma-filter > button { height: 100%; }
+.ma-filter-label { min-width: 0; }
+.ma-filter-chevron { display: block; flex: 0 0 16px; align-self: center; }
+.ma-options { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 4; background: white; border: 1px solid #d2d6dc; box-shadow: 0 12px 28px #24272a1a; border-radius: 14px; padding: 5px; max-height: min(440px, 65svh); overflow-y: auto; overscroll-behavior: contain; }
+.ma-options button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 10px 8px; text-align: left; border: 0; border-radius: 9px; background: white; color: var(--ma-ink); font: inherit; font-size: 13px; cursor: pointer; }
+.ma-dot { width: 10px; height: 10px; border: 1px solid #aeb4bc; border-radius: 50%; flex: 0 0 auto; }
+.ma-dot.is-selected { background: #24272a; border-color: #24272a; }
+.ma-count { margin-left: auto; font-size: 12px; color: var(--ma-muted); }
+.ma-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.ma-field input, .ma-field select, .ma-message textarea { box-sizing: border-box; display: block; width: 100%; min-width: 0; max-width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid #d2d6dc; border-radius: 12px; font: inherit; font-size: 16px; line-height: 1.5; color: var(--ma-ink); background: white; -webkit-text-fill-color: currentColor; }
+.ma-field input { -webkit-appearance: none; appearance: none; }
+.ma-field input[readonly] { background: #f7f8f9; color: var(--ma-muted); }
+.ma-field input::placeholder, .ma-message textarea::placeholder { color: #69717e; opacity: 1; }
+.ma-fieldset { padding: 0; margin: 0; border: 0; min-width: 0; }
+.ma-message { display: block; background: white; border: 1px solid #d2d6dc; border-radius: 14px; padding: 16px; }
+.ma-message > span { display: block; font-size: 17px; font-weight: 600; margin-bottom: 10px; }
+.ma-message textarea { border: 0; padding: 0; border-radius: 0; resize: vertical; min-height: 120px; }
+.ma-message:focus-within { outline: 2px solid #626975; outline-offset: 2px; }
+.ma-message textarea:focus { outline: none; }
+.ma-details { margin: 12px 0 0; display: grid; gap: 12px; font-size: 14px; }
+.ma-details > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
+.ma-details dt { color: var(--ma-muted); }
+.ma-details dd { margin: 0; text-align: right; font-weight: 500; overflow-wrap: anywhere; }
+.ma-details a, .ma-text-button { text-decoration: underline; text-underline-offset: 3px; }
+.ma-text-button { display: inline-block; min-height: 44px; padding: 12px 0 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.ma-muted, .ma-empty { font-size: 13px; color: var(--ma-muted); margin: 4px 0; }
+.ma-error { color: #a32d2d; }
+.ma-billing-card { position: relative; padding-right: 56px; }
+.ma-trash { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; display: grid; place-items: center; background: transparent; border: 0; border-radius: 10px; color: #a32d2d; cursor: pointer; }
+.ma-danger { color: #a32d2d; border-color: #c35a5a; }
+.ma-checks { gap: 8px; margin-top: 12px; }
+.ma-checks label { display: flex; align-items: start; gap: 8px; font-size: 14px; }
+.ma-checks input { margin-top: 4px; accent-color: #24272a; }
+.ma-card video { display: block; width: 100%; max-height: 360px; margin-top: 16px; border-radius: 10px; background: #202224; }
+.ma-mobile-create { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .ma-button:not(:disabled):hover, .ma-options button:hover, .ma-nav-link:not(.is-active):hover { background: #e9ebee; }
+  .my-account .ma-primary:hover, .my-account .ma-button.is-selected:hover { background: #393d42; color: white; }
+  .ma-campaign:hover { border-color: #aeb4bc; }
+  .ma-trash:hover { background: #fae9e9; }
+}
+@media (max-width: 767px) {
+  .my-account { padding: 10px 16px calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .ma-layout { display: block; max-width: 620px; }
+  .ma-rail { position: static; }
+  .ma-nav { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; border-radius: 18px 18px 0 0; padding: 8px max(6px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)); box-shadow: 0 -4px 20px #24272a0a; }
+  .ma-nav-link { display: flex; flex-direction: column; gap: 5px; padding: 9px 2px; border-radius: 14px; font-size: 11px; line-height: 1.2; min-width: 0; min-height: 56px; }
+  .ma-nav-link span { max-width: 100%; overflow-wrap: anywhere; }
+  .ma-heading { padding-inline: 8px; }
+  .ma-heading h1 { font-size: 26px; }
+  .ma-panel { padding: 16px; min-height: max(360px, calc(100svh - 380px)); }
+  .ma-card, .ma-notice { padding: 16px; }
+  .ma-billing-card { padding-right: 54px; }
+  .ma-options { left: auto; right: 0; width: max(100%, 220px); max-width: calc(100vw - 64px); }
+  .ma-filter:first-child .ma-options { left: 0; right: auto; }
+  .ma-desktop-create { display: none; }
+  .ma-mobile-create { display: flex; margin-top: 14px; }
+  .ma-main :where(input, textarea, select, button, a) { scroll-margin-block: 100px 150px; }
+}
+@media (max-width: 340px) {
+  .my-account { padding-inline: 10px; }
+  .ma-panel { padding: 12px; }
+  .ma-filters { gap: 8px; }
+  .ma-filters .ma-button { font-size: 13px; padding-inline: 8px; }
+  .ma-details > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ma-details dd { text-align: left; }
+}

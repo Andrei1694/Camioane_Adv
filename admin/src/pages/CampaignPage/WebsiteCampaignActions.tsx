@@ -19,6 +19,7 @@ export default function WebsiteCampaignActions({ campaign, revision }: { campaig
       client.setQueriesData<{ campaigns: WebsiteCampaign[], total: number }>({ queryKey: ['website-campaigns', revision] }, previous => previous
         ? { ...previous, campaigns: previous.campaigns.map(item => item.id === saved.id ? saved : item) } : previous)
       void client.invalidateQueries({ queryKey: ['website-campaigns', revision] })
+      if (saved.status === 'APPROVED') void client.invalidateQueries({ queryKey: ['files', revision] })
       setError('')
       setDeletingVersion(null)
       removeButton.current?.focus()

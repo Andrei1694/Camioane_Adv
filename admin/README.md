@@ -406,22 +406,20 @@ Use controlled browser API responses to check all four roles, Admin lifecycle de
 
 ## Requests submitted from the website
 
-Campaigns now includes a separate read-only "Cereri primite de pe website"
+Campaigns now includes a separate "Cereri primite de pe website"
 section backed by the active-admin `/campaign-submissions/admin` endpoint.
 It lists submitted Start/Plus requests, actual credit/payment status, selected
-configuration and billing snapshot. The saved original MP4 can be fetched and
+configuration and billing snapshot. The original MP4 or MOV can be fetched and
 downloaded through the existing authenticated file API. Pagination is 20 rows.
-Existing calendar Campaign records/editors are unchanged. This section does not
-approve requests, issue invoices, charge payments or allocate fleet capacity.
+Existing calendar Campaign records/editors are unchanged. Review actions are described below. Billing and scheduling are separate.
 The backend billing and campaign-submission migrations are required.
 
 
 Received campaign requests use responsive preview/information cards and an
-expandable payment/billing summary. Visible previews fetch the full original
-MP4 with authentication; there is no thumbnail or streamed Range endpoint yet.
+expandable payment/billing summary. Visible previews fetch the original
+video with authentication; there is no thumbnail or streamed Range endpoint yet.
 They do not autoplay and release their blob URLs when no longer visible.
-The displayed statuses are read-only; neither website submissions nor calendar
-drafts currently implement an approval/rejection/payment-status editing workflow.
+Approving a submitted request publishes its original video in Fișiere and to the fleet. Pending requests can be previewed directly on their campaign cards.
 
 
 General file uploads now allow up to 2 decimal GB (2,000,000,000 bytes), aligned

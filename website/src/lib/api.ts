@@ -185,7 +185,7 @@ function uploadVideo(file: File, progress: (loaded: number, total: number) => vo
     }
     function abort() { xhr.abort(); finish(new DOMException('Cancelled', 'AbortError')); }
     if (signal?.aborted || global.aborted) { abort(); return; }
-    xhr.open('POST', apiBase() + '/files');
+    xhr.open('POST', apiBase() + '/files/campaign');
     xhr.timeout = 600000;
     xhr.setRequestHeader('Authorization', 'Bearer ' + state.session!.accessToken);
     xhr.upload.onprogress = (event) => { if (!completed) progress(event.loaded, event.lengthComputable ? event.total : file.size); };

@@ -98,6 +98,25 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       }
     }.runOnQueue(Queues.MAIN)
 
+    AsyncFunction("insertPrepared") { id: String, uri: String, at: Int, promise: Promise ->
+      if (validateSession(id, promise)) {
+        val current = player
+        if (current == null || at !in 0..current.mediaItemCount || playback == "error") {
+          promise.resolve(false)
+        } else {
+          val item = localMediaItem(uri)
+          if (item == null) promise.reject("ERR_HDMI_INSERT", "The prepared clip is not readable.", null)
+          else {
+            current.addMediaItem(at, item)
+            count = current.mediaItemCount
+            index = current.currentMediaItemIndex
+            emitStatus()
+            promise.resolve(true)
+          }
+        }
+      }
+    }.runOnQueue(Queues.MAIN)
+
     AsyncFunction("setPlacement") { id: String, x: Double, y: Double, scale: Double, promise: Promise ->
       if (validateSession(id, promise)) {
         if (!x.isFinite() || !y.isFinite() || x % 1.0 != 0.0 || y % 1.0 != 0.0 ||
@@ -307,6 +326,13 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
     emitStatus()
   }
 
+  private fun localMediaItem(uri: String): MediaItem? {
+    val parsed = Uri.parse(uri)
+    val path = parsed.path ?: return null
+    if (parsed.scheme != "file" || !File(path).let { it.isFile && it.canRead() && it.length() > 0 }) return null
+    return MediaItem.fromUri(parsed)
+  }
+
   private fun prepareVideo(uris: List<String>, startIndex: Int, promise: Promise) {
     val previousPreparation = takePreparation()
     try {
@@ -332,14 +358,11 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
     val expectedGeneration = generation
     try {
       val items = uris.mapIndexed { itemIndex, uri ->
-        val parsed = Uri.parse(uri)
-        if (parsed.scheme != "file" || parsed.path == null ||
-          !File(requireNotNull(parsed.path)).let { it.isFile && it.canRead() && it.length() > 0 }) {
+        localMediaItem(uri) ?: run {
           index = itemIndex
           fail("The selected video could not be read. Choose the file again.")
           return
         }
-        MediaItem.fromUri(parsed)
       }
       val context = requireNotNull(appContext.reactContext)
       val next = ExoPlayer.Builder(context).build()

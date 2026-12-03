@@ -7,6 +7,7 @@ import { hdmiPlayer } from '../../../modules/hdmi-player'
 import { useCurrentUser } from '../../auth/currentUser'
 import { useSession } from '../../auth/session'
 import { api } from '../../lib/api'
+import { isPlaylistVideo } from '../../lib/file'
 import type { StoredFile } from '../../lib/file'
 import { deleteVideo } from '../screen/videoFiles'
 import { abortError, mediaError } from '../screen/types'
@@ -157,20 +158,32 @@ export function usePlaylist() {
     })
   }
 
-  function addServer(file: StoredFile) {
-    return run(`Se descarcă „${file.originalName}”…`, async (signal) => {
+  async function download(file: StoredFile, signal: AbortSignal) {
+    const video = await api.downloadFile(file, { signal, onProgress: (fraction) => {
+      if (!signal.aborted) setProgress(fraction)
+    } })
+    let saved: PlaylistItem[]
+    try {
+      signal.throwIfAborted()
+      saved = await store.addLocal(video, 'server', file.id)
+    } finally { await deleteVideo(video) }
+    if (!signal.aborted) setItems(saved)
+    return saved[saved.length - 1]
+  }
+
+  /**
+   * playNow: the server check's new uploads go on screen as soon as they are prepared. A copy left
+   * unprepared by an interrupted import is prepared again rather than downloaded twice.
+   */
+  function addServer(file: StoredFile, playNow = false) {
+    const existing = (file.campaignPublishedAt || playNow) ? items?.find((item) => item.fileId === file.id) : undefined
+    return run(existing ? 'Se pregătește pentru ecrane…' : `Se descarcă „${file.originalName}”…`, async (signal) => {
       if (preview) throw new Error('Fișierele de pe server nu sunt disponibile în contul de previzualizare.')
-      if (file.mimeType !== 'video/mp4') throw new Error('Alege un fișier MP4.')
-      const video = await api.downloadFile(file, { signal, onProgress: (fraction) => {
-        if (!signal.aborted) setProgress(fraction)
-      } })
-      let saved: PlaylistItem[]
-      try {
-        signal.throwIfAborted()
-        saved = await store.addLocal(video, 'server', file.id)
-      } finally { await deleteVideo(video) }
-      if (!signal.aborted) setItems(saved)
-      await prepareAll([saved[saved.length - 1]], signal)
+      if (!isPlaylistVideo(file)) throw new Error('Alege un videoclip disponibil pentru playlist.')
+      const added = existing ?? await download(file, signal)
+      if (!playable?.some((item) => item.id === added.id)) await prepareAll([added], signal)
+      signal.throwIfAborted()
+      if (playNow) hdmi.startWith(added.id)
     })
   }
 
@@ -203,7 +216,8 @@ export function usePlaylist() {
     })
   }
 
-  useServerWatch(!preview && !expired && !!items, (fileId) => !!items?.some((item) => item.fileId === fileId), addServer)
+  useServerWatch(!preview && !expired && !!playable, user.role !== 'USER',
+    (fileId) => !!playable?.some((item) => item.fileId === fileId), addServer)
 
   /** Keeps the panel positions but composes clips for the frame the display gives now. */
   function adoptFrame() {

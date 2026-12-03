@@ -123,7 +123,8 @@ function NativePlaylist() {
     void hdmi.control(hdmi.active ? 'pause' : 'play')
   }
 
-  const iosLockHint = status.externalPlayback ? 'Poți bloca telefonul: redarea continuă pe HDMI.'
+  const iosLockHint = status.externalPlayback
+    ? 'Folosește Întunecă, nu bloca telefonul. Blocat, clipul continuă pe HDMI, dar videoclipurile noi așteaptă deblocarea.'
     : 'Ține aplicația deschisă și folosește Întunecă pentru ecranul telefonului.'
   const sign = profile ? <PlaybackSign profile={profile} display={status.display} reduced={reduced} clip={hdmi.active ? current?.id : undefined} /> : null
   const clipFirst = fontScale > 1.3 && !!current
@@ -168,7 +169,7 @@ function NativePlaylist() {
     {!!pending.length && !!playable?.length ? <Button label={`Pregătește pentru ecrane (${pending.length})`} disabled={!editable || !!problem} onPress={() => void playlist.preparePending()} /> : null}
     {playlist.expired ? <Notice message="Sesiunea a expirat. Poți continua redarea locală. Autentifică-te din nou pentru fișierele de pe server." />
       : playlist.preview ? <Text style={styles.foot}>Fișierele de pe server necesită un cont conectat.</Text>
-      : <Text style={styles.foot}>Verificăm serverul la fiecare 5 secunde. Videoclipurile MP4 noi din Fișiere se adaugă singure la sfârșitul listei.</Text>}
+      : <Text style={styles.foot}>Cât timp aplicația e deschisă, verificăm serverul la fiecare 5 secunde. Un videoclip MP4 nou din Fișiere se adaugă la sfârșitul listei și pornește imediat ce e pregătit. După Pauză sau Oprește, așteaptă Redă. În timpul redării telefonul nu se blochează singur: folosește Întunecă.</Text>}
     <Text style={styles.foot}>Redare în buclă, fără sunet. Deconectarea HDMI pune clipul pe pauză. Redarea se oprește când deschizi Calibrare ecrane sau ieși din cont.</Text>
     <Text style={styles.foot}>{Platform.OS === 'ios' ? iosLockHint : 'Pe Android 10 sau anterior, ține aplicația deschisă. Blocarea telefonului poate stinge HDMI.'}</Text>
     {menu?.kind === 'source' || (menu?.kind === 'clip' && item) ? <PhoneActions

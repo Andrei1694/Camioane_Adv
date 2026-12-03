@@ -50,6 +50,7 @@ export function createPlaylistStore(userId: string, assertActive: () => void): P
   const videos = new Directory(root, 'videos')
   const preparedClips = new Directory(root, 'prepared')
   const manifest = new File(root, 'playlist.json')
+  const hold = new File(root, 'playback-held')
   function enqueue<T>(operation: () => Promise<T>): Promise<T> {
     const next = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(() => {
       assertActive()
@@ -101,6 +102,14 @@ export function createPlaylistStore(userId: string, assertActive: () => void): P
       return items
     }),
     load: () => enqueue(read),
+    playbackHeld: () => hold.exists,
+    setPlaybackHeld(held) {
+      assertActive()
+      if (held && !hold.exists) {
+        root.create({ intermediates: true, idempotent: true })
+        hold.create()
+      } else if (!held && hold.exists) hold.delete()
+    },
     original: (item) => ({ uri: new File(root, item.file).uri, name: item.name, size: item.size }),
     uri: (item) => {
       if (!item.prepared) throw new Error('Videoclipul nu este pregătit pentru ecranele dubei.')

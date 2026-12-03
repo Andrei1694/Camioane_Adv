@@ -20,6 +20,10 @@ public final class HdmiPlayerModule: Module {
       HdmiPlayback.shared.prepare(sessionId: sessionId, uris: uris, startIndex: startIndex ?? 0, promise: promise)
     }.runOnQueue(.main)
 
+    AsyncFunction("insertPrepared") { (sessionId: String, uri: String, index: Int, promise: Promise) in
+      HdmiPlayback.shared.insertPrepared(sessionId: sessionId, uri: uri, at: index, promise: promise)
+    }.runOnQueue(.main)
+
     AsyncFunction("setPlacement") { (sessionId: String, x: Double, y: Double, scale: Double, promise: Promise) in
       HdmiPlayback.shared.setPlacement(sessionId: sessionId, x: x, y: y, scale: scale, promise: promise)
     }.runOnQueue(.main)

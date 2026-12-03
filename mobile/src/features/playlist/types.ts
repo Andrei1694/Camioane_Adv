@@ -26,6 +26,8 @@ export interface PlaylistStore {
   /** Reads the list and deletes files it no longer references. Call before native readers exist. */
   open(): Promise<PlaylistItem[]>
   load(): Promise<PlaylistItem[]>
+  playbackHeld(): boolean
+  setPlaybackHeld(held: boolean): void
   original(item: PlaylistItem): LocalVideo
   /** The prepared copy's URI. */
   uri(item: PlaylistItem): string

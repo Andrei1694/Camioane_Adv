@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Platform } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { hdmiPlayer } from '../../../modules/hdmi-player'
@@ -26,6 +25,10 @@ interface Session {
   uris: string[] | null
   /** Play was sent after a rebuild; native has not reported the outcome yet. */
   resuming: boolean
+  /** Pause or Stop requires an explicit Play, including after a reconnect. */
+  held: boolean
+  /** Select this clip when the next prepared list is ready. */
+  startWith: string | null
   status: HdmiStatus
 }
 function detached(error: unknown) {
@@ -56,27 +59,48 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
 
   const prepare = useCallback(async (current: Session, next: PlaylistItem[]) => {
     if (!hdmiPlayer || !current.alive || !current.ready || current.busy) throw new Error('Așteaptă pregătirea HDMI.')
-    if (current.items === next) return
+    if (current.items === next && !current.startWith) return
     const uris = next.map(store.uri)
     // Store reloads and unprepared additions keep the same files. Rebuilding would blank HDMI
     // and restart the clip. After an error native holds nothing, so retry always rebuilds.
-    if (current.status.playback !== 'error' && sameFiles(current.uris, uris)) {
+    if (!current.startWith && current.status.playback !== 'error' && sameFiles(current.uris, uris)) {
       current.items = next
       return
     }
+    const wanted = next.findIndex((item) => item.id === current.startWith)
+    current.startWith = null
     const currentId = current.items?.[current.status.index ?? 0]?.id
     const found = next.findIndex((item) => item.id === currentId)
-    const startIndex = found >= 0 ? found : Math.min(current.status.index ?? 0, Math.max(0, next.length - 1))
-    // An edit made during playback keeps the truck playing. Pause and Stop stay as they were.
-    const resume = playing(current.status) && next.length > 0
+    const startIndex = wanted >= 0 ? wanted
+      : found >= 0 ? found : Math.min(current.status.index ?? 0, Math.max(0, next.length - 1))
+    // An edit made during playback keeps the truck playing, and a requested clip starts playing even
+    // before the first Play. After Pause or Stop it only becomes the clip Play starts with.
+    const held = current.held || current.status.playback === 'paused' || current.status.playback === 'stopped'
+    const resume = next.length > 0 && (playing(current.status) || (wanted >= 0 && !held))
+    const previous = current.uris
     current.items = next
-    current.uris = uris
     current.busy = true
     setBusy(true)
     setResuming(resume)
     setError('')
     setFailedName('')
     try {
+      // Catch-up imports add one prepared clip at a time. Leave the playing clip at its current frame.
+      if (wanted < 0 && previous?.length && uris.length === previous.length + 1 && hdmiPlayer.insertPrepared) {
+        const insertAt = uris.findIndex((uri, index) => previous[index] !== uri)
+        if (previous.every((uri, index) => uri === uris[index < insertAt ? index : index + 1])) {
+          try {
+            if (await hdmiPlayer.insertPrepared(current.id, uris[insertAt], insertAt)) {
+              current.uris = uris
+              return
+            }
+          } catch {
+            if (current.alive) setError('Clipul nu a putut fi adăugat la redare. Verifică fișierul și încearcă din nou.')
+            return
+          }
+        }
+      }
+      current.uris = uris
       await hdmiPlayer.prepare(current.id, uris, startIndex)
       // A cable pulled during preparation leaves nothing to play on.
       if (resume && current.alive && current.status.display) {
@@ -110,7 +134,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     if (!player) return
     const current: Session = {
       id: `playlist-${Date.now()}-${++nextSession}`, alive: true, ready: false, busy: false, items: null, uris: null, resuming: false,
-      status: initialStatus,
+      held: store.playbackHeld(), startWith: null, status: initialStatus,
     }
     session.current = current
     setStatus(initialStatus)
@@ -124,6 +148,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     const listener = player.addListener('onStatus', (next) => {
       if (!current.alive || next.sessionId !== current.id) return
       if (playing(next)) releaseHold ??= holdSession()
+      if (next.playback === 'paused' || next.playback === 'stopped') current.held = true
       if (current.resuming && (next.error || (next.playback !== 'loading' && next.playback !== 'ready'))) {
         current.resuming = false
         setResuming(false)
@@ -171,7 +196,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       releaseHold?.()
     }
     return dispose
-  }, [prepare]))
+  }, [prepare, store]))
 
   useEffect(() => {
     const current = session.current
@@ -182,7 +207,9 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
   }, [items, ready, busy, prepare])
 
   const active = playing(status) || resuming
-  const keepAwake = active && !(Platform.OS === 'ios' && status.externalPlayback)
+  // Auto-lock would put the app in background, where the server check and preparation stop.
+  // The operator dims the screen instead; a manual lock still keeps the clip playing on iOS.
+  const keepAwake = active
   useEffect(() => {
     const current = session.current
     if (!keepAwake || !current?.alive || status.sessionId !== current.id) return
@@ -204,6 +231,11 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
   }, [])
   useProfileMode(ready ? status : null, frame, setMode)
 
+  /** The next list change starts on this clip and plays it, unless Pause or Stop was pressed. */
+  function startWith(id: string) {
+    const current = session.current
+    if (current?.alive) current.startWith = id
+  }
   async function replace(next: PlaylistItem[]) {
     const current = session.current
     if (!current?.alive) throw new Error('Sesiunea HDMI s-a încheiat.')
@@ -221,7 +253,11 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
         const count = current.items.length
         const index = ((current.status.index ?? 0) + (action === 'next' ? 1 : -1) + count) % count
         await hdmiPlayer.skip(current.id, index)
-      } else await hdmiPlayer[action](current.id)
+      } else {
+        await hdmiPlayer[action](current.id)
+        current.held = action !== 'play'
+        store.setPlaybackHeld(current.held)
+      }
     } catch {
       if (current.alive) setError('Redarea nu a putut fi actualizată. Verifică legătura HDMI.')
     } finally {
@@ -229,6 +265,6 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       if (current.alive) setBusy(false)
     }
   }
-  return { status, ready, busy, active, failedName, replace, control,
+  return { status, ready, busy, active, failedName, startWith, replace, control,
     error: status.error || error || (keepAwake ? wakeWarning : '') }
 }

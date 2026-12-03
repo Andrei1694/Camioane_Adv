@@ -154,9 +154,10 @@ function decodeFile(value: unknown): StoredFile {
     || typeof value.originalName !== 'string' || typeof value.mimeType !== 'string'
     || typeof value.size !== 'number' || !Number.isSafeInteger(value.size) || value.size < 0
     || typeof value.createdAt !== 'string' || Number.isNaN(Date.parse(value.createdAt))
+    || (value.campaignPublishedAt !== undefined && (typeof value.campaignPublishedAt !== 'string' || Number.isNaN(Date.parse(value.campaignPublishedAt))))
     || value.downloadUrl !== '/files/' + value.id + '/download') throw new ApiError(0, 'Datele fișierului nu sunt valide.')
   return { id: value.id, ownerId: value.ownerId, originalName: value.originalName, mimeType: value.mimeType,
-    size: value.size, createdAt: value.createdAt, downloadUrl: value.downloadUrl }
+    size: value.size, createdAt: value.createdAt, downloadUrl: value.downloadUrl, campaignPublishedAt: value.campaignPublishedAt }
 }
 
 function decodeFilePage(value: unknown): FilePage {
@@ -182,6 +183,7 @@ export const api = {
   login: (credentials: Credentials) => request('/users/login', decodeLogin, { method: 'POST', body: credentials, authenticated: false }),
   me: (signal: AbortSignal) => request('/users/me', decodeUserResponse, { signal }),
   files: (offset: number, signal: AbortSignal, limit = 50) => request(`/files?limit=${limit}&offset=${offset}`, decodeFilePage, { signal }),
+  fleetFiles: (offset: number, signal: AbortSignal) => request(`/files/fleet?limit=100&offset=${offset}`, decodeFilePage, { signal }),
   downloadFile: (file: StoredFile, options: TransferOptions) => transfer(options, async (context, signal) => {
     // Validate even caller-provided metadata before attaching a bearer token.
     const path = decodeFile(file).downloadUrl

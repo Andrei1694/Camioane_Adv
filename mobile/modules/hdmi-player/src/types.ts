@@ -57,6 +57,8 @@ export interface HdmiPlayer {
    * before their cached files may be deleted. Release cancels pending preparation.
    */
   prepare(sessionId: string, uris: string[], startIndex?: number): Promise<void>
+  /** Insert a prepared local clip without restarting the current clip. Older native builds use prepare. */
+  insertPrepared?(sessionId: string, uri: string, index: number): Promise<boolean>
   /** Jump to an item, preserving the current play/pause intent. */
   skip(sessionId: string, index: number): Promise<void>
   play(sessionId: string): Promise<void>

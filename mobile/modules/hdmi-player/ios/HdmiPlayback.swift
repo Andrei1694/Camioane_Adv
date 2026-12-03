@@ -31,7 +31,6 @@ final class HdmiPlayback {
   private var itemIndexes: [ObjectIdentifier: Int] = [:]
   private var index: Int?
   private var count = 0
-  private var endNotification: NSObjectProtocol?
   private var generation = 0
   private var observations: [NSKeyValueObservation] = []
   private var itemObservation: NSKeyValueObservation?
@@ -251,6 +250,30 @@ final class HdmiPlayback {
     if sessionId != nil { onStatus?(status()) }
   }
 
+  private func protectVideo(at url: URL) throws {
+    let files = FileManager.default
+    let cache = files.urls(for: .cachesDirectory, in: .userDomainMask).first
+    var playlist = files.urls(for: .documentDirectory, in: .userDomainMask).first?
+      .appendingPathComponent("hdmi-playlist", isDirectory: true)
+    let path = url.resolvingSymlinksInPath().path
+    let inPlaylist = playlist.map { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") } ?? false
+    let inCache = cache.map { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") } ?? false
+    // Only app-owned copies are changed, never original documents or bundles.
+    if inCache || inPlaylist {
+      try files.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path)
+    }
+    if inPlaylist, var directory = playlist {
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try directory.setResourceValues(values)
+      playlist = directory
+      // Include parent directories so traversal remains possible after lock.
+      for parent in [directory, url.deletingLastPathComponent(), url.deletingLastPathComponent().deletingLastPathComponent()] {
+        try files.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: parent.path)
+      }
+    }
+  }
+
   func prepare(sessionId: String, uris: [String], startIndex: Int, promise: Promise) {
     guard self.sessionId == sessionId else {
       promise.reject("ERR_HDMI_SESSION_ENDED", "The HDMI session has ended.")
@@ -280,27 +303,7 @@ final class HdmiPlayback {
         return
       }
       do {
-        let files = FileManager.default
-        let cache = files.urls(for: .cachesDirectory, in: .userDomainMask).first
-        var playlist = files.urls(for: .documentDirectory, in: .userDomainMask).first?
-          .appendingPathComponent("hdmi-playlist", isDirectory: true)
-        let path = url.resolvingSymlinksInPath().path
-        let inPlaylist = playlist.map { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") } ?? false
-        let inCache = cache.map { path.hasPrefix($0.resolvingSymlinksInPath().path + "/") } ?? false
-        // Only app-owned copies are changed, never original documents or bundles.
-        if inCache || inPlaylist {
-          try files.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: url.path)
-        }
-        if inPlaylist, var directory = playlist {
-          var values = URLResourceValues()
-          values.isExcludedFromBackup = true
-          try directory.setResourceValues(values)
-          playlist = directory
-          // Include parent directories so traversal remains possible after lock.
-          for parent in [directory, url.deletingLastPathComponent(), url.deletingLastPathComponent().deletingLastPathComponent()] {
-            try files.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication], ofItemAtPath: parent.path)
-          }
-        }
+        try protectVideo(at: url)
       } catch {
         index = itemIndex
         fail("The video could not be prepared for playback while the iPhone is locked. Choose it again.")
@@ -348,7 +351,7 @@ final class HdmiPlayback {
     next.allowsExternalPlayback = true
     next.usesExternalPlaybackWhileExternalScreenIsActive = true
     next.externalPlaybackVideoGravity = .resize
-    // The playlist owns the keep-awake request and releases it on external playback.
+    // The playlist owns the keep-awake request.
     next.preventsDisplaySleepDuringVideoPlayback = false
     player = next
     rebuildQueue(from: index ?? 0)
@@ -374,15 +377,62 @@ final class HdmiPlayback {
         }
       },
     ])
-    if assets.count > 1 {
-      endNotification = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil, queue: .main) { [weak self] event in
-        guard let self, self.generation == generation, let item = event.object as? AVPlayerItem,
-              let finished = self.itemIndexes.removeValue(forKey: ObjectIdentifier(item)),
-              let player = self.player else { return }
-        let replacement = AVPlayerItem(asset: self.assets[finished])
-        self.itemIndexes[ObjectIdentifier(replacement)] = finished
-        player.insert(replacement, after: nil)
+  }
+
+  // Keep the current AVPlayerItem (including its position) while changing only the queued tail.
+  func insertPrepared(sessionId: String, uri: String, at insertion: Int, promise: Promise) {
+    guard self.sessionId == sessionId, !expireSessionIfNeeded(), let player,
+          !assets.isEmpty, (0...assets.count).contains(insertion), player.currentItem != nil else {
+      promise.resolve(false)
+      return
+    }
+    guard let url = URL(string: uri), url.isFileURL, FileManager.default.isReadableFile(atPath: url.path) else {
+      promise.reject("ERR_HDMI_INSERT", "The prepared clip is not readable.")
+      return
+    }
+    let asset = AVURLAsset(url: url)
+    let expected = generation
+    Task { @MainActor in
+      do {
+        try protectVideo(at: url)
+        async let playable = asset.load(.isPlayable)
+        async let tracks = asset.loadTracks(withMediaType: .video)
+        let info = try await (playable, tracks)
+        guard info.0, !info.1.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        guard self.sessionId == sessionId, generation == expected, self.player === player,
+              let item = player.currentItem, let oldIndex = assets.count == 1 ? 0 : itemIndexes[ObjectIdentifier(item)] else {
+          promise.resolve(false)
+          return
+        }
+        looper?.disableLooping()
+        looper = nil
+        for queued in player.items() where queued !== item { player.remove(queued) }
+        assets.insert(asset, at: insertion)
+        let current = oldIndex < insertion ? oldIndex : oldIndex + 1
+        itemIndexes = [ObjectIdentifier(item): current]
+        replenishQueue(player)
+        count = assets.count
+        index = current
+        emitStatus()
+        promise.resolve(true)
+      } catch {
+        promise.reject("ERR_HDMI_INSERT", "The clip could not be added to the playing queue.")
       }
+    }
+  }
+
+  // Keep a full rotation queued. A replica from AVPlayerLooper can leave the queue without
+  // sending the end notification that a newly created AVPlayerItem would send.
+  private func replenishQueue(_ player: AVQueuePlayer) {
+    let queued = player.items()
+    guard assets.count > 1, let tail = queued.last, let tailIndex = itemIndexes[ObjectIdentifier(tail)] else { return }
+    let active = Set(queued.map { ObjectIdentifier($0) })
+    itemIndexes = itemIndexes.filter { active.contains($0.key) }
+    for offset in 0..<max(0, assets.count - queued.count) {
+      let next = (tailIndex + offset + 1) % assets.count
+      let item = AVPlayerItem(asset: assets[next])
+      itemIndexes[ObjectIdentifier(item)] = next
+      player.insert(item, after: nil)
     }
   }
 
@@ -408,12 +458,10 @@ final class HdmiPlayback {
         }
       })
     } else {
-      for offset in assets.indices {
-        let itemIndex = (start + offset) % assets.count
-        let item = AVPlayerItem(asset: assets[itemIndex])
-        itemIndexes[ObjectIdentifier(item)] = itemIndex
-        player.insert(item, after: nil)
-      }
+      let item = AVPlayerItem(asset: assets[start])
+      itemIndexes[ObjectIdentifier(item)] = start
+      player.insert(item, after: nil)
+      replenishQueue(player)
     }
   }
 
@@ -437,6 +485,7 @@ final class HdmiPlayback {
     updateVideoSize(item?.presentationSize ?? .zero)
     if let item {
       index = assets.count == 1 ? 0 : itemIndexes[ObjectIdentifier(item)]
+      if assets.count > 1, let player { replenishQueue(player) }
       emitStatus()
     }
     sizeObservation = item?.observe(\.presentationSize, options: [.initial, .new]) { [weak self, weak item] _, _ in
@@ -582,8 +631,6 @@ final class HdmiPlayback {
     preparation = nil
     preparingAssets.forEach { $0.cancelLoading() }
     preparingAssets = []
-    if let endNotification { NotificationCenter.default.removeObserver(endNotification) }
-    endNotification = nil
     observations.removeAll()
     itemObservation = nil
     sizeObservation = nil

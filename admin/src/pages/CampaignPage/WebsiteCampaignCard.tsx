@@ -27,7 +27,7 @@ export default function WebsiteCampaignCard({ campaign, revision }: { campaign: 
         </div>
         <div className="website-campaign-reference"><span>ID campanie</span><code>{campaign.id}</code><span>ID utilizator</span><code>{campaign.ownerId ?? 'Cont șters'}</code></div>
         <p className="website-campaign-hint">Orele sunt în fusul Europe/Bucharest. Perioada și difuzările sunt estimative; alocarea necesită verificarea echipei.</p>
-        <p className="website-campaign-status-note">Statusul campaniei poate fi schimbat de administrator. Aprobarea nu confirmă plata și nu pornește automat difuzarea. Respingerea sau ștergerea nu restituie automat creditul.</p>
+        <p className="website-campaign-status-note">Statusul campaniei poate fi schimbat de administrator. La aprobare, videoclipul apare în Fișiere și ajunge în Playlist HDMI pe toate camioanele. Plata se confirmă separat. Respingerea sau ștergerea nu restituie automat creditul.</p>
       </details>
     </div>
   </article>

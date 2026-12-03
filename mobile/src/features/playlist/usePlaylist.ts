@@ -17,6 +17,8 @@ import { useTruckProfile } from '../truck-screen/useTruckProfile'
 import { createPlaylistStore } from './playlistStore'
 import { prepareClip } from './prepareClip'
 import { useHdmiPlaylist } from './useHdmiPlaylist'
+import { useServerWatch } from './useServerWatch'
+import type { ImportResult } from './useServerWatch'
 import type { PlaylistItem } from './types'
 
 let nextWake = 0
@@ -84,16 +86,19 @@ export function usePlaylist() {
     return () => { cancel(); unsubscribe() }
   }, [revision]))
 
-  async function run(label: string, work: (signal: AbortSignal) => Promise<void>) {
-    if (!hdmiPlayer || !items || !hdmi.ready || hdmi.busy || operation.current || !focused.current) return
+  // Edits keep the truck playing. The changed list then replaces the playing one and resumes.
+  async function run(label: string, work: (signal: AbortSignal) => Promise<void>): Promise<ImportResult> {
+    if (!hdmiPlayer || !items || !hdmi.ready || hdmi.busy || operation.current || !focused.current) return 'busy'
     const controller = new AbortController()
     operation.current = controller
     setError('')
     setPhase(label)
     setProgress(0)
+    let result: ImportResult = 'done'
     try {
       await work(controller.signal)
     } catch (failure) {
+      result = controller.signal.aborted ? 'cancelled' : 'failed'
       if (!controller.signal.aborted && useSession.getState().revision === revision) setError(mediaError(failure))
     } finally {
       // Refresh from disk even when an import partially succeeded or navigation cancelled it.
@@ -108,6 +113,7 @@ export function usePlaylist() {
         setPhase('')
       }
     }
+    return result
   }
 
   async function prepareAll(list: PlaylistItem[], signal: AbortSignal) {
@@ -130,8 +136,6 @@ export function usePlaylist() {
 
   function addLocal(label: string, pick: () => Promise<LocalVideo[]>) {
     return run(label, async (signal) => {
-      await hdmi.control('pause')
-      signal.throwIfAborted()
       const copies = await pick()
       const added: PlaylistItem[] = []
       try {
@@ -154,11 +158,9 @@ export function usePlaylist() {
   }
 
   function addServer(file: StoredFile) {
-    return run('Se descarcă…', async (signal) => {
+    return run(`Se descarcă „${file.originalName}”…`, async (signal) => {
       if (preview) throw new Error('Fișierele de pe server nu sunt disponibile în contul de previzualizare.')
       if (file.mimeType !== 'video/mp4') throw new Error('Alege un fișier MP4.')
-      await hdmi.control('pause')
-      signal.throwIfAborted()
       const video = await api.downloadFile(file, { signal, onProgress: (fraction) => {
         if (!signal.aborted) setProgress(fraction)
       } })
@@ -174,14 +176,12 @@ export function usePlaylist() {
 
   function preparePending() {
     return run('Se pregătește pentru ecrane…', async (signal) => {
-      await hdmi.control('pause')
       await prepareAll(pending, signal)
     })
   }
 
   function setFits(id: string, fits: PanelFits) {
     return run('Se salvează încadrarea…', async () => {
-      await hdmi.control('pause')
       await store.setFits(id, fits)
     })
   }
@@ -198,12 +198,12 @@ export function usePlaylist() {
 
   function move(from: number, to: number) {
     return run('Se schimbă ordinea…', async (signal) => {
-      await hdmi.control('pause')
-      signal.throwIfAborted()
       const saved = await store.move(from, to)
       if (!signal.aborted) setItems(saved)
     })
   }
+
+  useServerWatch(!preview && !expired && !!items, (fileId) => !!items?.some((item) => item.fileId === fileId), addServer)
 
   /** Keeps the panel positions but composes clips for the frame the display gives now. */
   function adoptFrame() {

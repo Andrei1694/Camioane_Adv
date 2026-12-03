@@ -52,7 +52,7 @@ const maxCrop = 0.25
 /** The phone prepares a clip only for a panel with at least this much of its own HDMI pixels. */
 const minVisible = 64
 /** H.264 sizes the phone's converter accepts. */
-const outputLimits = { min: 64, max: 4096 }
+const maxOutputSide = 4096
 
 export const rectLimits = { position: 4096, minSize: 64, maxSize: 4096 }
 export const frameLimits = { min: 64, max: 8192 }
@@ -161,13 +161,9 @@ export function panelLoss(id: PanelId, { frame, panels }: TruckSignal): PanelLos
 
 function even(value: number) { return value + value % 2 }
 
-/** Prepared clips start at the frame's top-left corner and end at the last panel. H.264 needs even sides. */
-function outputSize({ frame, panels }: TruckSignal): Size {
-  const visible = panelIds.flatMap((id) => visibleRect(panels[id], frame) ?? [])
-  return {
-    width: even(Math.max(outputLimits.min, ...visible.map((rect) => rect.x + rect.width))),
-    height: even(Math.max(outputLimits.min, ...visible.map((rect) => rect.y + rect.height))),
-  }
+/** Encode the whole HDMI frame, including black space around panels. H.264 needs even sides. */
+function outputSize({ frame }: TruckSignal): Size {
+  return { width: even(frame.width), height: even(frame.height) }
 }
 
 /** Why the phone can't prepare three copies for this signal, or an empty string. */
@@ -175,8 +171,8 @@ export function copiesProblem(signal: TruckSignal) {
   const missing = panelIds.filter((id) => !visibleRect(signal.panels[id], signal.frame)).map((id) => truckPanels[id].label)
   if (missing.length) return `${missing.join(', ')}: imaginea de ${formatSize(signal.frame)} px nu ajunge până la acest ecran. Telefonul nu poate pregăti cele trei copii.`
   const size = outputSize(signal)
-  return size.width > outputLimits.max || size.height > outputLimits.max
-    ? `Zona ecranelor depășește ${outputLimits.max} px. Telefonul nu poate pregăti cele trei copii.` : ''
+  return size.width > maxOutputSide || size.height > maxOutputSide
+    ? `Cadrul HDMI depășește ${maxOutputSide} px. Telefonul nu poate pregăti cele trei copii.` : ''
 }
 
 /** The visible part of a panel in centimetres, so proportions are the physical ones. */

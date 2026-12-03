@@ -10,6 +10,8 @@ final class HdmiPlayback {
   private var error: String?
   private var onStatus: (([String: Any]) -> Void)?
   private weak var externalScene: UIWindowScene?
+  // Keep the screen identity across a lock, when UIKit may discard its scene.
+  private weak var playbackScreen: UIScreen?
   private var window: UIWindow?
   private var controller: HdmiVideoController?
   private weak var accessoryOwner: UIViewController?
@@ -55,6 +57,19 @@ final class HdmiPlayback {
       center.addObserver(forName: UIScreen.modeDidChangeNotification, object: nil, queue: .main) { [weak self] event in
         guard let self, let screen = event.object as? UIScreen, screen === self.externalScene?.screen else { return }
         self.displayDidChange()
+      },
+      center.addObserver(forName: UIScreen.didDisconnectNotification, object: nil, queue: .main) { [weak self] event in
+        guard let self, self.sessionId == sessionId, let screen = event.object as? UIScreen,
+              screen === self.playbackScreen else { return }
+        self.pause()
+      },
+      center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] event in
+        guard let self, self.sessionId == sessionId,
+              let reason = event.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              reason == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue,
+              let previous = event.userInfo?[AVAudioSessionRouteChangePreviousRouteKey] as? AVAudioSessionRouteDescription,
+              previous.outputs.contains(where: { $0.portType == .HDMI }) else { return }
+        self.pause()
       },
       center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] event in
         guard let self, self.sessionId == sessionId,
@@ -122,6 +137,7 @@ final class HdmiPlayback {
     if let current = externalScene, current !== scene { return }
     if window != nil { return }
     externalScene = scene
+    playbackScreen = scene.screen
     scene.screen.overscanCompensation = .none
     let next = HdmiVideoController()
     let nextWindow = UIWindow(windowScene: scene)
@@ -133,6 +149,7 @@ final class HdmiPlayback {
     controller = next
     window = nextWindow
     next.applyPlacement(placement, videoSize: videoSize)
+    next.showVideo(wantsPlayback || playback == "paused")
     next.showPattern(pattern, panels: panels)
     (scene.delegate as? HdmiSceneDelegate)?.window = nextWindow
     emitStatus()
@@ -140,7 +157,7 @@ final class HdmiPlayback {
 
   func disconnect(_ scene: UIScene) {
     guard externalScene === scene else { return }
-    pause()
+    if UIApplication.shared.applicationState == .active || player?.isExternalPlaybackActive != true { pause() }
     removeWindow()
     emitStatus()
   }
@@ -157,6 +174,7 @@ final class HdmiPlayback {
       "sessionId": sessionId ?? "",
       "display": display,
       "playback": playback,
+      "externalPlayback": player?.isExternalPlaybackActive ?? false,
       "error": error as Any? ?? NSNull(),
       "index": index as Any? ?? NSNull(),
       "count": count,
@@ -327,7 +345,11 @@ final class HdmiPlayback {
     let next = AVQueuePlayer()
     next.isMuted = true
     next.audiovisualBackgroundPlaybackPolicy = .continuesIfPossible
-    next.allowsExternalPlayback = false
+    next.allowsExternalPlayback = true
+    next.usesExternalPlaybackWhileExternalScreenIsActive = true
+    next.externalPlaybackVideoGravity = .resize
+    // The playlist owns the keep-awake request and releases it on external playback.
+    next.preventsDisplaySleepDuringVideoPlayback = false
     player = next
     rebuildQueue(from: index ?? 0)
     controller?.video.playerLayer.player = next
@@ -336,6 +358,13 @@ final class HdmiPlayback {
         DispatchQueue.main.async {
           guard let self, let next, self.generation == generation, self.player === next else { return }
           self.observeItem(next.currentItem, generation: generation)
+        }
+      },
+      next.observe(\.isExternalPlaybackActive, options: [.initial, .new]) { [weak self, weak next] _, _ in
+        DispatchQueue.main.async {
+          guard let self, let next, self.generation == generation, self.player === next else { return }
+          if self.wantsPlayback && self.window == nil && !next.isExternalPlaybackActive { self.pause() }
+          else { self.emitStatus() }
         }
       },
       next.observe(\.timeControlStatus, options: [.new]) { [weak self, weak next] _, _ in
@@ -448,8 +477,7 @@ final class HdmiPlayback {
       if player.timeControlStatus != .paused { player.pause() }
       return
     }
-    // The external layer stays attached while the phone locks or backgrounds.
-    guard window != nil else {
+    guard window != nil || player.isExternalPlaybackActive else {
       pause()
       return
     }
@@ -493,6 +521,7 @@ final class HdmiPlayback {
       return
     }
     error = nil
+    player.allowsExternalPlayback = true
     wantsPlayback = true
     playback = "buffering"
     controller?.showVideo(true)
@@ -514,6 +543,7 @@ final class HdmiPlayback {
     wantsPlayback = false
     if ["ready", "playing", "buffering", "paused", "stopped"].contains(playback) { playback = "stopped" }
     player?.pause()
+    player?.allowsExternalPlayback = false
     controller?.showVideo(false)
     clearPattern()
     if assets.count > 1 { rebuildQueue(from: 0) }
@@ -562,6 +592,7 @@ final class HdmiPlayback {
     controller?.showVideo(false)
     controller?.video.playerLayer.player = nil
     player?.pause()
+    player?.allowsExternalPlayback = false
     looper?.disableLooping()
     looper = nil
     player?.removeAllItems()
@@ -592,6 +623,7 @@ final class HdmiPlayback {
     notifications.removeAll()
     clearPlayer()
     removeWindow()
+    playbackScreen = nil
     if #available(iOS 27.0, *), let registration = accessoryRegistration as? UISceneAccessoryRegistration {
       accessoryOwner?.unregisterSceneAccessory(registration)
     }

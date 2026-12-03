@@ -136,18 +136,14 @@ function even(value: number) { return value + value % 2 }
 export function profileProblem({ frame, panels: rects }: TruckProfile) {
   const missing = panels.filter(({ id }) => !visibleRect(rects[id], frame)).map(({ label }) => label)
   if (missing.length) return `${missing.join(', ')}: panoul este în afara cadrului HDMI de ${formatSize(frame)} px. Corectează calibrarea.`
-  const size = outputSize({ frame, panels: rects })
+  const size = outputSize({ frame })
   return size.width > resolutionLimits.max || size.height > resolutionLimits.max
-    ? `Zona panourilor depășește ${resolutionLimits.max} px. Corectează calibrarea.` : ''
+    ? `Cadrul HDMI depășește ${resolutionLimits.max} px. Corectează calibrarea.` : ''
 }
 
-/** Prepared clips start at the frame's top-left corner and end at the last panel. H.264 needs even sides. */
-export function outputSize({ frame, panels: rects }: Pick<TruckProfile, 'frame' | 'panels'>): Size {
-  const visible = panels.flatMap(({ id }) => visibleRect(rects[id], frame) ?? [])
-  return {
-    width: even(Math.max(resolutionLimits.min, ...visible.map((rect) => rect.x + rect.width))),
-    height: even(Math.max(resolutionLimits.min, ...visible.map((rect) => rect.y + rect.height))),
-  }
+/** Encode the whole HDMI frame, including black space around panels. H.264 needs even sides. */
+export function outputSize({ frame }: Pick<TruckProfile, 'frame'>): Size {
+  return { width: even(frame.width), height: even(frame.height) }
 }
 
 /** The visible part of a panel in centimetres, so proportions are the physical ones. */

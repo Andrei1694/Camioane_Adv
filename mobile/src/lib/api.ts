@@ -181,7 +181,7 @@ async function transfer<T>(options: TransferOptions, run: (context: RequestConte
 export const api = {
   login: (credentials: Credentials) => request('/users/login', decodeLogin, { method: 'POST', body: credentials, authenticated: false }),
   me: (signal: AbortSignal) => request('/users/me', decodeUserResponse, { signal }),
-  files: (offset: number, signal: AbortSignal) => request(`/files?limit=50&offset=${offset}`, decodeFilePage, { signal }),
+  files: (offset: number, signal: AbortSignal, limit = 50) => request(`/files?limit=${limit}&offset=${offset}`, decodeFilePage, { signal }),
   downloadFile: (file: StoredFile, options: TransferOptions) => transfer(options, async (context, signal) => {
     // Validate even caller-provided metadata before attaching a bearer token.
     const path = decodeFile(file).downloadUrl

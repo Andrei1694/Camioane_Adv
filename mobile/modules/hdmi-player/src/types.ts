@@ -25,6 +25,8 @@ export interface HdmiStatus {
    * A terminal `error` is emitted only after the native media readers detach.
    */
   playback: PlaybackState
+  /** iOS is sending video to the external display through AVPlayer. */
+  externalPlayback: boolean
   error: string | null
   index: number | null
   count: number

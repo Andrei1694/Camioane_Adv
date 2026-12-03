@@ -46,6 +46,10 @@ following the package-specific rules as well.
   is replaced through a temporary file. Phone imports use picker cache copies;
   server imports use the existing authenticated `/files` download flow and are
   disabled in local preview and after token expiry. Session/revision changes abort transfers.
+  While the playlist is focused, `useServerWatch` lists the 10 newest server files every 5 s.
+  The first check only sets a starting point; MP4s uploaded after it are downloaded, prepared
+  and appended one per check, oldest first, with up to 3 attempts each. Uploads made while
+  the screen was closed are added by hand. Non-admins only see their own uploads.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
   `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
   `count`; an empty list clears playback, and Stop rewinds to item zero with black
@@ -53,7 +57,9 @@ following the package-specific rules as well.
   First playing/buffering holds the session until the playlist loses focus, including
   across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
   leaving then signs out. A 401 still ends playback immediately. List edits preserve the
-  current item where possible and require Play again. Removal must await prepare
+  current item where possible. Edits and imports no longer pause: the truck keeps playing while clips download
+  and render, native rebuilds only when the prepared files change, and a rebuild made while playing resumes
+  at the start of the current clip. After Pause or Stop, Play is still required. Removal must await prepare
   or its detached error codes before deleting the permanent file. Session cleanup
   never deletes playlist files.
 - HDMI placement defaults to top-left 1:1, with explicit pixel offsets and uniform

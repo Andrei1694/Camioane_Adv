@@ -213,6 +213,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
         mapOf("name" to it.name, "width" to it.mode.physicalWidth, "height" to it.mode.physicalHeight)
       },
       "playback" to playback,
+      "externalPlayback" to false,
       "error" to error,
       "index" to index,
       "count" to count,

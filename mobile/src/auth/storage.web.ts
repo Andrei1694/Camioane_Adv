@@ -11,4 +11,4 @@ export async function deleteItemAsync(key: string) {
   window.sessionStorage.removeItem(key)
 }
 
-export const storageNotice = 'Browser storage is unavailable. You may need to sign in again after reloading.'
+export const storageNotice = 'Stocarea în browser este indisponibilă. Poate fi necesar să te autentifici din nou după reîncărcare.'

@@ -1,176 +1,193 @@
-import { useState } from 'react'
+import { formatFileSize } from '../../lib/file'
+import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'expo-router'
-import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { ActionSheetIOS, ActivityIndicator, Animated, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native'
 import { hdmiPlayer } from '../../../modules/hdmi-player'
 import type { PlaybackState } from '../../../modules/hdmi-player'
 import Button from '../../components/Button'
+import Icon from '../../components/Icon'
+import type { IconName } from '../../components/Icon'
 import Screen from '../../components/Screen'
 import FilePicker from '../../components/FilePicker'
 import DimOverlay from '../../components/DimOverlay'
-import RadioOption from '../../components/RadioOption'
-import { colors, type } from '../../lib/theme'
+import { ListRow, ListSection } from '../../components/ListSection'
+import Notice from '../../components/Notice'
+import SegmentedControl from '../../components/SegmentedControl'
+import Sheet from '../../components/Sheet'
+import VanStrip from '../../components/VanStrip'
+import { colors, radius, space, type } from '../../lib/theme'
+import { selectionFeedback, useReduceMotion } from '../../lib/useMotion'
 import { dimScreen } from '../../lib/screenBrightness'
 import { useScreenDim } from '../../lib/useScreenDim'
-import type { Fit } from '../screen/screenLayout'
-import { formatSize, panels, profileProblem, sameSize } from '../truck-screen/profile'
-import type { PanelFits } from '../truck-screen/profile'
+import { formatSize, lostPanels, panels, profileProblem, sameSize } from '../truck-screen/profile'
 import PanelLosses from '../truck-screen/PanelLosses'
 import ClipPreview from './ClipPreview'
+import PlaybackSign from './PlaybackSign'
+import ProgressBar from './ProgressBar'
 import { usePlaylist } from './usePlaylist'
 import type { PlaylistItem } from './types'
 
 const labels: Record<PlaybackState, string> = {
-  idle: 'Adaugă videoclipuri pentru a începe.', loading: 'Se pregătește playlistul…', ready: 'Pregătit · Apasă Redă',
-  playing: 'Redare pe HDMI · În buclă · Fără sunet', buffering: 'Se încarcă…', paused: 'Pauză · Apasă Redă',
-  stopped: 'Oprit · Ieșirea HDMI este neagră', error: 'Un videoclip nu poate fi redat.',
+  idle: 'Playlist gol', loading: 'Se pregătește redarea…', ready: 'Pregătit de redare',
+  playing: 'Redare pe HDMI', buffering: 'Se încarcă…', paused: 'În pauză', stopped: 'Redare oprită', error: 'Eroare de redare',
+}
+const fitOptions = [{ id: 'cover', label: 'Umple' }, { id: 'contain', label: 'Încape tot' }] as const
+type Menu = { kind: 'source' } | { kind: 'clip' | 'fit' | 'preview'; id: string } | { kind: 'library' }
+interface Action { label: string; run: () => void; disabled?: boolean; destructive?: boolean }
+
+function TransportKey({ name, label, disabled, onPress }: { name: IconName; label: string; disabled: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled}
+    onPress={onPress} style={({ pressed }) => [styles.key, (disabled || pressed) && styles.inactive]}>
+    <Icon name={name} color={colors.ink} size={19} /><Text style={styles.keyLabel}>{label}</Text></Pressable>
 }
 
-const fitLabels: Record<Fit, string> = { cover: 'umple, taie marginile', contain: 'încape tot, cu benzi negre' }
-
-function preparationLabel(item: PlaylistItem, ready: boolean) {
-  if (ready && item.prepared) return `Pregătit pentru ecrane · ${formatSize(item.prepared)} px`
-  return item.prepared ? 'De refăcut: calibrarea sau încadrarea s-a schimbat' : 'Nepregătit pentru ecrane'
+// With an external screen connected, present the action list in the playlist's own phone view.
+function PhoneActions({ title, actions, onClose }: { title: string; actions: Action[]; onClose: () => void }) {
+  const [visible, setVisible] = useState(true)
+  const next = useRef<(() => void) | null>(null)
+  function select(action: Action) {
+    if (Platform.OS !== 'ios') { action.run(); return }
+    next.current = action.run
+    setVisible(false)
+  }
+  function finish() { next.current?.() }
+  return <Sheet title={title} visible={visible} onClose={onClose} onDismiss={finish}>
+    <ListSection>{actions.map((action) => <ListRow key={action.label} label={action.label} disabled={action.disabled}
+      destructive={action.destructive} onPress={() => select(action)} />)}</ListSection></Sheet>
 }
 
 export default function PlaylistScreen() {
+  if (!hdmiPlayer) return <Screen><Notice message="Redarea HDMI este disponibilă în aplicația Camioane instalată pe un telefon compatibil. Browserul și Expo Go nu pot reda pe ecranele dubei." /></Screen>
+  return <NativePlaylist />
+}
+
+function NativePlaylist() {
   const router = useRouter()
+  const { fontScale } = useWindowDimensions()
   const playlist = usePlaylist()
   const { items, playable, pending, profile, hdmi, busy } = playlist
   const { status } = hdmi
-  const [library, setLibrary] = useState(false)
-  const [framing, setFraming] = useState('')
-  const [previewed, setPreviewed] = useState<PlaylistItem | null>(null)
+  const [menu, setMenu] = useState<Menu | null>(null)
+  const reduced = useReduceMotion()
+  const [fade] = useState(() => new Animated.Value(1))
   const { dimmed, dim, wake, error: dimError } = useScreenDim(hdmi.active, status.playback === 'playing')
+  const editable = hdmi.ready && !busy && !!items && !!playable
   const prepared = !!playable?.length && ['ready', 'playing', 'buffering', 'paused', 'stopped'].includes(status.playback)
-  const editable = hdmi.ready && !busy && items !== null && playable !== null
-  const currentId = status.index !== null ? playable?.[status.index]?.id : undefined
+  const current = status.index === null ? undefined : playable?.[status.index]
+  const item = menu && 'id' in menu ? items?.find((entry) => entry.id === menu.id) : undefined
   const problem = profile ? profileProblem(profile) : ''
   const frameChanged = !!profile && !!status.display && !sameSize(profile.frame, status.display)
+  const suffix = current && status.index !== null ? ` · ${status.index + 1} / ${status.count}` : ''
+  const stateLabel = status.playback === 'idle' && items?.length ? 'În așteptarea pregătirii' : labels[status.playback]
+
+  useEffect(() => {
+    if (reduced) { fade.setValue(1); return }
+    fade.setValue(0.65)
+    const animation = Animated.timing(fade, { toValue: 1, duration: 150, useNativeDriver: true })
+    animation.start()
+    return () => animation.stop()
+  }, [fade, reduced, status.playback])
+
+  function showActions(title: string, actions: Action[], fallback: Menu) {
+    if (Platform.OS !== 'ios' || status.display) { setMenu(fallback); return }
+    const destructive = actions.findIndex((entry) => entry.destructive)
+    ActionSheetIOS.showActionSheetWithOptions({ title, options: [...actions.map((entry) => entry.label), 'Anulează'],
+      cancelButtonIndex: actions.length, destructiveButtonIndex: destructive === -1 ? undefined : destructive,
+      disabledButtonIndices: actions.flatMap((entry, index) => entry.disabled ? [index] : []), tintColor: colors.tint, userInterfaceStyle: 'light' },
+    (index) => { if (actions[index] && !actions[index].disabled) actions[index].run() })
+  }
+
+  function clipActions(clip: PlaylistItem): Action[] {
+    const index = items?.findIndex((entry) => entry.id === clip.id) ?? -1
+    function move(delta: number) {
+      selectionFeedback(reduced)
+      setMenu(null)
+      void playlist.move(index, index + delta)
+    }
+    return [{ label: 'Previzualizează', disabled: !editable || !playable?.includes(clip) || hdmi.active, run: () => setMenu({ kind: 'preview', id: clip.id }) },
+      { label: 'Încadrare', disabled: !editable || !clip.fits, run: () => setMenu({ kind: 'fit', id: clip.id }) },
+      { label: 'Mută mai sus', disabled: !editable || index <= 0, run: () => move(-1) },
+      { label: 'Mută mai jos', disabled: !editable || index >= (items?.length ?? 0) - 1, run: () => move(1) },
+      { label: 'Elimină', destructive: true, disabled: !editable, run: () => { setMenu(null); void playlist.remove(clip.id) } }]
+  }
+  const sources: Action[] = [
+    { label: 'Adaugă din Poze', disabled: !editable, run: () => { setMenu(null); void playlist.addPhotos() } },
+    { label: 'Adaugă din Fișierele telefonului', disabled: !editable, run: () => { setMenu(null); void playlist.addDocuments() } },
+    { label: 'Adaugă din Fișiere (server)', disabled: !editable || playlist.preview || playlist.expired, run: () => setMenu({ kind: 'library' }) },
+  ]
+  function close() { setMenu(null) }
+  function toggle() {
+    selectionFeedback(reduced)
+    void hdmi.control(hdmi.active ? 'pause' : 'play')
+  }
+
+  const sign = profile ? <PlaybackSign profile={profile} display={status.display} reduced={reduced} clip={hdmi.active ? current?.id : undefined} /> : null
+  const clipFirst = fontScale > 1.3 && !!current
   return <Screen>
-    <Text style={styles.title} accessibilityRole="header">Playlist HDMI</Text>
-    <Text style={styles.body}>Videoclipurile din telefon și din Fișiere se pregătesc pentru cele trei ecrane, rămân pe telefon și se redau în ordine, în buclă. Telefonul afișează doar comenzile.</Text>
-    {!hdmiPlayer ? <Text style={styles.muted}>Playlistul HDMI este disponibil în versiunea de dezvoltare Camioane instalată pe un telefon compatibil. Nu este disponibil în browser sau Expo Go.</Text> : <>
-      <View style={styles.section} accessibilityLiveRegion="polite">
-        <Text style={styles.heading} accessibilityRole="header">Ecran extern</Text>
-        <Text style={styles.body}>{status.display?.name ?? 'Niciun ecran extern conectat'}</Text>
-        <Text style={styles.muted}>{status.display ? `${status.display.width} × ${status.display.height} pixeli` : 'Conectează telefonul printr-un adaptor HDMI compatibil.'}</Text>
-        <Text style={styles.body}>{labels[status.playback]}</Text>
-        {status.index !== null ? <Text style={styles.muted}>{status.index + 1} / {status.count} · {playable?.[status.index]?.name}</Text> : null}
-      </View>
-      <View style={styles.section}>
-        <Button label={hdmi.active ? 'Pauză' : 'Redă'} variant="primary" disabled={busy || !hdmi.ready || !prepared || (!hdmi.active && !status.display)} onPress={() => void hdmi.control(hdmi.active ? 'pause' : 'play')} />
-        <Button label="Oprește" disabled={busy || !prepared} onPress={() => void hdmi.control('stop')} />
-        <View style={styles.row}>
-          <Button label="Anterior" disabled={busy || !prepared} onPress={() => void hdmi.control('previous')} />
-          <Button label="Următor" disabled={busy || !prepared} onPress={() => void hdmi.control('next')} />
+    {!clipFirst ? sign : null}
+    <View style={styles.block}>
+      <Animated.View style={{ opacity: fade }} accessibilityLiveRegion="polite">
+        <Text style={styles.status}>{stateLabel}{suffix}</Text>
+        {current ? <Text style={styles.clip}>{current.name}</Text> : <Text style={styles.body}>{items?.length ? 'Pregătește clipurile pentru panouri.' : 'Adaugă primul videoclip din Poze sau Fișiere.'}</Text>}
+      </Animated.View>
+      {clipFirst ? sign : null}
+      <View style={playable?.length && fontScale <= 1.3 ? styles.transport : styles.block}>
+        {playable?.length ? <Button label={hdmi.active ? 'Pauză' : 'Redă'} icon={hdmi.active ? 'pause.fill' : 'play.fill'} variant="filled"
+          disabled={busy || !hdmi.ready || !prepared || (!hdmi.active && !status.display)} onPress={toggle} /> :
+          <Button label="Pregătește pentru ecrane" variant="filled" disabled={!editable || !pending.length || !!problem} onPress={() => void playlist.preparePending()} />}
+        <View style={[styles.secondary, !!playable?.length && fontScale <= 1.3 && styles.inlineKeys]}>
+          <TransportKey name="backward.end.fill" label="Anterior" disabled={busy || !prepared} onPress={() => void hdmi.control('previous')} />
+          <TransportKey name="forward.end.fill" label="Următor" disabled={busy || !prepared} onPress={() => void hdmi.control('next')} />
+          <TransportKey name="stop.fill" label="Oprește" disabled={busy || !prepared} onPress={() => void hdmi.control('stop')} />
+          {dimScreen !== null ? <TransportKey name="moon.fill" label="Întunecă" disabled={busy || status.playback !== 'playing'} onPress={() => void dim()} /> : null}
         </View>
-        {dimScreen !== null ? <Button label="Întunecă ecranul telefonului" disabled={busy || status.playback !== 'playing'} onPress={() => void dim()} /> : null}
-        {status.playback === 'error' && editable ? <Button label="Reîncearcă pregătirea" onPress={() => void hdmi.replace([...playable]).catch(() => {})} /> : null}
       </View>
-      {profile ? <View style={styles.section}>
-        <Text style={styles.heading} accessibilityRole="header">Ecranele dubei</Text>
-        <Text style={profile.confirmed ? styles.body : styles.error}>{profile.confirmed
-          ? `Calibrare confirmată pe dubă · cadru ${formatSize(profile.frame)} px`
-          : `Calibrare neconfirmată pe dubă · cadru ${formatSize(profile.frame)} px. Pozițiile sunt o estimare.`}</Text>
-        {problem ? <Text style={styles.error} accessibilityRole="alert">{problem}</Text> : <PanelLosses profile={profile} />}
-        {frameChanged ? <>
-          <Text style={styles.error} accessibilityRole="alert">Modul HDMI curent ({formatSize(status.display!)} px) diferă de cel calibrat. Clipurile pot apărea tăiate sau deplasate.</Text>
-          <Button label={`Pregătește pentru ${formatSize(status.display!)}`} disabled={!editable} onPress={playlist.adoptFrame} />
-        </> : null}
-        {playlist.profileError ? <Text style={styles.error} accessibilityRole="alert">{playlist.profileError}</Text> : null}
-        <Button label="Calibrare ecrane" disabled={busy} onPress={() => router.push('/calibration')} />
-      </View> : null}
-      <View style={styles.section}>
-        <Text style={styles.heading} accessibilityRole="header">Videoclipuri · {items?.length ?? 0}</Text>
-        {!items && !playlist.error ? <ActivityIndicator accessibilityLabel="Se încarcă playlistul" /> : null}
-        {items?.length === 0 ? <Text style={styles.muted}>Playlistul este gol. Adaugă videoclipuri din Poze, din telefon sau din Fișiere (server).</Text> : null}
-        {pending.length ? <>
-          <Text style={styles.error} accessibilityLiveRegion="polite">{pending.length} din {items?.length} videoclipuri nu sunt pregătite și nu se redau.</Text>
-          <Button label={`Pregătește pentru ecrane (${pending.length})`} variant="primary" disabled={!editable || !!problem} onPress={() => void playlist.preparePending()} />
-        </> : null}
-        {items?.map((item, index) => {
-          const ready = !!playable?.includes(item)
-          return <View key={item.id} style={[styles.item, currentId === item.id && styles.current]}>
-            <Text style={styles.label} selectable>{index + 1}. {item.name}{currentId === item.id ? ' · Curent' : ''}</Text>
-            <Text style={styles.muted}>{(item.size / 1024 / 1024).toFixed(1)} MB · {item.source === 'device' ? 'Din telefon' : 'Din Fișiere (server)'}</Text>
-            <Text style={ready ? styles.muted : styles.error}>{preparationLabel(item, ready)}</Text>
-            <View style={styles.row}>
-              <ItemAction label="↑ Sus" accessibilityLabel={`Mută ${item.name} mai sus`} disabled={!editable || index === 0} onPress={() => void playlist.move(index, index - 1)} />
-              <ItemAction label="↓ Jos" accessibilityLabel={`Mută ${item.name} mai jos`} disabled={!editable || index === items.length - 1} onPress={() => void playlist.move(index, index + 1)} />
-              <ItemAction label="Încadrare" accessibilityLabel={`Încadrarea pentru ${item.name}`} disabled={!editable || !item.fits} onPress={() => setFraming(framing === item.id ? '' : item.id)} />
-              <ItemAction label="Previzualizează" accessibilityLabel={`Previzualizează ${item.name}`} disabled={!editable || !ready || hdmi.active} onPress={() => setPreviewed(item)} />
-              <ItemAction label="Elimină" accessibilityLabel={`Elimină ${item.name} din playlist`} disabled={!editable} onPress={() => void playlist.remove(item.id)} />
-            </View>
-            {framing === item.id && item.fits ? <FitOptions fits={item.fits} disabled={!editable} onChange={(fits) => void playlist.setFits(item.id, fits)} /> : null}
-          </View>
-        })}
-        <Button label="Adaugă din Poze" disabled={!editable} onPress={() => void playlist.addPhotos()} />
-        <Button label="Adaugă din Fișierele telefonului" disabled={!editable} onPress={() => void playlist.addDocuments()} />
-        <Button label="Adaugă din Fișiere (server)" disabled={!editable || playlist.preview || playlist.expired} onPress={() => {
-          void hdmi.control('pause')
-          setLibrary(true)
-        }} />
-        {playlist.preview ? <Text style={styles.muted}>Fișierele de pe server nu sunt disponibile în contul de previzualizare.</Text> : null}
-        {playlist.expired ? <Text style={styles.body} accessibilityLiveRegion="polite">Sesiunea a expirat. Poți reda clipurile salvate până ieși din playlist. Pentru fișiere de pe server, ieși și autentifică-te din nou.</Text> : null}
-        <Text style={styles.muted}>După orice modificare a listei, apasă Redă din nou. Păstrează aplicația deschisă cât timp se pregătesc clipurile.</Text>
-      </View>
-      {playlist.phase ? <View style={styles.section} accessibilityLiveRegion="polite">
-        <ActivityIndicator color={colors.data} />
-        <Text style={styles.body}>{playlist.phase} {Math.round(playlist.progress * 100)}%</Text>
-        <View accessibilityRole="progressbar" accessibilityLabel="Progresul operației"
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(playlist.progress * 100) }} style={styles.track}>
-          <View style={[styles.fill, { width: `${playlist.progress * 100}%` }]} />
-        </View>
-        <Button label="Anulează" onPress={playlist.cancel} />
-      </View> : null}
-      {playlist.error ? <Text style={styles.error} accessibilityRole="alert">{playlist.error}</Text> : null}
-      {hdmi.error ? <Text style={styles.error} accessibilityRole="alert">{hdmi.failedName ? `„${hdmi.failedName}”: ` : ''}{hdmi.error}</Text> : null}
-      {dimError ? <Text style={styles.error} accessibilityRole="alert">{dimError}</Text> : null}
-      {previewed && profile && previewed.prepared ? <ClipPreview name={previewed.name} uri={playlist.clipUri(previewed)} size={previewed.prepared}
-        profile={profile} onClose={() => setPreviewed(null)} /> : null}
-      <Text style={styles.muted}>{Platform.OS === 'ios'
-        ? 'Pe iPhone, păstrează aplicația deschisă cât redai și folosește întunecarea ecranului. Redarea cu altă aplicație deschisă sau cu telefonul blocat nu este verificată pe ecranele dubei.'
-        : 'Pe Android 11 și versiunile mai noi, redarea continuă pe ecranul principal sau în altă aplicație. Pe versiunile mai vechi, păstrează aplicația deschisă. Blocarea telefonului poate stinge HDMI; folosește întunecarea ecranului.'} Ține apăsat o secundă pentru a reveni la comenzi. Deconectarea HDMI pune redarea pe pauză. Reconectează și apasă Redă. După ce ai pornit redarea, poți folosi playlistul și după expirarea sesiunii. Redarea se oprește când ieși din playlist sau din cont.</Text>
-    </>}
-    <Button label="Înapoi" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-    {library && !playlist.preview && !playlist.expired ? <Modal visible animationType="slide" onRequestClose={() => setLibrary(false)}>
-      <Screen>
-        <Button label="Închide Fișiere" onPress={() => setLibrary(false)} />
-        <FilePicker disabled={busy} actionLabel="Adaugă în playlist" selectedIds={items?.flatMap((item) => item.fileId ? [item.fileId] : [])}
-          onChoose={(file) => { setLibrary(false); void playlist.addServer(file) }} />
-      </Screen>
-    </Modal> : null}
-    {dimmed ? <DimOverlay wake={wake} buffering={status.playback === 'buffering'} romanian /> : null}
+      {status.playback === 'error' && editable ? <Button label="Reîncearcă pregătirea" onPress={() => void hdmi.replace([...(playable ?? [])]).catch(() => {})} /> : null}
+    </View>
+    {profile && !profile.confirmed ? <Notice message="Calibrare neconfirmată. Verifică poziția panourilor pe dubă." /> : null}
+    {profile?.confirmed ? <Text style={styles.body}>Calibrare confirmată pe dubă.</Text> : null}
+    {problem ? <Notice message={problem} fault /> : profile && lostPanels(profile).length ? <PanelLosses profile={profile} /> : null}
+    {frameChanged && status.display ? <><Notice message="Modul HDMI diferă de cadrul salvat. Imaginea poate fi tăiată sau deplasată." />
+      <Button label={`Pregătește pentru ${formatSize(status.display)}`} disabled={!editable} onPress={playlist.adoptFrame} /></> : null}
+    <ListSection><ListRow label="Calibrare ecrane" icon="rectangle.split.3x1" disabled={busy} onPress={() => router.push('/calibration')} /></ListSection>
+    {playlist.phase ? <ProgressBar label={playlist.phase} fraction={playlist.progress} onCancel={playlist.cancel} /> : null}
+    {[playlist.profileError, playlist.error, hdmi.error && [hdmi.failedName, hdmi.error].filter(Boolean).join(' · '), dimError].map((message, index) =>
+      message ? <Notice key={index} message={message} fault /> : null)}
+    <ListSection title="Videoclipuri" action={<Button label="Adaugă videoclipuri" icon="plus" variant="plain" disabled={!editable}
+      onPress={() => showActions('Adaugă videoclipuri', sources, { kind: 'source' })} />}>
+      {!items && !playlist.error ? <ActivityIndicator accessibilityLabel="Se încarcă playlistul" /> : null}
+      {items?.map((entry, index) => <ListRow key={entry.id} leading={String(index + 1).padStart(2, '0')} label={entry.name}
+        detail={[formatFileSize(entry.size), entry.source === 'device' ? 'Din telefon' : 'Din Fișiere (server)',
+          playable?.includes(entry) ? 'Pregătit' : entry.prepared ? 'De refăcut' : 'Nepregătit'].join(' · ')}
+        current={current?.id === entry.id} disabled={!editable} onPress={() => showActions(entry.name, clipActions(entry), { kind: 'clip', id: entry.id })} />)}
+    </ListSection>
+    {!!pending.length && !!playable?.length ? <Button label={`Pregătește pentru ecrane (${pending.length})`} disabled={!editable || !!problem} onPress={() => void playlist.preparePending()} /> : null}
+    {playlist.expired ? <Notice message="Sesiunea a expirat. Poți continua redarea locală. Autentifică-te din nou pentru fișierele de pe server." />
+      : playlist.preview ? <Text style={styles.foot}>Fișierele de pe server necesită un cont conectat.</Text> : null}
+    <Text style={styles.foot}>Redare în buclă, fără sunet. Deconectarea HDMI pune clipul pe pauză. Redarea se oprește când deschizi Calibrare ecrane sau ieși din cont.</Text>
+    <Text style={styles.foot}>{Platform.OS === 'ios' ? 'Ține aplicația deschisă și folosește Întunecă pentru ecranul telefonului.' : 'Pe Android 10 sau anterior, ține aplicația deschisă. Blocarea telefonului poate stinge HDMI.'}</Text>
+    {menu?.kind === 'source' || (menu?.kind === 'clip' && item) ? <PhoneActions
+      title={item?.name ?? 'Adaugă videoclipuri'} actions={item ? clipActions(item) : sources} onClose={close} /> : null}
+    {menu?.kind === 'fit' && item?.fits && profile ? <Sheet title="Încadrare" onClose={close}>
+      <Text style={styles.body}>{item.name}</Text><View style={styles.fitSign}><VanStrip profile={profile} fits={item.fits} /></View>
+      {panels.map(({ id, label }) => <View key={id} style={styles.block}><Text style={styles.status}>{label}</Text>
+        <SegmentedControl label={'Încadrare ' + label} value={item.fits![id]} options={fitOptions} disabled={!editable}
+          onChange={(fit) => { if (item.fits && fit !== item.fits[id]) void playlist.setFits(item.id, { ...item.fits, [id]: fit }) }} /></View>)}
+      <Text style={styles.foot}>Umple poate tăia marginile clipului. Încape tot păstrează imaginea întreagă, cu benzi libere.</Text></Sheet> : null}
+    {menu?.kind === 'preview' && item?.prepared && profile ? <ClipPreview name={item.name} uri={playlist.clipUri(item)} size={item.prepared} profile={profile} onClose={close} /> : null}
+    {menu?.kind === 'library' && !playlist.preview && !playlist.expired ? <Sheet title="Fișiere" onClose={close}>
+      <FilePicker disabled={busy} selectedIds={items?.flatMap((entry) => entry.fileId ? [entry.fileId] : [])}
+        onChoose={(file) => { close(); void playlist.addServer(file) }} /></Sheet> : null}
+    {dimmed && profile ? <DimOverlay wake={wake} buffering={status.playback === 'buffering'} profile={profile} /> : null}
   </Screen>
 }
 
-function FitOptions({ fits, disabled, onChange }: { fits: PanelFits; disabled: boolean; onChange: (fits: PanelFits) => void }) {
-  return <View style={styles.fits}>
-    {panels.map(({ id, label }) => <View key={id} accessibilityRole="radiogroup" accessibilityLabel={`Încadrare ${label}`}>
-      <Text style={styles.label}>{label}</Text>
-      {(['cover', 'contain'] as const).map((fit) => <RadioOption key={fit} label={fitLabels[fit]} accessibilityLabel={`${label}: ${fitLabels[fit]}`}
-        checked={fits[id] === fit} disabled={disabled} onPress={() => { if (fits[id] !== fit) onChange({ ...fits, [id]: fit }) }} />)}
-    </View>)}
-  </View>
-}
-
-function ItemAction({ label, accessibilityLabel, disabled, onPress }: {
-  label: string; accessibilityLabel: string; disabled: boolean; onPress: () => void
-}) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{ disabled }}
-    disabled={disabled} onPress={onPress} style={[styles.itemAction, disabled && styles.disabled]}>
-    <Text style={styles.label}>{label}</Text>
-  </Pressable>
-}
 const styles = StyleSheet.create({
-  title: { ...type.title, color: colors.text }, heading: { ...type.section, color: colors.text },
-  body: { ...type.body, color: colors.text }, label: { ...type.label, color: colors.text },
-  muted: { ...type.meta, color: colors.muted }, error: { ...type.body, color: colors.danger },
-  section: { gap: 12, paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.border },
-  item: { gap: 8, padding: 12, borderWidth: 1, borderColor: colors.border },
-  current: { borderColor: colors.data, backgroundColor: colors.frame },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }, fits: { gap: 8 },
-  itemAction: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, justifyContent: 'center', borderWidth: 1, borderColor: colors.controlBorder },
-  disabled: { opacity: 0.4 }, track: { height: 6, backgroundColor: colors.border },
-  fill: { height: '100%', backgroundColor: colors.data },
+  block: { gap: space.md }, status: { ...type.section, color: colors.ink }, clip: { ...type.headline, color: colors.ink },
+  body: { ...type.body, color: colors.inkMuted, marginTop: space.xs }, foot: { ...type.meta, color: colors.inkMuted },
+  transport: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, alignItems: 'center' },
+  secondary: { flexDirection: 'row', flexGrow: 1, flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  inlineKeys: { flexBasis: 192 },
+  key: { flexGrow: 1, minWidth: 44, minHeight: 48, justifyContent: 'center', alignItems: 'center', gap: space.xs },
+  keyLabel: { ...type.caption, color: colors.ink }, inactive: { opacity: 0.5 }, fitSign: { backgroundColor: colors.sign, padding: space.lg, borderRadius: radius.group },
 })

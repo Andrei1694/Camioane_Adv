@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Modal, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { screenMedia } from '../../../modules/screen-video/index'
 import Button from '../../components/Button'
-import Screen from '../../components/Screen'
+import Sheet from '../../components/Sheet'
 import { colors, type } from '../../lib/theme'
 import Preview from '../screen/Preview'
 import { mediaError } from '../screen/types'
@@ -49,9 +49,7 @@ export default function ClipPreview({ name, uri, size, profile, onClose }: ClipP
     operation?.catch((failure: unknown) => setError(mediaError(failure)))
   }
 
-  return <Modal visible animationType="slide" onRequestClose={onClose}>
-    <Screen>
-      <Text style={styles.title} accessibilityRole="header">Previzualizare pe ecrane</Text>
+  return <Sheet title="Previzualizare pe ecrane" onClose={onClose}>
       <Text style={styles.body} selectable>{name}</Text>
       <View style={styles.canvas}>
         <Preview sessionId={sessionId} resolution={size} />
@@ -63,17 +61,15 @@ export default function ClipPreview({ name, uri, size, profile, onClose }: ClipP
           }]} /> : null
         })}
       </View>
-      <Text style={styles.muted}>{formatSize(size)} px. Contururile arată, de la stânga la dreapta: {panels.map(({ label }) => label.toLocaleLowerCase('ro')).join(', ')}. Pe dubă nu apar.</Text>
+      <Text style={styles.muted}>{formatSize(size)} px. Contururile marchează fețele: {panels.map(({ label }) => label.toLocaleLowerCase('ro')).join(', ')}. Pe dubă nu apar.</Text>
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
       <Button label={playing ? 'Pauză' : 'Redă pe telefon'} disabled={!sessionId} onPress={toggle} />
-      <Button label="Închide previzualizarea" onPress={onClose} />
-    </Screen>
-  </Modal>
+  </Sheet>
 }
 
 const styles = StyleSheet.create({
-  title: { ...type.title, color: colors.text }, body: { ...type.body, color: colors.text },
-  muted: { ...type.meta, color: colors.muted }, error: { ...type.body, color: colors.danger },
+  title: { ...type.title, color: colors.ink }, body: { ...type.body, color: colors.ink },
+  muted: { ...type.meta, color: colors.inkMuted }, error: { ...type.body, color: colors.fault },
   canvas: { position: 'relative', overflow: 'hidden', backgroundColor: '#000' },
-  outline: { position: 'absolute', borderWidth: 1, borderColor: colors.data },
+  outline: { position: 'absolute', borderWidth: 1, borderColor: colors.marker },
 })

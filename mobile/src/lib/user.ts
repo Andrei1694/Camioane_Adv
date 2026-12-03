@@ -10,10 +10,10 @@ export function isUserStatus(value: unknown): value is UserStatus {
 }
 
 export const roleLabels: Record<Role, string> = {
-  ADMIN: 'Admin',
+  ADMIN: 'Administrator',
   OPERATOR: 'Operator',
-  DRIVER: 'Driver',
-  USER: 'User',
+  DRIVER: 'Șofer',
+  USER: 'Utilizator',
 }
 
 /** Roles this app is built for. Other accounts can sign in but see an explanation instead of the app. */
@@ -44,12 +44,12 @@ export function normalizeEmail(email: string) {
 }
 
 export function getEmailError(email: string): string | undefined {
-  if (!email) return 'Enter an email address.'
-  if (email.length > 254) return 'Use an email address with 254 characters or fewer.'
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Enter a valid email address.'
+  if (!email) return 'Introdu adresa de e-mail.'
+  if (email.length > 254) return 'Adresa de e-mail poate avea cel mult 254 de caractere.'
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return 'Introdu o adresă de e-mail validă.'
 }
 
 export function getPasswordError(password: string): string | undefined {
   const length = Array.from(password).length
-  if (length < 12 || length > 128) return 'Use a password with 12–128 characters.'
+  if (length < 12 || length > 128) return 'Parola trebuie să aibă între 12 și 128 de caractere.'
 }

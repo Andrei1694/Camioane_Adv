@@ -62,7 +62,7 @@ export function useScreenDim(active: boolean, canDim: boolean) {
     } catch {
       if (current === generation.current) {
         setDimmed(false)
-        setError('The phone screen could not be dimmed.')
+        setError('Ecranul telefonului nu a putut fi întunecat.')
       }
     } finally {
       pending.current = false

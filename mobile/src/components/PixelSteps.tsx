@@ -29,9 +29,9 @@ export default function PixelSteps({ label, disabled, romanian = false, allowed,
 }
 
 const styles = StyleSheet.create({
-  label: { ...type.label, color: colors.text },
+  label: { ...type.label, color: colors.ink },
   steps: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   step: { minWidth: 44, minHeight: 44, flexGrow: 1, paddingHorizontal: 6, paddingVertical: 8,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radius.control },
-  pressed: { backgroundColor: colors.hover }, disabled: { opacity: 0.4 },
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.outline, borderRadius: radius.control },
+  pressed: { backgroundColor: colors.pressed }, disabled: { opacity: 0.4 },
 })

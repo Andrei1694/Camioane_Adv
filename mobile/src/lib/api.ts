@@ -29,7 +29,7 @@ function decodeUser(value: unknown): User {
     || !(value.phone === null || (typeof value.phone === 'string' && /^\+[1-9]\d{1,14}$/.test(value.phone)))
     || typeof value.createdAt !== 'string' || Number.isNaN(Date.parse(value.createdAt))
     || !(value.lastLoginAt === null || (typeof value.lastLoginAt === 'string' && !Number.isNaN(Date.parse(value.lastLoginAt))))) {
-    throw new ApiError(0, 'The API returned an unexpected user response.')
+    throw new ApiError(0, 'Datele contului primite de la server sunt nevalide.')
   }
   return {
     id: value.id, email: value.email, role: value.role,
@@ -39,14 +39,14 @@ function decodeUser(value: unknown): User {
 }
 
 function decodeUserResponse(value: unknown) {
-  if (!record(value)) throw new ApiError(0, 'The API returned an unexpected response.')
+  if (!record(value)) throw new ApiError(0, 'Serverul a trimis un răspuns nevalid.')
   return decodeUser(value.user)
 }
 
 function decodeLogin(value: unknown) {
   if (!record(value) || typeof value.accessToken !== 'string' || value.tokenType !== 'Bearer'
     || typeof value.expiresIn !== 'number' || !Number.isFinite(value.expiresIn) || value.expiresIn <= 0) {
-    throw new ApiError(0, 'The API returned an unexpected sign-in response.')
+    throw new ApiError(0, 'Răspunsul de autentificare este nevalid.')
   }
   return { user: decodeUser(value.user), accessToken: value.accessToken, expiresIn: value.expiresIn }
 }
@@ -67,9 +67,9 @@ const apiAddress = /^https?:\/\/[^\s/?#@]+(\/[^\s?#@]*)?$/
 function apiBase() {
   const configured = process.env.EXPO_PUBLIC_API_BASE_URL?.trim()
   const base = configured || (__DEV__ ? developmentApiBase() : '')
-  if (!base) throw new ApiError(0, 'The API address is not configured.')
-  if (!apiAddress.test(base)) throw new ApiError(0, 'The API address is invalid.')
-  if (!__DEV__ && !base.startsWith('https://')) throw new ApiError(0, 'The API address must use HTTPS.')
+  if (!base) throw new ApiError(0, 'Adresa serverului nu este configurată.')
+  if (!apiAddress.test(base)) throw new ApiError(0, 'Adresa serverului este nevalidă.')
+  if (!__DEV__ && !base.startsWith('https://')) throw new ApiError(0, 'Adresa serverului trebuie să folosească HTTPS.')
   return base.replace(/\/+$/, '')
 }
 
@@ -91,17 +91,17 @@ interface RequestContext {
 function begin(authenticated: boolean): RequestContext {
   const state = useSession.getState()
   if (authenticated && state.preview) {
-    throw new ApiError(0, 'Local preview has no backend account. Sign out and use your account to access server data.')
+    throw new ApiError(0, 'Previzualizarea locală nu are acces la server. Ieși și autentifică-te cu propriul cont.')
   }
   // A foreground refetch can run before the expiry timer resumes.
   if (authenticated && (state.expired || (state.session && state.session.expiresAt <= Date.now()))) {
-    throw new ApiError(0, 'Your session expired. Please sign in again to access server data.')
+    throw new ApiError(0, 'Sesiunea a expirat. Autentifică-te din nou pentru acces la server.')
   }
   return { token: authenticated ? state.session?.accessToken : undefined, revision: state.revision, globalSignal: sessionSignal() }
 }
 
 // React Native has no global DOMException, so cancellations are plain errors named AbortError.
-function cancelled(message = 'Request cancelled') {
+function cancelled(message = 'Cererea a fost anulată') {
   const error = new Error(message)
   error.name = 'AbortError'
   return error
@@ -110,11 +110,11 @@ function cancelled(message = 'Request cancelled') {
 // Drops responses that arrive after a session change, signs out on 401, then decodes.
 function settle<T>(context: RequestContext, status: number, data: unknown, decode: (value: unknown) => T): T {
   if (context.globalSignal.aborted || context.revision !== useSession.getState().revision) {
-    throw cancelled('Session changed')
+    throw cancelled('Sesiunea s-a schimbat')
   }
   if (status < 200 || status > 299) {
-    if (status === 401 && context.token) signOut('Your session is no longer valid. Please sign in again.')
-    const message = record(data) && typeof data.error === 'string' ? data.error : 'The request failed. Please try again.'
+    if (status === 401 && context.token) signOut('Sesiunea nu mai este validă. Autentifică-te din nou.')
+    const message = record(data) && typeof data.error === 'string' ? data.error : 'Cererea a eșuat. Încearcă din nou.'
     throw new ApiError(status, message)
   }
   return decode(data)
@@ -143,8 +143,8 @@ async function request<T>(path: string, decode: (value: unknown) => T, options: 
   } catch (error) {
     if (error instanceof ApiError) throw error
     if (context.globalSignal.aborted || options.signal?.aborted) throw cancelled()
-    if (timeout.aborted) throw new ApiError(0, 'The API took too long to respond. Please try again.')
-    throw new ApiError(0, 'Could not reach the API. Check your connection and try again.')
+    if (timeout.aborted) throw new ApiError(0, 'Serverul a răspuns prea târziu. Încearcă din nou.')
+    throw new ApiError(0, 'Serverul nu răspunde. Verifică legătura la internet și încearcă din nou.')
   }
 }
 
@@ -202,5 +202,5 @@ export const api = {
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
+  return error instanceof ApiError ? error.message : 'Operația a eșuat. Încearcă din nou.'
 }

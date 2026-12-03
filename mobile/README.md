@@ -1,6 +1,6 @@
 # Camioane Driver (mobile)
 
-An Expo (React Native) app for the LED-screen trucks. It signs in with an existing account, keeps the session in the device's secure storage, prepares videos for the truck's three LED panels, and plays them as a looping HDMI playlist on Android and iPhone builds. The backend has no route, shift or fleet API yet, so the home screen says assignments aren't available rather than showing invented data.
+An Expo (React Native) app for the LED-screen trucks. It signs in with an existing account, keeps the session in the device's secure storage, prepares videos for the truck's three LED panels, and plays them as a looping HDMI playlist on Android and iPhone builds. The backend has no route, shift or fleet API yet, so the account sheet explains that assignments are unavailable.
 
 Expo SDK 58, React Native 0.88, React 19, TypeScript, Expo Router, TanStack Query and Zustand.
 
@@ -42,7 +42,7 @@ For browser development, Railway does not allow localhost origins. Set `EXPO_PUB
 - The app signs in with `POST /users/login` and checks the account with `GET /users/me` before any signed-in screen renders. It checks again when the app returns to the foreground with a valid token. A failed network recheck keeps the verified screens and local playback mounted.
 - Only the one-hour access token and its expiry are stored, in the iOS Keychain or Android Keystore through `expo-secure-store`. Reopening the app restores an unexpired session; it is still verified with the API first.
 - Expiry signs you out unless playback has started on the open Playlist HDMI screen. That screen keeps local controls until you leave, including after Pause, Stop, an interruption or HDMI disconnection. Protected requests and server imports are blocked after expiry. Leaving then signs you out. A 401 from the server or a manual sign-out ends playback immediately.
-- If the initial check fails because the API is unreachable, use Retry or Sign out. For a cold start without signal, use the offline preview with its own prepared playlist.
+- If the initial check fails because the API is unreachable, use **Reîncearcă** or **Ieși din cont**. For a cold start without signal, use the offline preview with its own prepared playlist.
 
 ## Checks
 
@@ -133,7 +133,7 @@ Background playback implementation verified on 2026-11-18: type checking, lint, 
 
 ### Screen calibration
 
-Open **Calibrare ecrane** from Home or the playlist with HDMI connected. The profile is a
+Open **Calibrare ecrane** from the playlist home with HDMI connected. The profile is a
 per-phone setting in `Paths.document/truck-screen.json`: the HDMI frame and, for each
 panel, the rectangle of that frame its whole LED surface shows. It starts as the native
 layout (left 1024, back 512 and right 768 px wide, 512 px high, side by side from 0,0) and
@@ -143,7 +143,7 @@ stays **unconfirmed** until you confirm it on the truck.
    iPhone you can pick an offered mode; one at least 2304 px wide fits the whole canvas.
 2. Show **Cadre**. Each panel must show its own name, the whole white border, all yellow
    corners and a round circle, with no magenta stripes.
-3. Otherwise move **Toate panourile** or one panel, with numbers or −64…+64 px steps. Use
+3. Otherwise move **Toate** or one panel, with numbers or −64…+64 px steps. Use
    **Întins pe tot cadrul** when the TB60 scales its whole input onto the canvas.
 4. Press **Confirm**, then prepare the playlist again. **Alb** (70% white) shows dead
    modules; **Grilă** shows raw HDMI coordinates.
@@ -181,7 +181,7 @@ adapter. The TB60, the playlist on a real display, locking and Android remain un
 
 ### Playlist HDMI
 
-Open **Playlist HDMI** from Home. Add videos from **Poze** (Photos), from the phone's
+Sign-in opens **Playlist HDMI**. Tap **Adaugă videoclipuri**, then choose from **Poze** (Photos), the phone's
 files (MP4, MOV or M4V, including HEVC, HDR and rotated clips), or from **Fișiere** on
 the server (MP4; requires a real account with access to those files). The local preview
 account supports phone imports only. Phone and server clips share one list.
@@ -191,13 +191,13 @@ at the positions saved in [Calibrare ecrane](#screen-calibration). Only prepared
 are played. Keep the app open while clips are prepared: backgrounding cancels the
 conversion, and **Pregătește pentru ecrane** resumes it. The first preparation picks
 each panel's framing from the clip's shape: fill while at most 25% is cropped, otherwise
-show the whole clip. **Încadrare** changes it per panel and **Previzualizează** plays the
+show the whole clip. Tap the clip row to open its actions. **Încadrare** changes it per panel and **Previzualizează** plays the
 prepared file on the phone. Changing the calibration or framing marks the affected clips
 **De refăcut**. Photos renders slow-motion clips at their edited speed.
 
-The whole list loops in order; use Redă/Pauză, Oprește, Anterior/Următor, reorder arrows and Elimină. Every edit
+The whole list loops in order; use Redă/Pauză, Oprește, Anterior/Următor, the row actions **Mută mai sus**, **Mută mai jos** and **Elimină**. Every edit
 requires Redă again and preserves the current item where possible. Oprește blacks
-out HDMI and rewinds to item zero. Navigation away ends playback.
+out HDMI and rewinds to item zero. The account and action sheets keep playlist focus. Opening **Calibrare ecrane** or signing out ends playlist playback.
 
 Each account has its own permanent `Documents/hdmi-playlist/<userId>/playlist.json`
 with originals in `videos/` and composed copies in `prepared/`. Lists saved before
@@ -231,6 +231,8 @@ unverified on hardware. No automated tests were added or modified.
 
 On 29 November 2026, the Railway Release build was installed and launched on the iPhone 15 Pro Max. A deliberate invalid simulator login showed Railway’s “Invalid email or password” response. With a two-minute local token and a 1920 × 1080 simulated display, playback survived a failed foreground recheck and token expiry. Pause, Stop and Play still worked after expiry, server import was disabled, and leaving signed out. A never-started playlist signed out at expiry. A server 401 during playback signed out and turned the simulated output black. Real-account server downloads, Android runtime and the truck display require separate verification.
 
+On 3 December 2026, the redesigned app ran on the iPhone 16 Pro and 11-inch iPad Pro simulators. In the offline Operator preview, two MP4s imported from Photos, prepared and looped on a simulated 720 × 480 HDMI output. Opening the source sheet kept playback running. Changing the framing marked a clip for preparation again. The dimmed phone woke after a one-second press. Switching the calibration frame to 720 × 480 with the 1:1 template exposed the cropped faces, and fitting the rectangles to that frame removed the crop warning. Calibration stayed unconfirmed. The review also covered the largest iOS text size and the centered iPad layout.
+
 ### Hardware verification
 
 Use the [truck field checklist and recording sheet](../hardware_docs/Truck-LED-Screens-and-Signal.md#field-checklist-and-recording-sheet) to capture the negotiated mode, the corners visible on each face, and the result after reconnecting.
@@ -242,7 +244,7 @@ Compilation and simulator checks cannot establish physical HDMI compatibility. O
 - Play for at least ten minutes, crossing multiple loop boundaries. Check fitting, black bars, muted audio, and phone controls without a preview.
 - Dim while playing and leave the phone dimmed for at least ten minutes across loop boundaries: HDMI continues, the phone stays awake and black at minimum brightness, and ordinary taps do not wake it.
 - Press and hold for one second to wake; controls and the earlier iOS brightness or Android system brightness return. Repeat with the screen reader's activate gesture and Android Back.
-- While dimmed, disconnect HDMI, switch apps, and leave the playlist using Înapoi after waking: controls return and brightness is restored. Switching apps on iPhone and Android 11+ must keep HDMI moving; older Android must pause. Also check sign-out and session expiry cleanup, including during a pending dim operation.
+- While dimmed, disconnect HDMI, switch apps, and open Calibrare ecrane after waking: controls return and brightness is restored. Switching apps on iPhone and Android 11+ must keep HDMI moving; older Android must pause. Also check sign-out and session expiry cleanup, including during a pending dim operation.
 - The dim button is disabled unless playback is playing and controls are not busy. It is absent on web.
 - Pause, resume, and Stop; Stop must black out HDMI and the next Play must start from the beginning.
 - During buffering, confirm that Pause and Stop still work, an existing dim overlay and keep-awake remain active, and playback recovers without another Play. Starting a new dim operation must remain disabled until video is playing.

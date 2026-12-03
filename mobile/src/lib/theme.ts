@@ -1,43 +1,21 @@
-// Tokens from DESIGN.md, shared with the web admin (admin/src/index.css). Change both together.
 export const colors = {
-  surface: '#ffffff',
-  text: '#202020',
-  muted: '#646464',
-  border: '#e5e5e5',
-  controlBorder: '#b8b8b8',
-  hover: '#f5f5f5',
-  frame: '#f3f6f8',
-  primary: '#12263a',
-  primaryPressed: '#213d58',
-  danger: '#b42318',
-  focus: '#245bba',
-  data: '#007c92',
-  rule: '#eef1f3',
-} as const
-
-// Each IBM Plex Sans weight loads as its own family, so set fontFamily rather than fontWeight.
-export const fonts = {
-  regular: 'IBMPlexSans_400Regular',
-  medium: 'IBMPlexSans_500Medium',
-  semibold: 'IBMPlexSans_600SemiBold',
+  ground: '#f3f5ef', surface: '#fffffa', ink: '#152e27', inkMuted: '#485c53',
+  separator: '#cad4c9', outline: '#85998d', tint: '#104b3d', onTint: '#ffffff',
+  pressed: '#dce6db', tinted: '#e2ebe1', live: '#187752', ok: '#286747',
+  warn: '#825700', fault: '#a42e24', warningGround: '#fff2cd',
+  sign: '#104b3d', lettering: '#f4f4dc', marker: '#f3c956',
+  face: { left: '#205945', back: '#176855', right: '#245752' },
 } as const
 
 export const type = {
-  title: { fontFamily: fonts.semibold, fontSize: 22, lineHeight: 28 },
-  section: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22 },
-  body: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 },
-  label: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20 },
-  meta: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18 },
-  // 16px input text keeps iOS from zooming and reads comfortably at arm's length.
-  input: { fontFamily: fonts.regular, fontSize: 16 },
+  title: { fontSize: 34, fontWeight: '700', letterSpacing: -1 },
+  headline: { fontSize: 28, fontWeight: '700', letterSpacing: -0.75 },
+  section: { fontSize: 22, fontWeight: '600', letterSpacing: -0.5 },
+  body: { fontSize: 17 }, label: { fontSize: 17, fontWeight: '600' },
+  input: { fontSize: 17 }, meta: { fontSize: 13 }, caption: { fontSize: 12 },
 } as const
 
-/** Minimum height and width of anything tappable. */
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, section: 32 } as const
+export const radius = { control: 12, group: 16 } as const
+export const gutter = space.xl
 export const touchTarget = 44
-/** Screen side padding. */
-export const gutter = 16
-
-export const radius = {
-  control: 6,
-  emptyState: 8,
-} as const

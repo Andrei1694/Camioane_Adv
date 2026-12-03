@@ -6,10 +6,10 @@ Read and follow [CLEAN_CODE.md](./CLEAN_CODE.md) when writing or changing code.
 It defines the shared JavaScript/TypeScript function conventions; continue
 following the package-specific rules as well.
 
-Camioane App is the admin side of a business that sells advertising campaigns on LED-screen trucks running predefined routes. `BUSINESS_PLAN.md` (Romanian) holds the product requirements. So far the code covers authentication, user management with profile pictures, file uploads, a browser-side video editor for uploaded MP4s, a client-side route builder, and an admin dashboard UI that runs on sample data. `mobile/` holds an Expo app for drivers and operators that so far only signs in. `website/` holds the public presentation site for advertisers, a static landing page. Campaigns, credits, and payments are not built yet.
+Camioane App is the admin side of a business that sells advertising campaigns on LED-screen trucks running predefined routes. `BUSINESS_PLAN.md` (Romanian) holds the product requirements. So far the code covers authentication, user management with profile pictures, file uploads, a browser-side video editor for uploaded MP4s, a client-side route builder, and an admin dashboard UI that runs on sample data. `mobile/` holds the operator’s Expo app for HDMI playlists and on-truck calibration. `website/` holds the public presentation site for advertisers, a static landing page. Campaigns, credits, and payments are not built yet.
 
 
-Detailed rules live in `AGENTS.md` (root), `backend/AGENTS.md`, `admin/AGENTS.md`, `mobile/AGENTS.md`, and `website/AGENTS.md`. **Read the AGENTS.md for a package before changing it.** The package READMEs document the API contract, environment variables, and setup. `DESIGN.md` (root) holds the visual system for the frontend and the mobile app (tokens, type, layout, components, and data formatting) and the shared tokens the website copies. `website/DESIGN.md` holds the website's own layout, type sizes and components.
+Detailed rules live in `AGENTS.md` (root), `backend/AGENTS.md`, `admin/AGENTS.md`, `mobile/AGENTS.md`, and `website/AGENTS.md`. **Read the AGENTS.md for a package before changing it.** The package READMEs document the API contract, environment variables, and setup. `DESIGN.md` (root) holds the visual system for the frontend (tokens, type, layout, components, and data formatting) and the shared tokens the website copies. `website/DESIGN.md` holds the website's own layout, type sizes and components.
 
 ## User workflow preferences (apply everywhere)
 
@@ -101,9 +101,9 @@ Use Node.js 24+ and npm. Run each command from inside its package.
 **Mobile (`mobile/`):**
 - All four roles can sign in to mobile. An active admin can access all server files. Other users can access their own uploads.
 - `src/auth/session.ts` and `src/lib/api.ts` port the web client's session store and fetch client: same runtime decoding, 15 s timeout, stale-response drop and 401 sign-out. The token and its expiry persist in `expo-secure-store` under `camioane.session.v1`, and writes are chained so they land in order.
-- Expo Router reads routes from `src/app/`. The root `_layout.tsx` holds the splash screen until fonts and the saved session load, then uses `Stack.Protected` to choose between `(app)` and `sign-in`. `(app)/_layout.tsx` checks `GET /users/me`, applies the role gate, and is keyed on `revision`.
+- Expo Router reads routes from `src/app/`. The root `_layout.tsx` holds the splash screen until the saved session loads, then uses `Stack.Protected` to choose between `(app)` and `sign-in`. `(app)/_layout.tsx` checks `GET /users/me`, applies the role gate, and is keyed on `revision`.
 - TanStack Query's `focusManager` follows `AppState`, so returning to the foreground rechecks an unexpired token. A network failure after verification keeps the mounted screens. A 401 signs out.
-- `/playlist` provides persistent per-user HDMI playlists from Photos, phone files and
+- The signed-in home (`/`, also reached by the legacy `/playlist` redirect) provides persistent per-user HDMI playlists from Photos, phone files and
   the existing Files API. `mobile/src/features/playlist/` owns metadata, originals and
   prepared copies under `Paths.document/hdmi-playlist/<userId>/`. Every clip is converted
   on the phone into three copies at the calibrated panel positions (`prepareClip.ts`);
@@ -118,11 +118,12 @@ Use Node.js 24+ and npm. Run each command from inside its package.
   LED panel reads the HDMI frame. Panels are native (1024, 512 and 768 × 512, contiguous)
   until adjusted; the profile is unconfirmed until the owner confirms it on the truck with
   the native panels picture showing. Fitting uses the measured panel sizes in cm.
-- Home offers only **Playlist HDMI** and **Calibrare ecrane**. The direct HDMI test and the
+- The signed-in home is **Playlist HDMI**. Push **Calibrare ecrane** from the playlist. The direct HDMI test and the
   **Ecrane camioane** converter were removed on 2026-12-03; `mobile/src/features/screen/`
   keeps only the rendering the playlist reuses. The calibration grid is session-only and
   clears on Stop/error/expiry.
-- The home screen shows that route and shift assignments aren't available yet; there is no API for them.
+- The mobile [design system](mobile/DESIGN.md) records its road-sign palette, measured van strip and native system typography.
+- The account sheet shows that route and shift assignments aren't available yet; there is no API for them.
 - `ios/` and `android/` are generated by `expo prebuild` or EAS, and Git ignores them.
 
 **Website (`website/`):**

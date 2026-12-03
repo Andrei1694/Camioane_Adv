@@ -24,7 +24,7 @@ interface SessionState {
 }
 
 const storageKey = 'camioane.session.v1'
-const expiredMessage = 'Your session expired. Please sign in again.'
+const expiredMessage = 'Sesiunea a expirat. Autentifică-te din nou.'
 
 function parseSession(saved: string | null): Session | null {
   if (!saved) return null

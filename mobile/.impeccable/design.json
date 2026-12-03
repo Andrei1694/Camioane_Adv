@@ -1,0 +1,427 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T05:36:55.186Z",
+  "title": "Design System: Camioane Driver",
+  "extensions": {
+    "colorMeta": {
+      "sign": {
+        "role": "primary",
+        "displayName": "Road-sign green",
+        "tonalRamp": [
+          "oklch(15% 0.0289 173.1)",
+          "oklch(26% 0.0465 173.1)",
+          "oklch(38% 0.0593 173.1)",
+          "oklch(49% 0.0637 173.1)",
+          "oklch(61% 0.0600 173.1)",
+          "oklch(72% 0.0491 173.1)",
+          "oklch(84% 0.0307 173.1)",
+          "oklch(95% 0.0100 173.1)"
+        ]
+      },
+      "tint": {
+        "role": "primary",
+        "displayName": "Action green",
+        "tonalRamp": [
+          "oklch(15% 0.0289 173.1)",
+          "oklch(26% 0.0465 173.1)",
+          "oklch(38% 0.0593 173.1)",
+          "oklch(49% 0.0637 173.1)",
+          "oklch(61% 0.0600 173.1)",
+          "oklch(72% 0.0491 173.1)",
+          "oklch(84% 0.0307 173.1)",
+          "oklch(95% 0.0100 173.1)"
+        ]
+      },
+      "on-tint": {
+        "role": "neutral",
+        "displayName": "Button white",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0)",
+          "oklch(26% 0.0000 0)",
+          "oklch(38% 0.0000 0)",
+          "oklch(49% 0.0000 0)",
+          "oklch(61% 0.0000 0)",
+          "oklch(72% 0.0000 0)",
+          "oklch(84% 0.0000 0)",
+          "oklch(95% 0.0000 0)"
+        ]
+      },
+      "lettering": {
+        "role": "neutral",
+        "displayName": "Sign ivory",
+        "tonalRamp": [
+          "oklch(15% 0.0143 107.0)",
+          "oklch(26% 0.0230 107.0)",
+          "oklch(38% 0.0293 107.0)",
+          "oklch(49% 0.0315 107.0)",
+          "oklch(61% 0.0296 107.0)",
+          "oklch(72% 0.0243 107.0)",
+          "oklch(84% 0.0152 107.0)",
+          "oklch(95% 0.0049 107.0)"
+        ]
+      },
+      "marker": {
+        "role": "secondary",
+        "displayName": "Cab yellow",
+        "tonalRamp": [
+          "oklch(15% 0.0633 88.9)",
+          "oklch(26% 0.1016 88.9)",
+          "oklch(38% 0.1297 88.9)",
+          "oklch(49% 0.1394 88.9)",
+          "oklch(61% 0.1312 88.9)",
+          "oklch(72% 0.1074 88.9)",
+          "oklch(84% 0.0672 88.9)",
+          "oklch(95% 0.0218 88.9)"
+        ]
+      },
+      "face-left": {
+        "role": "secondary",
+        "displayName": "Left face green",
+        "tonalRamp": [
+          "oklch(15% 0.0312 166.8)",
+          "oklch(26% 0.0501 166.8)",
+          "oklch(38% 0.0639 166.8)",
+          "oklch(49% 0.0687 166.8)",
+          "oklch(61% 0.0647 166.8)",
+          "oklch(72% 0.0530 166.8)",
+          "oklch(84% 0.0331 166.8)",
+          "oklch(95% 0.0108 166.8)"
+        ]
+      },
+      "face-back": {
+        "role": "secondary",
+        "displayName": "Rear face green",
+        "tonalRamp": [
+          "oklch(15% 0.0369 173.0)",
+          "oklch(26% 0.0593 173.0)",
+          "oklch(38% 0.0756 173.0)",
+          "oklch(49% 0.0813 173.0)",
+          "oklch(61% 0.0765 173.0)",
+          "oklch(72% 0.0627 173.0)",
+          "oklch(84% 0.0392 173.0)",
+          "oklch(95% 0.0127 173.0)"
+        ]
+      },
+      "face-right": {
+        "role": "secondary",
+        "displayName": "Right face green",
+        "tonalRamp": [
+          "oklch(15% 0.0251 186.7)",
+          "oklch(26% 0.0403 186.7)",
+          "oklch(38% 0.0514 186.7)",
+          "oklch(49% 0.0552 186.7)",
+          "oklch(61% 0.0520 186.7)",
+          "oklch(72% 0.0426 186.7)",
+          "oklch(84% 0.0266 186.7)",
+          "oklch(95% 0.0086 186.7)"
+        ]
+      },
+      "warn": {
+        "role": "tertiary",
+        "displayName": "Warning brown",
+        "tonalRamp": [
+          "oklch(15% 0.0469 75.7)",
+          "oklch(26% 0.0753 75.7)",
+          "oklch(38% 0.0961 75.7)",
+          "oklch(49% 0.1033 75.7)",
+          "oklch(61% 0.0972 75.7)",
+          "oklch(72% 0.0796 75.7)",
+          "oklch(84% 0.0498 75.7)",
+          "oklch(95% 0.0162 75.7)"
+        ]
+      },
+      "fault": {
+        "role": "tertiary",
+        "displayName": "Fault red",
+        "tonalRamp": [
+          "oklch(15% 0.0708 29.0)",
+          "oklch(26% 0.1137 29.0)",
+          "oklch(38% 0.1450 29.0)",
+          "oklch(49% 0.1558 29.0)",
+          "oklch(61% 0.1467 29.0)",
+          "oklch(72% 0.1201 29.0)",
+          "oklch(84% 0.0751 29.0)",
+          "oklch(95% 0.0244 29.0)"
+        ]
+      },
+      "ground": {
+        "role": "neutral",
+        "displayName": "Pale ground",
+        "tonalRamp": [
+          "oklch(15% 0.0037 121.6)",
+          "oklch(26% 0.0060 121.6)",
+          "oklch(38% 0.0076 121.6)",
+          "oklch(49% 0.0082 121.6)",
+          "oklch(61% 0.0077 121.6)",
+          "oklch(72% 0.0063 121.6)",
+          "oklch(84% 0.0039 121.6)",
+          "oklch(95% 0.0013 121.6)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface ivory",
+        "tonalRamp": [
+          "oklch(15% 0.0030 106.5)",
+          "oklch(26% 0.0048 106.5)",
+          "oklch(38% 0.0061 106.5)",
+          "oklch(49% 0.0066 106.5)",
+          "oklch(61% 0.0062 106.5)",
+          "oklch(72% 0.0051 106.5)",
+          "oklch(84% 0.0032 106.5)",
+          "oklch(95% 0.0010 106.5)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep green ink",
+        "tonalRamp": [
+          "oklch(15% 0.0154 173.5)",
+          "oklch(26% 0.0248 173.5)",
+          "oklch(38% 0.0316 173.5)",
+          "oklch(49% 0.0340 173.5)",
+          "oklch(61% 0.0320 173.5)",
+          "oklch(72% 0.0262 173.5)",
+          "oklch(84% 0.0164 173.5)",
+          "oklch(95% 0.0053 173.5)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted ink",
+        "tonalRamp": [
+          "oklch(15% 0.0129 166.0)",
+          "oklch(26% 0.0208 166.0)",
+          "oklch(38% 0.0265 166.0)",
+          "oklch(49% 0.0285 166.0)",
+          "oklch(61% 0.0268 166.0)",
+          "oklch(72% 0.0220 166.0)",
+          "oklch(84% 0.0137 166.0)",
+          "oklch(95% 0.0045 166.0)"
+        ]
+      },
+      "separator": {
+        "role": "neutral",
+        "displayName": "Row separator",
+        "tonalRamp": [
+          "oklch(15% 0.0084 142.8)",
+          "oklch(26% 0.0135 142.8)",
+          "oklch(38% 0.0172 142.8)",
+          "oklch(49% 0.0185 142.8)",
+          "oklch(61% 0.0174 142.8)",
+          "oklch(72% 0.0142 142.8)",
+          "oklch(84% 0.0089 142.8)",
+          "oklch(95% 0.0029 142.8)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Field outline",
+        "tonalRamp": [
+          "oklch(15% 0.0130 159.2)",
+          "oklch(26% 0.0209 159.2)",
+          "oklch(38% 0.0267 159.2)",
+          "oklch(49% 0.0287 159.2)",
+          "oklch(61% 0.0270 159.2)",
+          "oklch(72% 0.0221 159.2)",
+          "oklch(84% 0.0138 159.2)",
+          "oklch(95% 0.0045 159.2)"
+        ]
+      },
+      "tinted": {
+        "role": "neutral",
+        "displayName": "Tinted green",
+        "tonalRamp": [
+          "oklch(15% 0.0075 142.6)",
+          "oklch(26% 0.0120 142.6)",
+          "oklch(38% 0.0153 142.6)",
+          "oklch(49% 0.0164 142.6)",
+          "oklch(61% 0.0154 142.6)",
+          "oklch(72% 0.0126 142.6)",
+          "oklch(84% 0.0079 142.6)",
+          "oklch(95% 0.0026 142.6)"
+        ]
+      },
+      "pressed": {
+        "role": "neutral",
+        "displayName": "Pressed green",
+        "tonalRamp": [
+          "oklch(15% 0.0083 142.8)",
+          "oklch(26% 0.0133 142.8)",
+          "oklch(38% 0.0169 142.8)",
+          "oklch(49% 0.0182 142.8)",
+          "oklch(61% 0.0171 142.8)",
+          "oklch(72% 0.0140 142.8)",
+          "oklch(84% 0.0088 142.8)",
+          "oklch(95% 0.0028 142.8)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Standalone sign-in title."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Current clip name."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Playlist state, section and sheet headings."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions, warnings and explanatory text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Action, field and row labels."
+      },
+      "input": {
+        "displayName": "Input",
+        "purpose": "Editable values."
+      },
+      "face-label": {
+        "displayName": "Face label",
+        "purpose": "Names on the van and choices in a segment."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Signal dimensions, source and clip details."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Secondary transport labels."
+      }
+    },
+    "motion": [
+      {
+        "name": "status-fade",
+        "value": "150ms",
+        "purpose": "Bring an updated playback state from 65% to full opacity."
+      },
+      {
+        "name": "clip-dip",
+        "value": "85ms",
+        "purpose": "Dim the van drawing to 65% opacity on a playing clip change."
+      },
+      {
+        "name": "clip-return",
+        "value": "175ms",
+        "purpose": "Restore the van drawing after the clip change."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column-maximum",
+        "value": "620px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Filled action",
+      "kind": "button",
+      "refersTo": "button-filled",
+      "description": "The primary transport or preparation action.",
+      "html": "<button type=\"button\" class=\"ds-button-filled\">Redă</button>",
+      "css": ".ds-button-filled { min-height:44px; min-width:44px; padding:10px 12px; border:0; border-radius:12px; background:#104b3d; color:#ffffff; font:600 17px system-ui; } .ds-button-filled:hover, .ds-button-filled:active { opacity:.72; } .ds-button-filled:focus-visible { outline:2px solid #104b3d; outline-offset:2px; } .ds-button-filled:disabled { opacity:1; background:#dce6db; color:#485c53; }"
+    },
+    {
+      "name": "Tinted action",
+      "kind": "button",
+      "refersTo": "button-tinted",
+      "description": "A secondary action with a visible surface.",
+      "html": "<button type=\"button\" class=\"ds-button-tinted\">Folosește cadrul 1920 × 1080</button>",
+      "css": ".ds-button-tinted { min-height:44px; min-width:44px; padding:10px 12px; border:0; border-radius:12px; background:#e2ebe1; color:#104b3d; font:600 17px system-ui; } .ds-button-tinted:hover, .ds-button-tinted:active { opacity:.72; } .ds-button-tinted:focus-visible { outline:2px solid #104b3d; outline-offset:2px; } .ds-button-tinted:disabled { opacity:1; background:#dce6db; color:#485c53; }"
+    },
+    {
+      "name": "Plain action",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "A quieter action in a sheet or list heading.",
+      "html": "<button type=\"button\" class=\"ds-button-plain\">Închide</button>",
+      "css": ".ds-button-plain { min-height:44px; min-width:44px; padding:10px 12px; border:0; border-radius:12px; background:transparent; color:#104b3d; font:600 17px system-ui; } .ds-button-plain:hover, .ds-button-plain:active { opacity:.72; } .ds-button-plain:focus-visible { outline:2px solid #104b3d; outline-offset:2px; } .ds-button-plain:disabled { opacity:1; background:#dce6db; color:#485c53; }"
+    },
+    {
+      "name": "Destructive action",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Account sign-out in the Cont sheet.",
+      "html": "<button type=\"button\" class=\"ds-button-destructive\">Ieși din cont</button>",
+      "css": ".ds-button-destructive { min-height:44px; min-width:44px; padding:10px 12px; border:0; border-radius:12px; background:#fffffa; color:#a42e24; font:600 17px system-ui; } .ds-button-destructive:hover, .ds-button-destructive:active { opacity:.72; } .ds-button-destructive:focus-visible { outline:2px solid #104b3d; outline-offset:2px; } .ds-button-destructive:disabled { opacity:1; background:#dce6db; color:#485c53; }"
+    },
+    {
+      "name": "Sign-in field",
+      "kind": "input",
+      "refersTo": "sign-in-field",
+      "description": "The field label stays visible as the operator types.",
+      "html": "<label class=\"ds-field\">E-mail<input class=\"ds-field-input\" type=\"email\" autocomplete=\"email\"></label>",
+      "css": ".ds-field { display:grid; gap:8px; color:#152e27; font:600 17px system-ui; } .ds-field-input { min-width:0; min-height:44px; box-sizing:border-box; font:400 17px system-ui; padding:9px 12px; border:1px solid #85998d; border-radius:12px; color:#152e27; background:#fffffa; } .ds-field-input:hover, .ds-field-input:focus-visible { border-color:#104b3d; } .ds-field-input[aria-invalid=\"true\"] { border-color:#a42e24; } .ds-field-input:disabled { background:#dce6db; }"
+    },
+    {
+      "name": "Navigation header",
+      "kind": "nav",
+      "refersTo": "navigation",
+      "description": "Large playlist title and a separate account control in the phone header.",
+      "html": "<header class=\"ds-nav\"><div class=\"ds-nav-bar\"><button type=\"button\" class=\"ds-account\" aria-label=\"Cont\"><svg aria-hidden=\"true\" width=\"27\" height=\"27\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"9\" r=\"2.7\" fill=\"currentColor\"/><path d=\"M5.2 18c1.4-5.3 12.2-5.3 13.6 0\" fill=\"currentColor\"/></svg></button></div><h1 class=\"ds-nav-title\">Playlist HDMI</h1></header>",
+      "css": ".ds-nav { background:#f3f5ef; color:#152e27; padding:0 20px 8px; font-family:system-ui; } .ds-nav-bar { display:flex; justify-content:flex-end; } .ds-account { min-width:44px; min-height:44px; display:grid; place-items:center; background:transparent; color:#104b3d; border:0; } .ds-account:active, .ds-account:hover { opacity:.72; } .ds-account:focus-visible { outline:2px solid #104b3d; } .ds-nav-title { margin:0; font-size:34px; letter-spacing:-1px; line-height:1.2; }"
+    },
+    {
+      "name": "Grouped playlist rows",
+      "kind": "card",
+      "refersTo": "grouped-list",
+      "description": "A single clipped surface holds adjacent rows, the current clip tint and a waveform.",
+      "html": "<div class=\"ds-list\"><button type=\"button\" class=\"ds-row\"><span class=\"ds-num\">01</span><span class=\"ds-copy\"><b>Deschidere.mp4</b><small>5 KB · Din telefon · Pregătit</small></span><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m6 3 5 5-5 5\"/></svg></button><button type=\"button\" class=\"ds-row\" aria-current=\"true\"><span class=\"ds-num\">02</span><span class=\"ds-copy\"><b>Vitrina.mp4</b><small>Din telefon · Pregătit</small></span><svg aria-hidden=\"true\" width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" stroke=\"currentColor\" stroke-width=\"1.8\"><path d=\"M2 6v4m3-7v10m3-12v14m3-11v8m3-6v4\"/></svg></button></div>",
+      "css": ".ds-list { overflow:hidden; background:#fffffa; border-radius:16px; } .ds-row { display:flex; gap:12px; align-items:center; text-align:left; width:100%; min-height:52px; border:0; border-bottom:1px solid #cad4c9; padding:12px 16px; color:#485c53; background:transparent; font:400 17px system-ui; } .ds-row:hover, .ds-row:active, .ds-row[aria-current=\"true\"] { background:#e2ebe1; } .ds-row:focus-visible { outline:2px solid #104b3d; outline-offset:-2px; } .ds-copy { flex:1; display:grid; gap:4px; } .ds-copy b { font-weight:600; color:#152e27; } .ds-copy small, .ds-num { font-size:13px; } .ds-num { font-variant-numeric:tabular-nums; }"
+    },
+    {
+      "name": "Fit segments",
+      "kind": "custom",
+      "refersTo": "segmented-control",
+      "description": "Two per-face choices on a wrapping track, with an ivory selected surface.",
+      "html": "<fieldset class=\"ds-track\" aria-label=\"Încadrare Stânga\"><label class=\"ds-choice\"><input type=\"radio\" name=\"ds-fit\" checked><span>Umple</span></label><label class=\"ds-choice\"><input type=\"radio\" name=\"ds-fit\"><span>Încape tot</span></label></fieldset>",
+      "css": ".ds-track { display:flex; flex-wrap:wrap; gap:2px; padding:3px; margin:0; border:0; border-radius:12px; background:#dce6db; } .ds-choice { position:relative; flex:1 1 50px; display:grid; place-items:stretch; color:#152e27; font:600 15px system-ui; } .ds-choice input { position:absolute; opacity:0; } .ds-choice span { min-height:44px; padding:0 8px; display:grid; place-items:center; border-radius:9px; } .ds-choice input:checked + span { background:#fffffa; } .ds-choice:hover span, .ds-choice:active span { color:#104b3d; } .ds-choice input:focus-visible + span { outline:2px solid #104b3d; outline-offset:-2px; }"
+    },
+    {
+      "name": "Measured playback sign",
+      "kind": "custom",
+      "refersTo": "playback-sign",
+      "description": "An unconfirmed saved frame crops the outer right face. The hatched area and legend preserve its position on the van.",
+      "html": "<section class=\"ds-sign\" aria-label=\"Semnal HDMI\"><div class=\"ds-rule\"><div class=\"ds-facts\"><strong>Semnal HDMI</strong><span>1920 × 512 px</span></div><svg class=\"ds-strip\" role=\"img\" aria-label=\"Dreapta, parțial în afara cadrului. Calibrare neconfirmată.\" viewBox=\"-2 -2 904 204\"><defs><pattern id=\"ds-loss\" width=\"18\" height=\"18\" patternUnits=\"userSpaceOnUse\"><path d=\"M-5 5L5 -5M0 18L18 0M13 23L23 13\" fill=\"none\" stroke=\"#f3c956\" stroke-width=\"4\"/></pattern></defs><path fill=\"#205945\" d=\"M0 0h400v200H0z\"/><path fill=\"#176855\" d=\"M400 0h200v200H400z\"/><path fill=\"#245752\" d=\"M600 0h300v200H600z\"/><path fill=\"url(#ds-loss)\" d=\"M750 0h150v200H750z\"/><g stroke=\"#f4f4dc\" stroke-width=\"3\" stroke-dasharray=\"15 5\" fill=\"none\"><path d=\"M0 0h400v200H0z\"/><path d=\"M400 0h200v200H400z\"/><path d=\"M600 0h300v200H600z\"/></g></svg><div class=\"ds-legend\"><span>Stânga<small>400&nbsp;cm</small></span><span>Spate<small>200&nbsp;cm</small></span><span>Dreapta<small>300&nbsp;cm</small></span></div><div class=\"ds-cab\"><svg width=\"11\" height=\"10\" aria-hidden=\"true\" viewBox=\"0 0 11 10\"><path d=\"M0 0l11 5-11 5z\" fill=\"#f3c956\"/></svg>Dinspre cabină<svg width=\"40\" height=\"10\" aria-hidden=\"true\"><path d=\"M0 5h40\" stroke=\"#f4f4dc\"/></svg></div><div class=\"ds-facts\"><span>Cadru salvat</span><span>1920 × 512 px</span></div></div></section>",
+      "css": ".ds-sign { background:#104b3d; color:#f4f4dc; padding:4px; border-radius:16px; font:400 13px system-ui; } .ds-rule { display:grid; gap:12px; border:1px solid #f4f4dc; border-radius:12px; padding:12px; } .ds-facts { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px; font-variant-numeric:tabular-nums; } .ds-facts strong { font-size:17px; font-weight:600; } .ds-strip { display:block; width:100%; } .ds-legend { display:grid; grid-template-columns:4fr 2fr 3fr; } .ds-legend span { padding-left:6px; font-size:15px; font-weight:600; } .ds-legend small { display:block; font-size:13px; font-weight:400; } .ds-cab { display:flex; align-items:center; gap:8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Indicatoare de drum",
+    "overview": "A Romanian road sign gives the operator a point of reference while standing beside the advertising van. Its green field and ivory inset rule frame a drawing that can be read from the cab toward the rear and back along the other side. The same geometry identifies the app at sign-in and on the home screen.\n\nThe phone carries the controls. Pale surfaces, system lettering and grouped rows keep them readable in daylight. Signal status, clip names and warnings use Romanian with diacritics. Each face has a physical measurement the operator can match to the van.",
+    "keyCharacteristics": [
+      "An inset ivory rule and a yellow cab marker orient the operator.",
+      "Three adjoining faces preserve the van’s measured proportions.",
+      "Native titles, grouped controls and explicit status text carry the working interface."
+    ],
+    "rules": [
+      {
+        "name": "The Large Text Rule",
+        "body": "Move panel labels below the drawing when text scale exceeds 1.15, when a face falls outside the frame, or when showing fit. Above 1.3, stack the three legend rows, keep each measurement and unit together, place an available current clip before the sign, and give the primary transport action its own row. Preserve all three faces as one drawing.",
+        "section": "layout"
+      },
+      {
+        "name": "The Cab-First Rule",
+        "body": "Draw Stânga, Spate and Dreapta as adjoining faces measuring 400 × 200, 200 × 200 and 300 × 200 cm. Keep the common height and 4:2:3 widths when the view changes size. The yellow triangle and “Dinspre cabină” sit under the left end.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do give each face a Romanian name, a measured width and a stable position from the cab.",
+      "Do show HDMI connection, saved frame, playback and physical confirmation as independent facts.",
+      "Do keep units with their values and move enlarged labels into a readable legend."
+    ],
+    "donts": [
+      "Don't mark a face confirmed merely because its clip is playing.",
+      "Don't shift the crop hatch to the center of a face when the saved frame loses an edge.",
+      "Don't place operator controls, pickers or warnings in the van’s HDMI image."
+    ]
+  }
+}

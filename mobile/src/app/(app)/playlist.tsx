@@ -1,5 +1,5 @@
-import PlaylistScreen from '../../features/playlist/PlaylistScreen'
+import { Redirect } from 'expo-router'
 
-export default function PlaylistPage() {
-  return <PlaylistScreen />
+export default function PlaylistRedirect() {
+  return <Redirect href="/" />
 }

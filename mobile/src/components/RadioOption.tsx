@@ -21,8 +21,8 @@ export default function RadioOption({ label, accessibilityLabel = label, checked
 
 const styles = StyleSheet.create({
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: touchTarget },
-  label: { ...type.body, color: colors.text, flexShrink: 1 },
+  label: { ...type.body, color: colors.ink, flexShrink: 1 },
   disabled: { opacity: 0.5 },
-  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.controlBorder },
-  checked: { borderWidth: 6, borderColor: colors.primary },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1, borderColor: colors.outline },
+  checked: { borderWidth: 6, borderColor: colors.tint },
 })

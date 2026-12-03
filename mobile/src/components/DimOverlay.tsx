@@ -1,34 +1,25 @@
 import { StatusBar } from 'expo-status-bar'
-import { Modal, Pressable, StyleSheet, Text } from 'react-native'
-import { colors, type } from '../lib/theme'
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native'
+import { useReduceMotion } from '../lib/useMotion'
+import { type } from '../lib/theme'
+import type { TruckProfile } from '../features/truck-screen/profile'
+import VanStrip from './VanStrip'
 
-export default function DimOverlay({ wake, buffering, romanian = false }: { wake: () => void; buffering: boolean; romanian?: boolean }) {
-  return (
-    <Modal animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={wake}>
-      <StatusBar hidden />
-      <Pressable
-        style={styles.dimOverlay}
-        onLongPress={wake}
-        delayLongPress={1000}
-        accessibilityRole="button"
-        accessibilityLabel={romanian ? 'Ține apăsat o secundă pentru a afișa comenzile' : 'Press and hold for one second to show controls'}
-        accessibilityActions={[{ name: 'activate', label: romanian ? 'Arată comenzile' : 'Show controls' }]}
-        onAccessibilityAction={({ nativeEvent }) => {
-          if (nativeEvent.actionName === 'activate') wake()
-        }}
-      >
-        <Text style={styles.dimHint} accessibilityLiveRegion="polite">
-          {romanian
-            ? `${buffering ? 'Se încarcă…' : 'Redare pe HDMI.'} Ține apăsat pentru a afișa comenzile.`
-            : `${buffering ? 'Buffering…' : 'Video is playing on HDMI.'} Press and hold to show controls.`}
-        </Text>
-      </Pressable>
-    </Modal>
-  )
+export default function DimOverlay({ wake, buffering, profile }: { wake: () => void; buffering: boolean; profile: TruckProfile }) {
+  const reduced = useReduceMotion()
+  return <Modal animationType={reduced ? 'none' : 'fade'} statusBarTranslucent navigationBarTranslucent onRequestClose={wake}>
+    <StatusBar hidden />
+    <Pressable style={styles.overlay} onLongPress={wake} delayLongPress={1000} accessibilityRole="button"
+      accessibilityLabel="Ține apăsat o secundă pentru a afișa comenzile" accessibilityActions={[{ name: 'activate', label: 'Arată comenzile' }]}
+      onAccessibilityAction={({ nativeEvent }) => { if (nativeEvent.actionName === 'activate') wake() }}>
+      <View style={styles.strip}><VanStrip profile={profile} dark /></View>
+      <Text style={styles.hint}>{buffering ? 'Se încarcă…' : 'Redare pe HDMI'}</Text>
+      <Text style={styles.hint}>Ține apăsat o secundă pentru comenzi.</Text>
+    </Pressable>
+  </Modal>
 }
 
-
 const styles = StyleSheet.create({
-  dimOverlay: { flex: 1, backgroundColor: '#000000', alignItems: 'center', justifyContent: 'center', padding: 32 },
-  dimHint: { ...type.body, color: colors.muted, textAlign: 'center' },
+  overlay: { flex: 1, backgroundColor: '#000', alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },
+  strip: { width: '70%', maxWidth: 300, marginBottom: 8 }, hint: { ...type.meta, color: '#808c83', textAlign: 'center' },
 })

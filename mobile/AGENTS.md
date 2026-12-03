@@ -25,15 +25,15 @@ following the package-specific rules as well.
   that decides the mobile role gate; server file authorization stays unchanged.
 - It covers sign-in, session restore and sign-out against the existing
   `POST /users/login` and `GET /users/me`. The backend has no route, shift or
-  fleet API yet, so the home screen says so instead of showing invented data.
+  fleet API for those assignments, so the account sheet says so instead of showing invented data.
   Read `../backend/README.md` and its source before connecting a feature; do not
   invent endpoints or response contracts.
 - The [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist) explains the geometry used by prepared playlists.
-- Signed-in Home offers **Playlist HDMI** and **Calibrare ecrane** only. The direct
+- Sign-in opens **Playlist HDMI**. Its calibration row pushes **Calibrare ecrane** onto the native stack. The direct
   HDMI test and the **Ecrane camioane** editor were removed on 2026-12-03. HDMI
   needs a development or Release build; Expo Go and web show an unavailable state. Native source and the iOS config plugin
   live in `modules/hdmi-player/`, not the generated app folders.
-- **Playlist HDMI** opens `/playlist`, implemented in `src/features/playlist/`.
+- **Playlist HDMI** is the signed-in home at `/` (`/playlist` redirects there), implemented in `src/features/playlist/`.
   One ordered MP4 list per account lives at `Paths.document/hdmi-playlist/<userId>/`:
   `playlist.json` stores metadata, `videos/<id>.<mp4|mov|m4v>` the untouched originals
   and `prepared/<id>-<n>.mp4` the copies composed for the truck. Only prepared copies
@@ -89,9 +89,7 @@ following the package-specific rules as well.
   service. No notification permission prompt is shown; Android 13+ may hide the
   notification in the drawer if permission is denied. Locking Android may still
   blank HDMI: use the dim control and verify the actual phone/adapter combination.
-- `src/components/` holds `FilePicker` (`actionLabel`, `selectedIds`), `DimOverlay` and
-  `RadioOption` for the playlist, and `PixelSteps` and `NumericField` for calibration.
-  Web and Expo Go show the unavailable state without attempting native playlist operations.
+- Shared controls include the measured `VanStrip`, grouped lists, notices, page sheets and segmented choices. The playlist owns its progress bar and action lists. Calibration uses HDMI mode choices and numeric steppers. Account, fit, file and preview sheets keep the playlist focused.
 - `src/features/screen/` keeps only the rendering the playlist reuses: `renderVideo`
   (native through the local `modules/screen-video/` module, canvas/mediabunny on web),
   `screenLayout.ts` (centred contain/cover `placement` and `resolutionLimits`), `Preview`
@@ -222,7 +220,7 @@ above ran.
 
 - `src/app/` holds Expo Router routes only: every file there is a screen, and
   `_layout.tsx` files define navigators. Keep everything else outside it.
-  - `_layout.tsx` holds the splash screen until fonts and the saved session load,
+  - `_layout.tsx` holds the splash screen until the saved session loads,
     and uses `Stack.Protected` to show `(app)` when signed in and `sign-in`
     otherwise.
   - `(app)/_layout.tsx` checks every session with `GET /users/me`, applies the
@@ -262,9 +260,7 @@ above ran.
 
 ## UI and verification
 
-- Follow `../DESIGN.md`. Its tokens and type scale live in `src/lib/theme.ts`;
-  update both when either changes. Each IBM Plex Sans weight loads as its own
-  family, so set `fontFamily` (`fonts.medium`), not `fontWeight`.
+- Follow the mobile [design system](DESIGN.md). Update it alongside semantic roles and system text styles in `src/lib/theme.ts`.
 - Tappable elements are at least 44 points tall. Input text is 16px. Label every
   control for screen readers, and announce errors (`accessibilityRole="alert"`
   or `accessibilityLiveRegion`).

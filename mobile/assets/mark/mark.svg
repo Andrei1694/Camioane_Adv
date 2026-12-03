@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
+  <title>Camioane Driver · Indicatoare de drum</title>
+  <rect x="14" y="34" width="100" height="60" rx="8" fill="#104b3d"/>
+  <rect x="18" y="38" width="92" height="52" rx="5" fill="none" stroke="#f4f4dc" stroke-width="2"/>
+  <path d="M25 51h78v23H25z M60 51v23 M77 51v23" stroke="#f4f4dc" stroke-width="3" fill="none"/>
+  <path d="m25 79 9 3-9 3z" fill="#f3c956"/>
+</svg>

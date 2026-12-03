@@ -59,12 +59,12 @@ export default function NumericField({ label, value, min, max, integer = false, 
 }
 
 const styles = StyleSheet.create({
-  label: { ...type.label, color: colors.text }, error: { ...type.body, color: colors.danger }, group: { gap: 8 },
+  label: { ...type.label, color: colors.ink }, error: { ...type.body, color: colors.fault }, group: { gap: 8 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   apply: { minWidth: 44, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center',
-    borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radius.control },
-  input: { ...type.input, color: colors.text, flex: 1, minWidth: 100, minHeight: 44, paddingHorizontal: 12,
-    borderWidth: 1, borderColor: colors.controlBorder, borderRadius: radius.control },
-  focused: { borderColor: colors.focus }, invalid: { borderColor: colors.danger },
-  pressed: { backgroundColor: colors.hover }, disabled: { opacity: 0.4 },
+    borderWidth: 1, borderColor: colors.outline, borderRadius: radius.control },
+  input: { ...type.input, color: colors.ink, flex: 1, minWidth: 100, minHeight: 44, paddingHorizontal: 12,
+    borderWidth: 1, borderColor: colors.outline, borderRadius: radius.control },
+  focused: { borderColor: colors.tint }, invalid: { borderColor: colors.fault },
+  pressed: { backgroundColor: colors.pressed }, disabled: { opacity: 0.4 },
 })

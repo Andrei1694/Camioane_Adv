@@ -1,36 +1,19 @@
 import type { ReactNode } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { colors, gutter } from '../lib/theme'
+import { Platform, ScrollView, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { colors, gutter, space } from '../lib/theme'
 
-/** A scrolling, safe-area-padded page that keeps focused fields above the keyboard. */
-export default function Screen({ children }: { children: ReactNode }) {
-  return (
-    <SafeAreaView style={styles.safeArea}>
-      <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  )
+export default function Screen({ children, standalone = false }: { children: ReactNode; standalone?: boolean }) {
+  const insets = useSafeAreaInsets()
+  return <ScrollView contentInsetAdjustmentBehavior={standalone ? 'never' : 'automatic'} automaticallyAdjustKeyboardInsets
+    keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+    style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: (standalone ? insets.top : 0) + space.md,
+      paddingBottom: insets.bottom + space.xxl }]}>
+    {children}
+  </ScrollView>
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.surface,
-  },
-  fill: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
-    paddingHorizontal: gutter,
-    paddingVertical: 24,
-    gap: 20,
-  },
+  screen: { flex: 1, backgroundColor: colors.ground },
+  content: { flexGrow: 1, width: '100%', maxWidth: 620, alignSelf: 'center', gap: space.lg, paddingHorizontal: gutter },
 })

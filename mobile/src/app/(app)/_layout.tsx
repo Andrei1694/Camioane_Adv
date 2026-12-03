@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router'
+import AppNavigator from '../../auth/AppNavigator'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { useQuery } from '@tanstack/react-query'
 import Button from '../../components/Button'
@@ -11,7 +11,7 @@ import { appRoles, roleLabels } from '../../lib/user'
 import type { User } from '../../lib/user'
 
 const previewUser: User = {
-  id: 'local-preview', email: 'admin', role: 'OPERATOR', displayName: 'Operator preview',
+  id: 'local-preview', email: 'admin', role: 'OPERATOR', displayName: 'Previzualizare operator',
   phone: null, status: 'ACTIVE', createdAt: new Date().toISOString(), lastLoginAt: null,
 }
 
@@ -28,20 +28,20 @@ function VerifiedApp({ revision }: { revision: number }) {
   if (current.isPending || (!current.isFetchedAfterMount && !current.isError)) {
     return (
       <View style={styles.centered} accessibilityLiveRegion="polite">
-        <ActivityIndicator color={colors.primary} />
-        <Text style={styles.body}>Signing in…</Text>
+        <ActivityIndicator color={colors.tint} />
+        <Text style={styles.body}>Se verifică sesiunea…</Text>
       </View>
     )
   }
 
   if (!current.data) {
     return (
-      <Screen>
-        <Text style={styles.title} accessibilityRole="header">Could not verify your session</Text>
+      <Screen standalone>
+        <Text style={styles.title} accessibilityRole="header">Sesiunea nu a putut fi verificată</Text>
         <Text style={styles.error} accessibilityRole="alert">{errorMessage(current.error)}</Text>
         <View style={styles.actions}>
-          <Button variant="primary" label={current.isFetching ? 'Checking…' : 'Retry'} disabled={current.isFetching} onPress={() => void current.refetch()} />
-          <Button label="Sign out" onPress={() => signOut()} />
+          <Button variant="filled" label={current.isFetching ? 'Se verifică…' : 'Reîncearcă'} disabled={current.isFetching} onPress={() => void current.refetch()} />
+          <Button label="Ieși din cont" onPress={() => signOut()} />
         </View>
       </Screen>
     )
@@ -50,20 +50,19 @@ function VerifiedApp({ revision }: { revision: number }) {
   const user = current.data
   if (!appRoles.includes(user.role)) {
     return (
-      <Screen>
-        <Text style={styles.title} accessibilityRole="header">This app is for drivers and operators</Text>
+      <Screen standalone>
+        <Text style={styles.title} accessibilityRole="header">Cont fără acces la aplicație</Text>
         <Text style={styles.body}>
-          You're signed in as {user.email} with the {roleLabels[user.role]} role. Ask an administrator for a driver or
-          operator account, or use the web dashboard.
+          Ești autentificat cu {user.email}, cu rolul {roleLabels[user.role]}. Cere administratorului acces la aplicație.
         </Text>
-        <Button label="Sign out" onPress={() => signOut()} />
+        <Button label="Ieși din cont" onPress={() => signOut()} />
       </Screen>
     )
   }
 
   return (
     <UserContext.Provider value={user}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+      <AppNavigator />
     </UserContext.Provider>
   )
 }
@@ -75,7 +74,7 @@ export default function AppLayout() {
   if (preview) {
     return (
       <UserContext.Provider key={revision} value={previewUser}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface } }} />
+        <AppNavigator />
       </UserContext.Provider>
     )
   }
@@ -96,15 +95,15 @@ const styles = StyleSheet.create({
   },
   title: {
     ...type.title,
-    color: colors.text,
+    color: colors.ink,
   },
   body: {
     ...type.body,
-    color: colors.text,
+    color: colors.ink,
   },
   error: {
     ...type.body,
-    color: colors.danger,
+    color: colors.fault,
   },
   actions: {
     gap: 12,

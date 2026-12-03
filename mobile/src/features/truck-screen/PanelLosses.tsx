@@ -19,5 +19,5 @@ export default function PanelLosses({ profile }: { profile: TruckProfile }) {
 }
 
 const styles = StyleSheet.create({
-  group: { gap: 4 }, muted: { ...type.meta, color: colors.muted }, error: { ...type.body, color: colors.danger },
+  group: { gap: 4 }, muted: { ...type.meta, color: colors.inkMuted }, error: { ...type.body, color: colors.fault },
 })

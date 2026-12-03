@@ -194,7 +194,7 @@ Source advertisements may be 1920 × 1080, but must be adapted to each region's 
 
 ## HDMI placement and calibration
 
-For the playlist, use **Calibrare ecrane** in the phone app ([how it works](../mobile/README.md#screen-calibration)): it saves one rectangle per physical panel, draws each panel's outline natively and converts clips to those positions. The single X/Y/scale and the placement controls described below belonged to the phone's direct HDMI test, which was removed on 2026-12-03 after the playlist worked on the truck. They are kept as a record. The calibration grid remains in **Calibrare ecrane** as **Grilă**.
+After sign-in, open **Calibrare ecrane** from the **Playlist HDMI** home screen ([how it works](../mobile/README.md#screen-calibration)): it saves one rectangle per physical panel, draws each panel's outline natively and converts clips to those positions. The single X/Y/scale and the placement controls described below belonged to the phone's direct HDMI test, which was removed on 2026-12-03 after the playlist worked on the truck. They are kept as a record. The calibration grid remains in **Calibrare ecrane** as **Grilă**.
 
 On the truck, with **Cadre** showing, check every panel for its own name, the whole white border, all yellow corners, a round circle and no magenta stripes. Record the HDMI mode, the offered modes, the final rectangles and a photo of each panel here, and confirm in the app only then.
 

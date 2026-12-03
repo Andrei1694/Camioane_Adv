@@ -18,7 +18,7 @@
     "android": {
       "package": "com.camioane.driver",
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
+        "backgroundColor": "#104b3d",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
@@ -31,11 +31,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff"
+          "backgroundColor": "#f3f5ef"
         }
       ],
       "expo-secure-store",
-      "expo-font",
       ["expo-image-picker", {
         "photosPermission": "Alege videoclipuri din Poze pentru playlistul HDMI.",
         "cameraPermission": false,

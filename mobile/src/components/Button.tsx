@@ -1,69 +1,31 @@
-import { Pressable, StyleSheet, Text } from 'react-native'
-import { colors, radius, touchTarget, type } from '../lib/theme'
+import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native'
+import Icon from './Icon'
+import type { IconName } from './Icon'
+import { colors, radius, space, touchTarget, type } from '../lib/theme'
 
 interface ButtonProps {
   label: string
   onPress: () => void
-  /** Primary is the screen's one main action. */
-  variant?: 'primary' | 'secondary'
+  variant?: 'filled' | 'tinted' | 'plain' | 'destructive'
+  icon?: IconName
+  pending?: boolean
   disabled?: boolean
 }
 
-export default function Button({ label, onPress, variant = 'secondary', disabled = false }: ButtonProps) {
-  const primary = variant === 'primary'
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        primary && styles.primary,
-        pressed && (primary ? styles.primaryPressed : styles.pressed),
-        disabled && styles.disabled,
-      ]}
-    >
-      <Text style={[styles.label, primary && styles.primaryLabel, disabled && styles.disabledLabel]}>{label}</Text>
-    </Pressable>
-  )
+export default function Button({ label, onPress, variant = 'tinted', icon, pending, disabled }: ButtonProps) {
+  const inactive = !!(disabled || pending)
+  const color = inactive ? colors.inkMuted : variant === 'filled' ? colors.onTint : variant === 'destructive' ? colors.fault : colors.tint
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: inactive, busy: !!pending }}
+    disabled={inactive} onPress={onPress} style={({ pressed }) => [styles.base, styles[variant], inactive && styles.inactive, pressed && styles.pressed]}>
+    {pending ? <ActivityIndicator color={color} /> : icon ? <Icon name={icon} color={color} size={18} /> : null}
+    <Text style={[styles.label, { color }]}>{label}</Text>
+  </Pressable>
 }
 
 const styles = StyleSheet.create({
-  button: {
-    minHeight: touchTarget,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.controlBorder,
-    borderRadius: radius.control,
-    backgroundColor: colors.surface,
-  },
-  pressed: {
-    backgroundColor: colors.hover,
-  },
-  primary: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary,
-  },
-  primaryPressed: {
-    borderColor: colors.primaryPressed,
-    backgroundColor: colors.primaryPressed,
-  },
-  disabled: {
-    borderColor: colors.border,
-    backgroundColor: colors.hover,
-  },
-  label: {
-    ...type.label,
-    color: colors.text,
-  },
-  primaryLabel: {
-    color: colors.surface,
-  },
-  disabledLabel: {
-    color: colors.muted,
-  },
+  base: { minHeight: touchTarget, minWidth: touchTarget, paddingVertical: 10, paddingHorizontal: space.md, borderRadius: radius.control,
+    flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: space.sm },
+  label: { ...type.label, textAlign: 'center', flexShrink: 1 },
+  filled: { backgroundColor: colors.tint }, tinted: { backgroundColor: colors.tinted },
+  plain: {}, destructive: { backgroundColor: colors.surface }, inactive: { backgroundColor: colors.pressed }, pressed: { opacity: 0.72 },
 })

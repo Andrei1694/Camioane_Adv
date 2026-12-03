@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import type { Ref } from 'react'
-import { Image, StyleSheet, Text, TextInput, View } from 'react-native'
+import { StyleSheet, Text, TextInput, View } from 'react-native'
 import type { TextInputInstance, TextInputProps } from 'react-native'
 import { useMutation } from '@tanstack/react-query'
+import Mark from '../components/Mark'
 import Button from '../components/Button'
 import Screen from '../components/Screen'
 import { signIn, signInOffline, useSession } from '../auth/session'
@@ -45,25 +46,24 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen>
+    <Screen standalone>
       <View style={styles.heading}>
-        <Image source={require('../../assets/splash-icon.png')} style={styles.mark} accessibilityIgnoresInvertColors />
-        <Text style={styles.title} accessibilityRole="header">Sign in</Text>
+        <Mark />
+        <Text style={styles.title} accessibilityRole="header">Autentificare</Text>
         <Text style={styles.description}>
           {__DEV__
-            ? 'Use admin / admin for a local preview, or sign in with your account.'
-            : 'Use the driver or operator account provided by your administrator.'}
+            ? 'Intră cu propriul cont sau folosește admin / admin pentru previzualizarea locală.'
+            : 'Folosește contul primit de la administrator.'}
         </Text>
       </View>
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
       {message ? <Text style={styles.message} accessibilityLiveRegion="polite">{message}</Text> : null}
       <Field
         ref={emailInput}
-        label={__DEV__ ? 'Email or preview user' : 'Email'}
+        label={__DEV__ ? 'E-mail sau utilizator local' : 'E-mail'}
         error={errors.email}
         value={email}
         editable={!login.isPending}
-        autoFocus
         autoCapitalize="none"
         autoCorrect={false}
         autoComplete="email"
@@ -76,7 +76,7 @@ export default function SignInScreen() {
       />
       <Field
         ref={passwordInput}
-        label="Password"
+        label="Parolă"
         error={errors.password}
         value={password}
         editable={!login.isPending}
@@ -90,7 +90,7 @@ export default function SignInScreen() {
         onChangeText={(text) => { setPassword(text); setErrors((old) => ({ ...old, password: undefined })) }}
       />
       {failure ? <Text style={styles.failure} accessibilityRole="alert" accessibilityLiveRegion="assertive">{failure}</Text> : null}
-      <Button variant="primary" label={login.isPending ? 'Signing in…' : 'Sign in'} disabled={login.isPending} onPress={() => void submit()} />
+      <Button variant="filled" label={login.isPending ? 'Se verifică…' : 'Intră în cont'} pending={login.isPending} onPress={() => void submit()} />
     </Screen>
   )
 }
@@ -123,39 +123,34 @@ function Field({ label, error, ref, editable = true, onFocus, onBlur, ...input }
 
 const styles = StyleSheet.create({
   heading: {
-    gap: 8,
-    marginTop: 24,
-  },
-  mark: {
-    width: 64,
-    height: 64,
-    marginBottom: 8,
+    gap: 16,
+    marginVertical: 24,
   },
   title: {
     ...type.title,
-    color: colors.text,
+    color: colors.ink,
   },
   description: {
     ...type.body,
-    color: colors.muted,
+    color: colors.inkMuted,
   },
   notice: {
     ...type.body,
     padding: 12,
     borderRadius: radius.control,
-    color: colors.text,
-    backgroundColor: colors.frame,
+    color: colors.ink,
+    backgroundColor: colors.tinted,
   },
   message: {
     ...type.body,
-    color: colors.text,
+    color: colors.ink,
   },
   field: {
     gap: 8,
   },
   label: {
     ...type.label,
-    color: colors.text,
+    color: colors.ink,
   },
   input: {
     ...type.input,
@@ -163,26 +158,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     borderWidth: 1,
-    borderColor: colors.controlBorder,
+    borderColor: colors.outline,
     borderRadius: radius.control,
-    color: colors.text,
+    color: colors.ink,
     backgroundColor: colors.surface,
   },
   inputFocused: {
-    borderColor: colors.focus,
+    borderColor: colors.tint,
   },
   inputInvalid: {
-    borderColor: colors.danger,
+    borderColor: colors.fault,
   },
   inputDisabled: {
-    backgroundColor: colors.hover,
+    backgroundColor: colors.pressed,
   },
   fieldError: {
     ...type.meta,
-    color: colors.danger,
+    color: colors.fault,
   },
   failure: {
     ...type.body,
-    color: colors.danger,
+    color: colors.fault,
   },
 })

@@ -95,6 +95,7 @@ The owner photographed the car's screens at an auto-wash while testing video and
 What the photos suggest, none of it confirmed:
 
 - **The phone-to-HDMI path reaches the screens.** Both the phone's mirrored interface (01) and test videos (02–07) appear on the panels.
+- **The phone's picture can light all three faces at full height.** In video 1 the mirrored picture first lit only a low band. After the owner zoomed in with two fingers, it filled the full 200 cm height of the left side, rear and right side as one continuous picture. Only the last 74–80 cm of the right side stayed dark. The source was system mirroring, not the Camioane player, and the video doesn't show where each face reads the HDMI frame.
 - **Only the lower part of each screen is lit.** On the rear screen the lit region is roughly 40–45% of the screen's height, and the vertical tape in photos 08 and 09 reads about 86 cm, against 200 cm for the screen.
 - **App-side cause confirmed in the old players:** centred aspect-fit scaled a 2304 × 512 composite in a 1920 × 1080 mode to about 1920 × 427 and moved it about 327 rows down. Its 49 px gap became about 41 px. Photos 05 and 07 show the same geometry with different content: on the rear panel, a lit block at approximately x 0–389, a 41 px gap, then a strip at x 430–512, rows 287–511. That repeated geometry points to the playback pipeline. The actual negotiated mode and TB60 offsets/scaling were not recorded, so these photos do not establish the exact controller transform. The updated players remove automatic fit/centring and expose calibration.
 - **The horizontal offsets are also unverified for HDMI.** The editor places its copies at x = 0, 1024 and 1585 (from the ViPlex photos), and `contain` centres each copy inside its region. ViPlex was not involved in HDMI playback, so these positions do not necessarily match where the TB60 reads each physical screen from the HDMI frame. The [photo measurements](#photo-measurements), remeasured on 2026-11-29, support contiguous panels from x 0 (Version B), with the rear at 1024.
@@ -121,6 +122,7 @@ Read from the photos on 2026-11-26. Tape readings are measured; sizes taken from
 | 14 | LED close-up | LED spacing of 28.8 photo pixels against 70.8 photo pixels per tape centimetre: about 4.05 mm ± 4%. |
 | 15, 14 | Bottom edge of a lit screen | Dark square about 25 × 25 cm. |
 | Video 1 (read 2026-12-01) | Right side, mirrored phone screen | Last lit pixels about 220–226 cm from the rear corner, so about 74–80 cm dark at the cab end. Estimated from perspective in two frames, about ±5 cm. |
+| Video 1 (read 2026-12-02) | All three faces, after the owner zoomed in | The picture fills the full 200 cm height of the left side, rear and right side. The left side is lit to its cab end. |
 | Video 2 (read 2026-12-01) | Left side | Lit across its full width and height by one landscape picture. The panel above the cab is dark. The source of the picture was not recorded. |
 
 What these suggest, inferred and unconfirmed:

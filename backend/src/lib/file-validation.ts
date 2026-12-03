@@ -16,6 +16,11 @@ export const fileUploadTypes: UploadTypes = {
   message: 'Only JPEG, PNG, WebP, MP4, and MOV files are allowed',
 };
 
+export const videoUploadTypes: UploadTypes = {
+  types: new Set(['video/mp4', 'video/quicktime']),
+  message: 'Only MP4 and MOV campaign videos are allowed',
+};
+
 export function isVideoMimeType(mimeType: string) {
   return mimeType === 'video/mp4' || mimeType === 'video/quicktime';
 }

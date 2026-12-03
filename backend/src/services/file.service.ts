@@ -24,6 +24,7 @@ function publicFile(file: UploadedFile) {
     size: file.size,
     createdAt: file.createdAt,
     durationSeconds: file.durationSeconds,
+    ...(file.campaignPublishedAt && { campaignPublishedAt: file.campaignPublishedAt }),
     downloadUrl: `/files/${file.id}/download`,
   };
 }
@@ -44,19 +45,35 @@ async function transaction<T>(action: (tx: Prisma.TransactionClient) => Promise<
   }
 }
 
-export async function accessScope(tx: Prisma.TransactionClient, actor: SessionIdentity) {
+async function fileRole(tx: Prisma.TransactionClient, actor: SessionIdentity) {
   const current = await tx.user.findUnique({
     where: { id: actor.id },
     select: { id: true, sessionVersion: true, status: true, role: true },
   });
   if (!current || current.status !== 'ACTIVE' || current.sessionVersion !== actor.sessionVersion) throw new AppError(401, 'Unauthorized');
-  const admin = current.role.name === 'ADMIN' && isRoleValid(current.role);
-  return admin ? {} : { ownerId: current.id };
+  return isRoleValid(current.role) ? current.role.name : null;
 }
 
-export async function accessibleFile(actor: SessionIdentity, id: string) {
+// Editing, deleting, and preparing previews always use the original owner/admin permissions.
+export async function accessScope(tx: Prisma.TransactionClient, actor: SessionIdentity) {
+  return await fileRole(tx, actor) === 'ADMIN' ? {} : { ownerId: actor.id };
+}
+
+type FileRole = Awaited<ReturnType<typeof fileRole>>;
+
+function isFleetStaff(role: FileRole) {
+  return role === 'ADMIN' || role === 'DRIVER' || role === 'OPERATOR';
+}
+
+function readScope(role: FileRole, actor: SessionIdentity): Prisma.UploadedFileWhereInput {
+  if (role === 'ADMIN') return {};
+  if (isFleetStaff(role)) return { OR: [{ ownerId: actor.id }, { campaignPublishedAt: { not: null } }] };
+  return { ownerId: actor.id };
+}
+
+export async function accessibleFile(actor: SessionIdentity, id: string, allowFleetDownload = false) {
   return transaction(async (tx) => {
-    const scope = await accessScope(tx, actor);
+    const scope = allowFleetDownload ? readScope(await fileRole(tx, actor), actor) : await accessScope(tx, actor);
     const file = await tx.uploadedFile.findFirst({ where: { id, ...scope, deleting: false } });
     if (!file) throw new AppError(404, 'File not found');
     return file;
@@ -83,7 +100,7 @@ async function probeStoredVideo(provider: FileStorage, key: string, ffprobePath:
 
 export function createFileService(storage: FileStorageRegistry, ffprobePath: string) {
   return {
-    async create(actor: SessionIdentity, upload: StoredUpload) {
+    async create(actor: SessionIdentity, upload: StoredUpload, campaignUpload = false) {
       const provider = storage.get(upload.provider);
       try {
         // Reject unreadable videos before saving metadata; the catch deletes the object.
@@ -93,6 +110,7 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
           return tx.uploadedFile.create({
             data: {
               ownerId: actor.id,
+              campaignUpload,
               storageProvider: upload.provider,
               storageKey: upload.key,
               originalName: upload.originalName,
@@ -109,12 +127,16 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
       }
     },
 
-    async list(actor: SessionIdentity, pagination: FilePagination) {
+    async list(actor: SessionIdentity, pagination: FilePagination, fleet = false) {
       return transaction(async (tx) => {
-        const where = { ...await accessScope(tx, actor), deleting: false };
+        const role = await fileRole(tx, actor);
+        if (fleet && !isFleetStaff(role)) throw new AppError(403, 'Fleet staff access is required');
+        const where: Prisma.UploadedFileWhereInput = fleet
+          ? { deleting: false, campaignPublishedAt: { not: null }, submissions: { some: { status: 'APPROVED' } } }
+          : { deleting: false, AND: [readScope(role, actor), { OR: [{ campaignUpload: false }, { campaignPublishedAt: { not: null } }] }] };
         const files = await tx.uploadedFile.findMany({
           where,
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          orderBy: [fleet ? { campaignPublishedAt: 'desc' } : { createdAt: 'desc' }, { id: 'desc' }],
           take: pagination.limit,
           skip: pagination.offset,
         });
@@ -124,7 +146,7 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
     },
 
     async download(actor: SessionIdentity, id: string) {
-      const file = await accessibleFile(actor, id);
+      const file = await accessibleFile(actor, id, true);
       try {
         const body = await storage.get(file.storageProvider).open(file.storageKey);
         return { file: publicFile(file), body };

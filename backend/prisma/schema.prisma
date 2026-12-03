@@ -214,23 +214,26 @@ model BillingProfile {
 }
 
 model UploadedFile {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  ownerId         String?  @db.Uuid
-  owner           User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
-  storageProvider String
-  storageKey      String
-  originalName    String
-  mimeType        String
-  size            Int
-  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  id                  String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  ownerId             String?              @db.Uuid
+  owner               User?                @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  storageProvider     String
+  storageKey          String
+  originalName        String
+  mimeType            String
+  size                Int
+  createdAt           DateTime             @default(now()) @db.Timestamptz(3)
+  durationSeconds     Float?
+  deleting            Boolean              @default(false)
+  campaignUpload      Boolean              @default(false)
+  campaignPublishedAt DateTime?            @db.Timestamptz(3)
+  submissions         CampaignSubmission[]
+  preview             FilePreview?
 
   @@unique([storageProvider, storageKey])
   @@index([ownerId, createdAt, id])
   @@index([createdAt, id])
-  durationSeconds Float?
-  deleting        Boolean @default(false)
-  submissions     CampaignSubmission[]
-  preview         FilePreview?
+  @@index([campaignPublishedAt, id])
 }
 
 enum FilePreviewStatus {

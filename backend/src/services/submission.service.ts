@@ -95,6 +95,8 @@ export async function createSubmission(actor: SessionIdentity, input: Submission
         const changed = await tx.campaignPromotion.updateMany({ where: { userId: actor.id, usedMinor: promotion.usedMinor }, data: { usedMinor: { increment: creditAppliedMinor } } });
         if (changed.count !== 1) throw new AppError(409, conflict);
       }
+      // Also classify files submitted by clients that uploaded through the original file endpoint.
+      await tx.uploadedFile.updateMany({ where: { id: input.fileId, campaignUpload: false }, data: { campaignUpload: true } });
       const saved = await tx.campaignSubmission.create({ data: {
         ownerId: actor.id, fileId: input.fileId, requestKey: input.requestKey, requestHash, name: input.name,
         product: input.product, route: input.route, targeting: input.product === 'Plus' ? input.targeting : null,
@@ -141,6 +143,9 @@ export function updateSubmissionStatus(actor: SessionIdentity, id: string, input
     const result = await tx.campaignSubmission.updateMany({ where: { id, version: input.version },
       data: { status: input.status, version: { increment: 1 } } });
     if (result.count !== 1) throw new AppError(409, conflict);
+    if (input.status === 'APPROVED') {
+      await tx.uploadedFile.update({ where: { id: current.fileId }, data: { campaignPublishedAt: new Date(), campaignUpload: true } });
+    }
     const updated = await tx.campaignSubmission.findUnique({ where: { id }, include: publicInclude });
     if (!updated) throw new AppError(404, 'Campaign not found');
     return publicSubmission(updated);

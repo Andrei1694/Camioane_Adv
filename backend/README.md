@@ -286,7 +286,7 @@ tokens remain deferred; see [User and roles](ENTITIES.md#user-and-roles).
 
 ## Uploaded files
 
-Send exactly one nonempty file in the multipart field `file`, with no additional fields. The API accepts JPEG, PNG, WebP, and MP4, identified from a bounded 4100-byte content sample using `file-type`. The client-declared MIME type and filename extension do not determine acceptance. This detects format signatures only; MP4 uploads are then checked with `ffprobe` (see [Video probing](#video-probing)). Neither check enforces limits on codecs, dimensions, duration, or suitability for a controller, because those constraints aren't decided yet. There is no transcoding or campaign approval workflow in this API.
+Send exactly one nonempty file in the multipart field `file`, with no additional fields. The API accepts JPEG, PNG, WebP, and MP4, identified from a bounded 4100-byte content sample using `file-type`. The client-declared MIME type and filename extension do not determine acceptance. This detects format signatures only; MP4 uploads are then checked with `ffprobe` (see [Video probing](#video-probing)). Neither check enforces limits on codecs, dimensions, duration, or suitability for a controller, because those constraints aren't decided yet. The campaign form uses the dedicated video upload described under campaign submissions.
 
 ```sh
 curl -H "Authorization: Bearer <accessToken>" -F "file=@advertisement.mp4" http://localhost:3000/files
@@ -683,7 +683,7 @@ on first use of this new flow. This is per account, not per payment card or pers
 email confirmation and anti-multiple-account eligibility are not implemented.
 If the credit covers the budget: UNDER_REVIEW / CREDIT_COVERED. Otherwise:
 AWAITING_PAYMENT / PENDING, with the displayed credit allocated to that request.
-No Stripe charge is made. Cancellation, automatic credit restoration, approval,
+No Stripe charge is made. Cancellation, automatic credit restoration,
 fiscal invoice issuance and scheduler allocation are separate integrations.
 
 Pricing is 5 bani/second Start, 10 bani/second Plus; server duration rounds upward
@@ -807,11 +807,13 @@ is checked inside a serializable transaction; stale versions return 409.
 Repeating the current status with its current version is a no-op.
 
 DELETED is a reversible status, not physical deletion: records and files stay
-in history and an administrator may approve/reject again. Review actions do
-not confirm payments, launch playback, refund/reallocate promotional credit
-or modify the legacy calendar Campaign records. Existing submission retries
+in history and an administrator may approve/reject again. Approving a request publishes its video to Fișiere and the fleet. Payment, promotional credit and calendar drafts are separate. Existing submission retries
 remain idempotent and return the latest record. Website list/status consumers
 accept and display the new states.
+
+Website campaign videos are uploaded as a single MP4 or MOV to `POST /files/campaign`. They remain accessible to the owner and administrator for review but do not appear in the file list before approval. Direct `POST /files` uploads appear immediately. Approval records a publication time on the original file in the same transaction as the status change. One file shared by multiple campaigns appears once. Published files in `GET /files` carry `campaignPublishedAt`. An active Driver, Operator or Administrator role can list approved campaign videos across both routes using `GET /files/fleet?limit=100&offset=0`, newest approval first, and download the published originals. Other users retain access to their own files. Changing a published campaign's status does not recall copies from phones.
+
+Apply migration `20261203123000_publish_approved_campaign_videos` before updating the clients. It classifies earlier uploads with submission links, uses the last update of existing approved requests as their initial publication time, and leaves unlinked historical uploads in the ordinary library.
 
 Submission file responses now include the original byte size, FFprobe
 durationSeconds (nullable for legacy files), and preview metadata

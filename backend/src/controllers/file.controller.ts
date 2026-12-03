@@ -13,11 +13,19 @@ function actor(res: FileResponse) {
 }
 
 export function createFileController(service: FileService) {
-  return {
-    async create(req: Request, res: FileResponse) {
+  function upload(campaignUpload: boolean) {
+    return async function create(req: Request, res: FileResponse) {
       if (!req.file?.storedFile) throw new AppError(400, 'Provide one file in the file field');
-      const file = await service.create(actor(res), req.file.storedFile);
+      const file = await service.create(actor(res), req.file.storedFile, campaignUpload);
       res.status(201).json({ file });
+    };
+  }
+  return {
+    create: upload(false),
+    createCampaignVideo: upload(true),
+
+    async fleet(req: Request, res: FileResponse) {
+      res.json(await service.list(actor(res), parseFilePagination(req.query), true));
     },
 
     async list(req: Request, res: FileResponse) {

@@ -7,6 +7,7 @@ import { Prisma } from '../generated/prisma/client.ts';
 import type { UploadedFile } from '../generated/prisma/client.ts';
 import { AppError } from '../lib/app-error.ts';
 import { InvalidVideoError, probeVideo } from '../lib/ffmpeg.ts';
+import { isVideoMimeType } from '../lib/file-validation.ts';
 import { prisma } from '../lib/prisma.ts';
 import { isRoleValid } from '../lib/role.ts';
 import { StorageNotFoundError } from '../storage/file-storage.ts';
@@ -86,7 +87,7 @@ export function createFileService(storage: FileStorageRegistry, ffprobePath: str
       const provider = storage.get(upload.provider);
       try {
         // Reject unreadable videos before saving metadata; the catch deletes the object.
-        const video = upload.mimeType === 'video/mp4' ? await probeStoredVideo(provider, upload.key, ffprobePath) : null;
+        const video = isVideoMimeType(upload.mimeType) ? await probeStoredVideo(provider, upload.key, ffprobePath) : null;
         const file = await transaction(async (tx) => {
           await accessScope(tx, actor);
           return tx.uploadedFile.create({

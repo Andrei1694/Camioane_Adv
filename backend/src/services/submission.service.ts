@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.ts';
 import { AppError } from '../lib/app-error.ts';
 import { serializable } from '../lib/transaction.ts';
 import { isRoleValid } from '../lib/role.ts';
+import { isVideoMimeType } from '../lib/file-validation.ts';
 import type { SubmissionInput, SubmissionQuoteInput, SubmissionStatusInput } from '../lib/submission-validation.ts';
 import type { SessionIdentity } from '../types/user.ts';
 const conflict = 'The account or campaign changed. Please retry.';
@@ -25,7 +26,7 @@ function localNow() {
 async function quote(tx: Prisma.TransactionClient, actor: SessionIdentity, input: SubmissionQuoteInput) {
   await access(tx, actor);
   const file = await tx.uploadedFile.findFirst({ where: { id: input.fileId, ownerId: actor.id, deleting: false } });
-  if (!file || file.mimeType !== 'video/mp4') throw new AppError(404, 'Your video was not found');
+  if (!file || !isVideoMimeType(file.mimeType)) throw new AppError(404, 'Your video was not found');
   if (!file.durationSeconds || !Number.isFinite(file.durationSeconds)) throw new AppError(409, 'Upload this video again to validate its duration');
   const startDate = input.start.slice(0, 10);
   addDays(startDate, 0);
@@ -60,6 +61,15 @@ function publicSubmission(value: Prisma.CampaignSubmissionGetPayload<{ include: 
 }
 export function quoteSubmission(actor: SessionIdentity, input: SubmissionQuoteInput) {
   return serializable((tx) => quote(tx, actor, input), conflict);
+}
+export function getPromotionBalance(actor: SessionIdentity) {
+  return serializable(async (tx) => {
+    await access(tx, actor);
+    const promotion = await tx.campaignPromotion.findUnique({ where: { userId: actor.id } });
+    const grantMinor = promotion?.grantMinor ?? 5000;
+    const usedMinor = promotion?.usedMinor ?? 0;
+    return { currency: 'RON' as const, grantMinor, usedMinor, availableMinor: grantMinor - usedMinor };
+  }, conflict);
 }
 export async function createSubmission(actor: SessionIdentity, input: SubmissionInput) {
   const requestHash = createHash('sha256').update(JSON.stringify(input)).digest('hex');

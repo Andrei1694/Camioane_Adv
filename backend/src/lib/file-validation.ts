@@ -12,9 +12,13 @@ export interface UploadTypes {
 }
 
 export const fileUploadTypes: UploadTypes = {
-  types: new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4']),
-  message: 'Only JPEG, PNG, WebP, and MP4 files are allowed',
+  types: new Set(['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime']),
+  message: 'Only JPEG, PNG, WebP, MP4, and MOV files are allowed',
 };
+
+export function isVideoMimeType(mimeType: string) {
+  return mimeType === 'video/mp4' || mimeType === 'video/quicktime';
+}
 
 export const imageUploadTypes: UploadTypes = {
   types: new Set(['image/jpeg', 'image/png', 'image/webp']),

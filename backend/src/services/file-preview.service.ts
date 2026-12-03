@@ -1,6 +1,7 @@
 import type { FilePreview } from '../generated/prisma/client.ts';
 import { AppError } from '../lib/app-error.ts';
 import { prisma } from '../lib/prisma.ts';
+import { isVideoMimeType } from '../lib/file-validation.ts';
 import type { FileStorageRegistry } from '../storage/file-storage.ts';
 import type { SessionIdentity } from '../types/user.ts';
 import { accessibleFile, accessScope } from './file.service.ts';
@@ -21,7 +22,7 @@ export function createFilePreviewService(storage: FileStorageRegistry) {
         const scope = await accessScope(tx, actor);
         const current = await tx.uploadedFile.findFirst({ where: { id, ...scope } });
         if (!current || current.deleting) throw new AppError(404, 'File not found');
-        if (current.mimeType !== 'video/mp4' || !current.durationSeconds) throw new AppError(422, 'Only readable MP4 videos can be optimized');
+        if (!isVideoMimeType(current.mimeType) || !current.durationSeconds) throw new AppError(422, 'Only readable MP4 or MOV videos can be optimized');
         return tx.filePreview.upsert({ where: { fileId: id }, update: {}, create: { fileId: id } });
       });
       return publicPreview(preview);

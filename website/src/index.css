@@ -76,6 +76,11 @@ select {
   outline-offset: 3px;
 }
 
+/* Titlurile primesc focus pentru anunțarea paginii, fără un contur de control. */
+h1[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 /* Keep focused controls clear of the sticky header during keyboard navigation. */
 :where(a, button) {
   scroll-margin-block: 88px 16px;

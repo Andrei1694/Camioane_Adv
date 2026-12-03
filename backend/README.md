@@ -735,7 +735,7 @@ FilePreview stores a durable queue, progress, lease and private derivative
 location; UploadedFile remains the unchanged original and billing-duration
 source. Authenticated owner/active-admin endpoints (no body/query parameters):
 
-- POST /files/:id/preview → 202 { preview }; idempotently enqueue an MP4.
+- POST /files/:id/preview → 202 { preview }; idempotently enqueue an MP4 or MOV.
 - GET /files/:id/preview → { preview }.
 - GET /files/:id/preview/download → private video/mp4 when READY, otherwise 409.
 
@@ -776,6 +776,19 @@ time; the upload request limit documented above remains unchanged.
 Deployment requires the migration and a writable persistent storage volume;
 no production migration, variable change or deployment was performed locally.
 
+### MOV / QuickTime inputs
+
+The generic file upload additionally accepts content detected as
+`video/quicktime` (MOV), alongside `video/mp4`. Both video types follow the same
+seekable ffprobe validation, duration storage, preview queue and campaign quote
+validation. Client MIME/extension alone never authorizes an upload. FFmpeg's
+existing MP4 demuxer also handles MOV; local-file protocol restrictions remain.
+The stored/downloaded original retains its detected MIME and original bytes;
+the optimized preview is always `video/mp4` with H.264/yuv420p. HEVC and HDR
+inputs depend on the deployed FFmpeg decoder and tone-mapping support; corrupt,
+encrypted or unsupported streams can still fail. No schema migration or new
+environment variable is required for this format extension.
+
 
 ## Administrator campaign review
 
@@ -811,3 +824,23 @@ They covered authorization, validation, status changes, concurrent-version
 conflicts, soft deletion/restoration, original/preview retention, idempotent
 retries, actual media metadata and unchanged payment/promotion values.
 No production database migration or deployment was performed.
+
+
+## Advertiser account pages
+
+- `GET /campaign-submissions/promotion`: authenticated, no query parameters;
+  returns `{ promotion: { currency: "RON", grantMinor, usedMinor, availableMinor } }`.
+  This is the existing campaign promotion (default eligibility 5000 bani), read
+  without creating a grant or changing credit. It is separate from legacy EUR credits.
+- `PUT /users/me`: authenticated, body `{ displayName, phone }`. Phone is null or
+  international `+` format. Only the current active session's own name/phone can
+  change; email, role, status and password are rejected. Returns `{ user }`.
+- `DELETE /users/:id/billing-profiles/:profileId`: owner or active administrator;
+  JSON body `{ version }`, no query parameters. Returns `{ deleted: true }`;
+  stale versions return 409, missing/foreign profiles return 404 after access checks.
+  Removes the mirrored legacy company billing record when appropriate. Existing
+  campaign billing snapshots remain intact. No database migration is needed.
+
+Account campaigns use the existing paginated owner list and private campaign
+GET endpoint. Support tickets/chat, Stripe saved cards/invoices and notification
+preferences have no API yet; account wireframes must not claim to save or send them.

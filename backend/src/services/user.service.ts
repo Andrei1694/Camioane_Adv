@@ -5,6 +5,7 @@ import { Prisma } from '../generated/prisma/client.ts';
 import { AppError } from '../lib/app-error.ts';
 import { createAuthenticationData } from '../lib/jwt.ts';
 import { prisma } from '../lib/prisma.ts';
+import { requireSelfOrAdministrator } from '../lib/access.ts';
 import { isRoleValid } from '../lib/role.ts';
 import type { StorageLocation } from '../types/file.ts';
 import type { CreateUserData, PublicUser, RoleName, SessionIdentity, SessionUser, UpdateUserData, UserCredentials, UserWithRole } from '../types/user.ts';
@@ -37,6 +38,12 @@ export function publicUser(user: UserWithRole): PublicUser {
     role: user.role.name,
     avatar: user.avatar ? { url: `/users/${user.id}/avatar`, updatedAt: user.avatar.updatedAt } : null,
   };
+}
+export async function updateSelfProfile(actor: SessionIdentity, data: { displayName: string; phone: string | null }) {
+  return transaction(async (tx) => {
+    await requireSelfOrAdministrator(tx, actor, actor.id);
+    return publicUser(await tx.user.update({ where: { id: actor.id }, data: { displayName: data.displayName, phone: data.phone }, select: publicSelect }));
+  });
 }
 
 export async function loginUser(credentials: UserCredentials) {

@@ -1,8 +1,8 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../lib/app-error.ts';
-import { parseCreateUser, parseCredentials, parseRegistration, parseUpdateUser, parseUserId } from '../lib/user-validation.ts';
+import { parseCreateUser, parseCredentials, parseRegistration, parseUpdateUser, parseUserId, parseSelfProfile } from '../lib/user-validation.ts';
 import type { AvatarService } from '../services/avatar.service.ts';
-import { createUser, deleteUser, listUsers, loginUser, registerUser, updateUser } from '../services/user.service.ts';
+import { createUser, deleteUser, listUsers, loginUser, registerUser, updateUser, updateSelfProfile } from '../services/user.service.ts';
 import type { UserLocals } from '../types/user.ts';
 
 type UserResponse = Response<unknown, UserLocals>;
@@ -23,6 +23,10 @@ export async function register(req: Request, res: Response) {
 export function me(req: Request, res: UserResponse) {
   if (!res.locals.user) throw new AppError(401, 'Unauthorized');
   res.json({ user: res.locals.user });
+}
+export async function saveSelfProfile(req: Request, res: UserResponse) {
+  if (Object.keys(req.query).length) throw new AppError(400, 'Query parameters are not supported');
+  res.json({ user: await updateSelfProfile(actor(res), parseSelfProfile(req.body)) });
 }
 
 export async function list(req: Request, res: UserResponse) {

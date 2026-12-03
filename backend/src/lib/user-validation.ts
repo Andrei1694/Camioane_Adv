@@ -74,6 +74,11 @@ export function parseUpdateUser(body: unknown): UpdateUserData {
   if ('role' in data) update.role = parseRole(data.role);
   return { ...update, ...parseAccountFields(data) };
 }
+export function parseSelfProfile(body: unknown) {
+  const data = parseBody(body);
+  parse(allowedKeysSchema(['displayName', 'phone'], 'Only displayName and phone can be changed'), data);
+  return { displayName: parseDisplayName(data.displayName), phone: parse(phoneSchema, data.phone) };
+}
 
 export function isUserId(value: unknown): value is string {
   return userIdSchema.safeParse(value).success;

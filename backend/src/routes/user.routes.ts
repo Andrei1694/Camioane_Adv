@@ -4,7 +4,7 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { createAvatarController } from '../controllers/avatar.controller.ts';
 import * as billing from '../controllers/billing.controller.ts';
 import * as billingProfiles from '../controllers/billing-profile.controller.ts';
-import { create, createRemoveUser, list, login, me, register, update } from '../controllers/user.controller.ts';
+import { create, createRemoveUser, list, login, me, register, update, saveSelfProfile } from '../controllers/user.controller.ts';
 import { avatarMaxUploadBytes, renderAvatar } from '../lib/avatar-image.ts';
 import { imageUploadTypes } from '../lib/file-validation.ts';
 import { authenticate, requireAdmin, requireSelfOrAdmin } from '../middleware/authenticate.ts';
@@ -44,6 +44,7 @@ export function createUserRouter(storage: FileStorageRegistry, clientIpHeader: s
   router.post('/login', authLimiter, parseJson, login);
   router.post('/register', authLimiter, parseJson, register);
   router.get('/me', authenticate, me);
+  router.put('/me', authenticate, parseJson, saveSelfProfile);
   router.get('/', authenticate, requireAdmin, list);
   router.post('/', authenticate, requireAdmin, parseJson, create);
   router.patch('/:id', authenticate, requireAdmin, parseJson, update);
@@ -59,6 +60,7 @@ export function createUserRouter(storage: FileStorageRegistry, clientIpHeader: s
   router.get('/:id/billing-profiles', authenticate, requireSelfOrAdmin, billingProfiles.list);
   router.post('/:id/billing-profiles', authenticate, requireSelfOrAdmin, parseJson, billingProfiles.create);
   router.put('/:id/billing-profiles/:profileId', authenticate, requireSelfOrAdmin, parseJson, billingProfiles.update);
+  router.delete('/:id/billing-profiles/:profileId', authenticate, requireSelfOrAdmin, parseJson, billingProfiles.remove);
 
   return router;
 }

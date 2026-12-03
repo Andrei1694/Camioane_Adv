@@ -8,7 +8,7 @@ following the package-specific rules as well.
 
 ## Overview
 
-This is the **Camioane Driver** mobile app - an Expo (React Native) application for iOS, Android, and web. It serves drivers and operators of LED-screen trucks who run advertising campaigns. The app handles authentication, session management, and includes an HDMI video player for external display output. Backend APIs for route assignments, shifts, and fleet management don't exist yet.
+This is the **Camioane Driver** mobile app - an Expo (React Native) application for iOS, Android, and web. It serves drivers and operators of LED-screen trucks who run advertising campaigns. The app handles authentication and session management, calibrates the truck's three LED panels, and plays a prepared HDMI playlist on the truck screens. Backend APIs for route assignments, shifts, and fleet management don't exist yet.
 
 **Stack:** Expo SDK 58, React Native 0.88, React 19, TypeScript 6, Zustand, TanStack Query, Expo Router.
 
@@ -54,9 +54,9 @@ npm install <package>            # Add plain JS dependencies only
    - Browser development requires `EXPO_PUBLIC_API_BASE_URL` pointing to a backend that allows the exact page origin. Railway does not allow localhost origins.
 
 3. **Preview modes:**
-   - **Expo Go:** `npm start`, scan QR code (HDMI test unavailable)
+   - **Expo Go:** `npm start`, scan QR code (playlist and calibration unavailable)
    - **Browser:** `npm run web` at port 5173 (conflicts with admin dashboard port)
-   - **Development build:** `npm run build:ios|android -- --device` for HDMI test
+   - **Development build:** `npm run build:ios|android -- --device` for HDMI playback
 
 4. **Offline preview account:** In every build, Release included, `admin` / `admin` opens a local Operator preview with no backend token, so the app runs without Metro or the API. This is memory-only, blocks API calls, and never becomes a real credential. Only dev builds prefill and mention it on the sign-in screen.
 
@@ -86,7 +86,8 @@ npm install <package>            # Add plain JS dependencies only
   - `(app)/_layout.tsx`: Checks session, applies role gate, provides `UserContext`, keyed on `revision`
   - `sign-in.tsx`: Sign-in screen
   - `(app)/index.tsx`: Home screen (shows "assignments unavailable")
-  - `(app)/hdmi-test.tsx`: HDMI video player (dev builds only)
+  - `(app)/playlist.tsx`: Playlist HDMI (native builds only)
+  - `(app)/calibration.tsx`: Calibrare ecrane (native builds only)
 
 - **Data:** TanStack Query owns server data (never copy to Zustand)
   - `focusManager` rechecks session when app becomes active
@@ -94,7 +95,7 @@ npm install <package>            # Add plain JS dependencies only
 
 ### Native Integration: HDMI Player
 
-See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist-and-direct-hdmi) for how the negotiated frame, direct-test placement and calibrated playlist reach the physical panels.
+See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist) for how the negotiated frame and the calibrated playlist reach the physical panels.
 
 - **Location:** `modules/hdmi-player/` (local Expo module, autolinked)
 - **Config plugin:** `modules/hdmi-player/app.plugin.js` modifies native projects
@@ -123,13 +124,13 @@ See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#p
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
   `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
   `count`; an empty list clears playback, and Stop rewinds to item zero with black
-  output. Test and calibration pass the native login deadline. Playlists pass null.
+  output. Calibration passes the native login deadline. Playlists pass null.
   First playing/buffering holds the session until the playlist loses focus, including
   across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
   leaving then signs out. A 401 still ends playback immediately. List edits preserve the
   current item where possible and require Play again. Removal must await prepare
   or its detached error codes before deleting the permanent file. Session cleanup
-  never deletes playlist files. Keep the test's one-video API calls as `[uri]`.
+  never deletes playlist files.
 - HDMI placement defaults to top-left 1:1, with explicit pixel offsets and uniform
   scale; crop outside the frame, never auto-fit or centre. `setPlacement(id,x,y,scale)`
   validates integer offsets −4096…4096 and finite scale 0.1…4, and `setPattern(id,pattern,panels)`
@@ -150,13 +151,12 @@ See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#p
 - Expo and React Native pick any foreground-active scene when they present pickers or
   alerts, and the HDMI scene is one. `HdmiVideoController.present` sends them to the phone;
   keep that override, or the photo library can open on the truck.
-- `src/features/hdmi-placement/` stores X/Y/scale per phone (not account) in
-  `Paths.document/hdmi-placement.json`, with validated reads and serialized temporary-file
-  replacement (`localStorage` on web). It belongs to the HDMI test only: apply it after
-  start, before prepare, and live from the test controls. Playlists always play at
-  0,0 and 100%, because prepared clips are already in HDMI pixels. The grid stays in HDMI coordinates,
-  hides video, is never persisted, and clears on Stop/error/expiry. Keep conversions,
-  Version A regions and editor resolution settings independent of HDMI placement.
+- Playlists always call `setPlacement` with 0,0 and 100% after start, because prepared
+  clips are already in HDMI pixels. The calibration grid stays in HDMI coordinates,
+  hides video, is never persisted, and clears on Stop/error/expiry.
+- `src/features/screen/` keeps only the rendering the playlist reuses (`renderVideo`,
+  `screenLayout.ts`, `Preview`, `videoFiles`). The direct HDMI test and the
+  **Ecrane camioane** editor were removed on 2026-12-03.
 - iOS preflights every asset, uses `AVPlayerLooper` for one item and replenishes an
   `AVQueuePlayer` for several. Playlist files are readable after first unlock and
   their directory is excluded from backup during preparation. Android loops with
@@ -167,9 +167,9 @@ See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#p
   service. No notification permission prompt is shown; Android 13+ may hide the
   notification in the drawer if permission is denied. Locking Android may still
   blank HDMI: use the dim control and verify the actual phone/adapter combination.
-- `src/components/FilePicker.tsx` is shared with the screen editor (`actionLabel`,
-  `selectedIds`); `DimOverlay.tsx` is shared with the HDMI test. Web and Expo Go
-  show the unavailable state without attempting native playlist operations.
+- `src/components/FilePicker.tsx` (`actionLabel`, `selectedIds`) and `DimOverlay.tsx`
+  serve the playlist. Web and Expo Go show the unavailable state without attempting
+  native playlist operations.
 
 ### Cross-Platform Considerations
 - **Platform-specific files:** `.web.ts` modules override base `.ts` for browser (e.g., `storage.web.ts`)
@@ -198,7 +198,8 @@ src/
 │   └── (app)/              # Authenticated routes group
 │       ├── _layout.tsx     # Session check, role gate, UserContext provider
 │       ├── index.tsx       # Home screen
-│       └── hdmi-test.tsx   # HDMI player (lazy-loaded)
+│       ├── playlist.tsx    # Playlist HDMI
+│       └── calibration.tsx # Calibrare ecrane
 ├── auth/                   # Session management
 │   ├── session.ts          # Zustand store, sign-in/out, sync logic
 │   ├── storage.ts          # Secure store (native)
@@ -210,7 +211,6 @@ src/
 │   ├── screenBrightness.ts # Native dim/restore; screenBrightness.web.ts disables it on web
 │   ├── theme.ts            # Design tokens, type scale (from ../DESIGN.md)
 │   ├── user.ts             # User types, role validation
-│   ├── useHdmiTest.ts      # HDMI test hook
 │   └── useScreenDim.ts     # Dim overlay state and brightness lifecycle
 ├── components/             # Shared components
 │   ├── Button.tsx          # Button component

@@ -41,8 +41,7 @@
         "cameraPermission": false,
         "microphonePermission": false
       }],
-      "./modules/hdmi-player/app.plugin.js",
-      ["expo-asset", { "assets": ["./assets/flower.mp4", "./assets/truck_screen.mp4"] }]
+      "./modules/hdmi-player/app.plugin.js"
     ]
   }
 }

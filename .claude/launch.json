@@ -18,6 +18,12 @@
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "website"],
       "port": 5174
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": ["-c", "[ -s ~/.nvm/nvm.sh ] && . ~/.nvm/nvm.sh && nvm use 24 >/dev/null; exec npm run web --prefix mobile"],
+      "port": 5173
     }
   ]
 }

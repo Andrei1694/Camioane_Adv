@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { hdmiPlayer } from '../../../modules/hdmi-player'
-import type { HdmiStatus } from '../../../modules/hdmi-player'
+import type { HdmiPlacement, HdmiStatus } from '../../../modules/hdmi-player'
 import { holdSession, useSession } from '../../auth/session'
 import type { PlaylistItem, PlaylistStore } from './types'
-import { defaultPlacement } from '../hdmi-placement/placement'
 import type { Size } from '../truck-screen/profile'
 import { useProfileMode } from '../truck-screen/useProfileMode'
 
+// Prepared clips are already in HDMI pixels, so a playlist always plays at 0,0 and 100%.
+const playlistPlacement: HdmiPlacement = { x: 0, y: 0, scale: 1 }
 const initialStatus: HdmiStatus = { sessionId: '', display: null, playback: 'idle', error: null, index: null, count: 0,
-  video: null, placement: defaultPlacement, modes: [], pattern: 'off' }
+  video: null, placement: playlistPlacement, modes: [], pattern: 'off' }
 let nextSession = 0
 let nextWake = 0
 let cleanupWarning = ''
@@ -94,7 +95,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       if (!current.alive) return
       current.status = next
       setStatus(next)
-      await player.setPlacement(current.id, defaultPlacement.x, defaultPlacement.y, defaultPlacement.scale)
+      await player.setPlacement(current.id, playlistPlacement.x, playlistPlacement.y, playlistPlacement.scale)
       if (!current.alive) return
       current.ready = true
       setReady(true)

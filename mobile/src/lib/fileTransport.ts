@@ -1,7 +1,6 @@
 import { fetch } from 'expo/fetch'
-import { File, FileMode, UploadTask, UploadType } from 'expo-file-system'
+import { File, FileMode } from 'expo-file-system'
 import { allocateVideo, completeVideo, deleteVideo } from '../features/screen/videoFiles'
-import type { LocalVideo } from '../features/screen/types'
 
 export interface TransferOptions {
   signal: AbortSignal
@@ -40,18 +39,4 @@ export async function downloadVideo(url: string, name: string, options: Transfer
     await deleteVideo(video)
     throw error
   }
-}
-
-export async function uploadVideo(url: string, video: LocalVideo, options: TransferOptions) {
-  const task = new UploadTask(new File(video.uri), url, {
-    httpMethod: 'POST', uploadType: UploadType.MULTIPART, fieldName: 'file', mimeType: 'video/mp4',
-    headers: options.headers, signal: options.signal, sessionType: 'foreground',
-    onProgress: ({ bytesSent, totalBytes }) => options.onProgress?.(totalBytes > 0 ? Math.min(bytesSent / totalBytes, 1) : 0),
-  })
-  try {
-    const result = await task.uploadAsync()
-    let body: unknown
-    try { body = JSON.parse(result.body) } catch { /* The API decoder reports malformed responses. */ }
-    return { status: result.status, body }
-  } finally { task.release() }
 }

@@ -10,7 +10,7 @@ struct ScreenLayout: Decodable {
   let width: Double, height: Double, sourceWidth: Double, sourceHeight: Double
   let regions: [ScreenRectangle]
 
-  // Matches resolutionProblem in screenLayout.ts: H.264 needs even sides.
+  // Matches resolutionLimits in screenLayout.ts and outputSize in truck-screen/profile.ts: H.264 needs even sides.
   static func isSide(_ value: Double) -> Bool {
     value >= 64 && value <= 4096 && value.truncatingRemainder(dividingBy: 2) == 0
   }

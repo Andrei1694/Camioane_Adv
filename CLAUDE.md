@@ -94,7 +94,7 @@ Use Node.js 24+ and npm. Run each command from inside its package.
 - The Credits page (`src/pages/CreditsPage/`, admin-only at `/credits`) runs on the real `/credits` API. It leads with every pending purchase, oldest first: `creditsData.ts` pages through `GET /credits/purchases?status=PENDING`, because the API lists newest first, 100 at a time. Admins confirm (with an optional payment reference), mark failed or cancel each one in a review dialog, and adjust balances by hand. The ledger and purchase history page by 50 and filter by account; there is no endpoint listing every account's balance, so a balance shows only for the account picked. All its queries sit under `['credits', revision]`, which each action invalidates.
 - The route builder (`src/pages/RouteBuilderPage/`, admin-only at `/routes`) is lazy-loaded. It uses MapLibre GL with the Directions plugin and a public OSRM demo endpoint, configured through `VITE_MAP_STYLE_URL` and `VITE_ROUTING_API_URL`. Routes exist only on the client: there is no save API yet, and routing doesn't account for truck-specific restrictions.
 
-- Van-screen video (`admin/src/pages/ScreenVideoPage/`, admin-only at `/screen` and `/files/$fileId/screen`) previews and converts a local or stored MP4 into three copies on an editable canvas. Shared admin presets (`/screen-presets`) persist canvas dimensions, three regions and their framing, with version conflicts preserving local edits. `screenLayout.ts` holds the unconfirmed ViPlex Version A fallback (2304 × 512, all contain) and placement maths shared by preview and rendering; both consume the same layout. Conversion snapshots the layout/preset name and includes the name in the exported filename. Mobile doesn't use these presets: each phone saves its own output resolutions and scales the Version A regions to them (`mobile/src/features/screen/`). The browser uploads only the converted result as a new file; the original is unchanged. `RenderProgress` is shared with the editor from `src/components/`.
+- Van-screen video (`admin/src/pages/ScreenVideoPage/`, admin-only at `/screen` and `/files/$fileId/screen`) previews and converts a local or stored MP4 into three copies on an editable canvas. Shared admin presets (`/screen-presets`) persist canvas dimensions, three regions and their framing, with version conflicts preserving local edits. `screenLayout.ts` holds the unconfirmed ViPlex Version A fallback (2304 × 512, all contain) and placement maths shared by preview and rendering; both consume the same layout. Conversion snapshots the layout/preset name and includes the name in the exported filename. Mobile doesn't use these presets or Version A: its playlist composes each clip from the phone's calibration (`mobile/src/features/playlist/`). The browser uploads only the converted result as a new file; the original is unchanged. `RenderProgress` is shared with the editor from `src/components/`.
 - Truck-screen simulator (`admin/src/pages/SimulatorPage/`, admin-only at `/simulator` and `/files/$fileId/simulator`) plays Files MP4s on the three LED panels, flat and to measured scale, with a cabinet/module grid. It follows the truck's path: clip, HDMI picture, panel rectangles, one canvas pixel per LED. `truckScreen.ts` mirrors `mobile/src/features/truck-screen/profile.ts`, so keep both in step. Clips appear as the phone playlist's three copies or 1:1 (automatic for 2304 × 512 files). The HDMI frame and panel positions default to the unconfirmed Version B and are kept per browser in `camioane.simulator.v1`. `SimulatorGuide` and `SimulatorHelp` explain the page in plain Romanian; keep them true when behaviour changes.
 - Display playback (`admin/src/pages/DisplayPage/`, `/display` and `/files/$fileId/display`) is available to every signed-in role. A same-origin popup renders a React portal for muted, looping test-video or ordered-playlist playback, with two video elements for preloading, fullscreen controls, wake lock, live X/Y/scale and a calibration grid. IndexedDB keeps playlist manifests and video blobs per account in atomic transactions; placement lives in browser-wide localStorage. Leaving or changing sessions closes playback but keeps playlists. Files and successful screen conversions offer “Redă pe ecran”. Screen selection uses Window Management when available, otherwise users move the popup manually; HDMI mode selection belongs to the OS.
 
@@ -110,7 +110,7 @@ Use Node.js 24+ and npm. Run each command from inside its package.
   only copies matching the current calibration and fits are played, at 0,0 and 100%.
   Edits re-prepare and require Play;
   files are removed only after native readers detach. A started playlist holds local playback across token expiry until the
-  screen loses focus. Server requests stop at expiry. The HDMI test and calibration enforce the native deadline. iOS loops an AVQueuePlayer in background; Android 11+ uses a
+  screen loses focus. Server requests stop at expiry. Calibration enforces the native deadline. iOS loops an AVQueuePlayer in background; Android 11+ uses a
   display window context and a mediaPlayback foreground service. Android lock
   behaviour needs hardware verification; dim the phone instead if HDMI blanks.
   Rebuild the development app after native changes.
@@ -118,11 +118,10 @@ Use Node.js 24+ and npm. Run each command from inside its package.
   LED panel reads the HDMI frame. Panels are native (1024, 512 and 768 × 512, contiguous)
   until adjusted; the profile is unconfirmed until the owner confirms it on the truck with
   the native panels picture showing. Fitting uses the measured panel sizes in cm.
-- The HDMI test keeps per-phone X/Y/scale in `mobile/src/features/hdmi-placement/`.
-  Default is 1:1 at the top-left, cropping outside the negotiated HDMI frame. The test
-  provides live offsets/scale, offered modes, crop warnings and a fixed native calibration
-  grid. Apply saved placement after native start, before prepare; preserve editor canvas
-  geometry and uploaded files. The grid is session-only and clears on Stop/error/expiry.
+- Home offers only **Playlist HDMI** and **Calibrare ecrane**. The direct HDMI test and the
+  **Ecrane camioane** converter were removed on 2026-12-03; `mobile/src/features/screen/`
+  keeps only the rendering the playlist reuses. The calibration grid is session-only and
+  clears on Stop/error/expiry.
 - The home screen shows that route and shift assignments aren't available yet; there is no API for them.
 - `ios/` and `android/` are generated by `expo prebuild` or EAS, and Git ignores them.
 

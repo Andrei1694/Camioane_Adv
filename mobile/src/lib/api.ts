@@ -4,9 +4,8 @@ import { sessionSignal, signOut, useSession } from '../auth/session'
 import { isRole, isUserStatus } from './user'
 import type { Credentials, User } from './user'
 import type { FilePage, StoredFile } from './file'
-import { downloadVideo, uploadVideo } from './fileTransport'
+import { downloadVideo } from './fileTransport'
 import { deleteVideo } from '../features/screen/videoFiles'
-import type { LocalVideo } from '../features/screen/types'
 
 // Port of admin/src/lib/api.ts, limited to the endpoints this app uses.
 export class ApiError extends Error {
@@ -199,14 +198,6 @@ export const api = {
       if (result.video) await deleteVideo(result.video)
       throw error
     }
-  }),
-  uploadFile: (file: LocalVideo, options: TransferOptions) => transfer(options, async (context, signal) => {
-    const result = await uploadVideo(apiBase() + '/files', file, { ...options, signal, headers: { Authorization: 'Bearer ' + context.token } })
-    signal.throwIfAborted()
-    return settle(context, result.status, result.body, (value) => {
-      if (!record(value)) throw new ApiError(0, 'Răspunsul la salvare nu este valid.')
-      return decodeFile(value.file)
-    })
   }),
 }
 

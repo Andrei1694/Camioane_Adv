@@ -16,7 +16,7 @@ import org.json.JSONObject
 class ScreenEffect(json: String) : GlEffect {
   private val layout = JSONObject(json)
   init {
-    // Matches resolutionProblem in screenLayout.ts: H.264 needs even sides.
+    // Matches resolutionLimits in screenLayout.ts and outputSize in truck-screen/profile.ts: H.264 needs even sides.
     require(listOf("width", "height").all { layout.getDouble(it).let { side -> side in 64.0..4096.0 && side % 2.0 == 0.0 } })
     require(layout.getDouble("sourceWidth") > 0 && layout.getDouble("sourceHeight") > 0)
     require(layout.getJSONArray("regions").length() == 3)

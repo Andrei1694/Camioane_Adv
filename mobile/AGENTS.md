@@ -28,12 +28,11 @@ following the package-specific rules as well.
   fleet API yet, so the home screen says so instead of showing invented data.
   Read `../backend/README.md` and its source before connecting a feature; do not
   invent endpoints or response contracts.
-- The [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist-and-direct-hdmi) explains the separate geometry used by direct playback and prepared playlists.
-- The signed-in HDMI test plays one local video on an external display, with
-  phone controls only. It needs a development build; Expo Go and web show an
-  unavailable state. Native source and the iOS config plugin live in
-  `modules/hdmi-player/`, not the generated app folders. Playback belongs to the
-  focused test screen and stops on navigation or session changes.
+- The [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#phone-playlist) explains the geometry used by prepared playlists.
+- Signed-in Home offers **Playlist HDMI** and **Calibrare ecrane** only. The direct
+  HDMI test and the **Ecrane camioane** editor were removed on 2026-12-03. HDMI
+  needs a development or Release build; Expo Go and web show an unavailable state. Native source and the iOS config plugin
+  live in `modules/hdmi-player/`, not the generated app folders.
 - **Playlist HDMI** opens `/playlist`, implemented in `src/features/playlist/`.
   One ordered MP4 list per account lives at `Paths.document/hdmi-playlist/<userId>/`:
   `playlist.json` stores metadata, `videos/<id>.<mp4|mov|m4v>` the untouched originals
@@ -50,13 +49,13 @@ following the package-specific rules as well.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
   `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
   `count`; an empty list clears playback, and Stop rewinds to item zero with black
-  output. Test and calibration pass the native login deadline. Playlists pass null.
+  output. Calibration passes the native login deadline. Playlists pass null.
   First playing/buffering holds the session until the playlist loses focus, including
   across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
   leaving then signs out. A 401 still ends playback immediately. List edits preserve the
   current item where possible and require Play again. Removal must await prepare
   or its detached error codes before deleting the permanent file. Session cleanup
-  never deletes playlist files. Keep the test's one-video API calls as `[uri]`.
+  never deletes playlist files.
 - HDMI placement defaults to top-left 1:1, with explicit pixel offsets and uniform
   scale; crop outside the frame, never auto-fit or centre. `setPlacement(id,x,y,scale)`
   validates integer offsets −4096…4096 and finite scale 0.1…4, and `setPattern(id,pattern,panels)`
@@ -77,13 +76,9 @@ following the package-specific rules as well.
 - Expo and React Native pick any foreground-active scene when they present pickers or
   alerts, and the HDMI scene is one. `HdmiVideoController.present` sends them to the phone;
   keep that override, or the photo library can open on the truck.
-- `src/features/hdmi-placement/` stores X/Y/scale per phone (not account) in
-  `Paths.document/hdmi-placement.json`, with validated reads and serialized temporary-file
-  replacement (`localStorage` on web). It belongs to the HDMI test only: apply it after
-  start, before prepare, and live from the test controls. Playlists always play at
-  0,0 and 100%, because prepared clips are already in HDMI pixels. The grid stays in HDMI coordinates,
-  hides video, is never persisted, and clears on Stop/error/expiry. Keep conversions,
-  Version A regions and editor resolution settings independent of HDMI placement.
+- Playlists always call `setPlacement` with 0,0 and 100% after start, because prepared
+  clips are already in HDMI pixels. The calibration grid stays in HDMI coordinates,
+  hides video, is never persisted, and clears on Stop/error/expiry.
 - iOS preflights every asset, uses `AVPlayerLooper` for one item and replenishes an
   `AVQueuePlayer` for several. Playlist files are readable after first unlock and
   their directory is excluded from backup during preparation. Android loops with
@@ -94,28 +89,16 @@ following the package-specific rules as well.
   service. No notification permission prompt is shown; Android 13+ may hide the
   notification in the drawer if permission is denied. Locking Android may still
   blank HDMI: use the dim control and verify the actual phone/adapter combination.
-- `src/components/FilePicker.tsx` is shared with the screen editor (`actionLabel`,
-  `selectedIds`); `DimOverlay.tsx` is shared with the HDMI test. Web and Expo Go
-  show the unavailable state without attempting native playlist operations.
-- The home screen's **Truck screen video** button opens `/hdmi-test?sample=truck-screen`
-  with the bundled `assets/truck_screen.mp4` (2304 × 512) preselected. The regular
-  HDMI test keeps `flower.mp4`. Both samples wait for Play and survive cleanup;
-  only imported picker copies are deleted. Register bundled samples in `app.json`.
-- **Ecrane camioane** opens `/screen` (optional `fileId`) for local/saved MP4
-  selection, synchronized three-region preview, framing, conversion, upload and
-  HDMI handoff. Feature code lives in `src/features/screen/`; the local
-  `modules/screen-video/` module shares its compositor/effect between native
-  preview and export. Keep the exact dashboard geometry and centered contain/
-  cover calculations aligned. Output resolutions are a phone setting
-  (`useResolutions.ts`, `resolutionStorage.ts`/`.web.ts`), not the admin
-  `/screen-presets`: 2304 × 512 is built in, and `regionsFor` scales its region
-  edges to other sizes. `resolutionProblem` (even sides, 64–4096) must match the
-  checks in `ScreenComposition.swift` and `ScreenEffect.kt`. Web uses separate canvas/mediabunny modules.
-  Keep native videos on disk and use session/job IDs to reject stale events.
-  Foreground conversion keeps the screen awake; backgrounding, confirmed exit,
-  or a session change cancels unfinished work. Release readers before deleting
-  files. Upload retry reuses the result. HDMI takes a separate session-scoped
-  copy, waits for Play and must not delete the editor's result on return.
+- `src/components/` holds `FilePicker` (`actionLabel`, `selectedIds`), `DimOverlay` and
+  `RadioOption` for the playlist, and `PixelSteps` and `NumericField` for calibration.
+  Web and Expo Go show the unavailable state without attempting native playlist operations.
+- `src/features/screen/` keeps only the rendering the playlist reuses: `renderVideo`
+  (native through the local `modules/screen-video/` module, canvas/mediabunny on web),
+  `screenLayout.ts` (centred contain/cover `placement` and `resolutionLimits`), `Preview`
+  and `videoFiles`. `resolutionLimits` (even sides, 64–4096) and the playlist's
+  `outputSize` must match the checks in `ScreenComposition.swift` and `ScreenEffect.kt`.
+  Keep native videos on disk and use session/job IDs to reject stale events. Release
+  readers before deleting files.
 - Use npm. `package.json` and `package-lock.json` are authoritative for versions.
   Keep them in sync.
 - In every build, Release included, `admin` / `admin` signs in offline to an
@@ -124,7 +107,7 @@ following the package-specific rules as well.
   protected API calls, and ends on sign-out or a full reload. Only development
   builds prefill and mention these values on the sign-in screen. Never turn them
   into real backend credentials.
-  Local conversion and HDMI work in this preview; server Files access does not.
+  Playlist phone imports and HDMI work in this preview; server Files access does not.
 
 ## Local setup and running the app
 

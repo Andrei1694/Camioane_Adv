@@ -98,7 +98,7 @@ before reporting launch success. Do not inspect device or Metro logs unless
 requested.
 
 The `admin` / `admin` offline sign-in opens a local Operator preview without a
-backend session, in development and Release builds alike. It can open the HDMI test, but physical playback still
+backend session, in development and Release builds alike. It can open Playlist HDMI and Calibrare ecrane, but physical playback still
 requires a compatible adapter and display. Rebuild after native dependency or
 native code changes; JavaScript-only changes use the running Metro server.
 Keep generated `mobile/ios/` and `mobile/android/` folders untracked and configure

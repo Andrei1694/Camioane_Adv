@@ -19,22 +19,10 @@ export default function HomeScreen() {
         <Text style={styles.muted}>Route and shift assignments aren't available in the app yet.</Text>
       </View>
       <View style={styles.account}>
-        <Text style={styles.section} accessibilityRole="header">Ecrane camioane</Text>
-        <Text style={styles.muted}>Pregătește un MP4 pentru cele trei regiuni, salvează-l în Fișiere și redă-l pe HDMI.</Text>
-        <Button label="Ecrane camioane" variant="primary" onPress={() => router.push('/screen')} />
-      </View>
-      <View style={styles.account}>
         <Text style={styles.section} accessibilityRole="header">Playlist HDMI</Text>
         <Text style={styles.muted}>Adaugă videoclipuri din telefon sau din Fișiere, pregătește-le pentru cele trei ecrane și redă lista în buclă.</Text>
-        <Button label="Playlist HDMI" onPress={() => router.push('/playlist')} />
+        <Button label="Playlist HDMI" variant="primary" onPress={() => router.push('/playlist')} />
         <Button label="Calibrare ecrane" onPress={() => router.push('/calibration')} />
-      </View>
-      <View style={styles.account}>
-        <Text style={styles.section} accessibilityRole="header">Display test</Text>
-        <Text style={styles.muted}>Play a local video on HDMI while keeping controls on your phone.</Text>
-        <Button label="HDMI test" onPress={() => router.push('/hdmi-test')} />
-        <Button label="Truck screen video" onPress={() => router.push({ pathname: '/hdmi-test', params: { sample: 'truck-screen' } })} />
-        <Text style={styles.muted}>The included truck video has three screen regions in one 2304 × 512 picture.</Text>
       </View>
       <View style={styles.account}>
         <Text style={styles.section} accessibilityRole="header">Account</Text>

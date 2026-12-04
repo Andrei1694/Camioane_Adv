@@ -108,8 +108,8 @@ Use Node.js 24+ and npm. Run each command from inside its package.
   prepared copies under `Paths.document/hdmi-playlist/<userId>/`. Every clip is converted
   on the phone into three copies at the calibrated panel positions (`prepareClip.ts`);
   only copies matching the current calibration and fits are played, at 0,0 and 100%.
-  Edits and imports keep the truck playing; a changed list re-prepares and resumes if it was playing. While focused,
-  the playlist checks `GET /files` every 5 s and appends MP4s uploaded after its first check (`useServerWatch.ts`);
+  Edits and imports keep the truck playing; a changed list re-prepares and resumes if it was playing. While focused and active
+  (keep-awake holds during playback; dim instead of locking), the playlist checks `GET /files` every 5 s, appends MP4s uploaded after its first check and plays each at once (`useServerWatch.ts`);
   files are removed only after native readers detach. A started playlist holds local playback across token expiry until the
   screen loses focus. Server requests stop at expiry. Calibration enforces the native deadline. iOS loops an AVQueuePlayer in background; Android 11+ uses a
   display window context and a mediaPlayback foreground service. Android lock

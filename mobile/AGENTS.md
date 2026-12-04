@@ -46,9 +46,13 @@ following the package-specific rules as well.
   is replaced through a temporary file. Phone imports use picker cache copies;
   server imports use the existing authenticated `/files` download flow and are
   disabled in local preview and after token expiry. Session/revision changes abort transfers.
-  While the playlist is focused, `useServerWatch` lists the 10 newest server files every 5 s.
+  While the playlist is focused and the app is active, `useServerWatch` lists the 10 newest server files every 5 s.
+  iOS cancels preparation in background, so a locked phone catches up on return; a clip whose preparation
+  was interrupted is prepared again, not downloaded twice. Playback holds keep-awake on both platforms, so
+  the operator dims the phone (Întunecă) instead of locking it.
   The first check only sets a starting point; MP4s uploaded after it are downloaded, prepared
-  and appended one per check, oldest first, with up to 3 attempts each. Uploads made while
+  and appended one per check, oldest first, with up to 3 attempts each. Each then plays at once
+  (`startWith` makes the reload start on it), even before the first Play, unless Pause or Stop was pressed. Uploads made while
   the screen was closed are added by hand. Non-admins only see their own uploads.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
   `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and

@@ -1,6 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system'
 import type { PanelFits } from '../truck-screen/profile'
 import type { PlaylistItem, PlaylistStore, PreparedClip } from './types'
+import { decodeRepeat, defaultRepeat } from './repeatPreference'
 
 // Shared across hook instances, including navigation and rapid account changes.
 const writes = new Map<string, Promise<unknown>>()
@@ -51,6 +52,7 @@ export function createPlaylistStore(userId: string, assertActive: () => void): P
   const preparedClips = new Directory(root, 'prepared')
   const manifest = new File(root, 'playlist.json')
   const hold = new File(root, 'playback-held')
+  const repeat = new File(root, 'repeat.json')
   function enqueue<T>(operation: () => Promise<T>): Promise<T> {
     const next = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(() => {
       assertActive()
@@ -102,6 +104,18 @@ export function createPlaylistStore(userId: string, assertActive: () => void): P
       return items
     }),
     load: () => enqueue(read),
+    readRepeat() {
+      if (!repeat.exists) return defaultRepeat
+      const text = repeat.textSync()
+      try { return decodeRepeat(JSON.parse(text)) } catch { return defaultRepeat }
+    },
+    saveRepeat(preference) {
+      assertActive()
+      root.create({ intermediates: true, idempotent: true })
+      const temporary = new File(root, 'repeat.next.json')
+      temporary.writeSync(JSON.stringify(preference))
+      temporary.moveSync(repeat, { overwrite: true })
+    },
     playbackHeld: () => hold.exists,
     setPlaybackHeld(held) {
       assertActive()

@@ -58,27 +58,27 @@ npm install <package>            # Add plain JS dependencies only
    - **Browser:** `npm run web` at port 5173 (conflicts with admin dashboard port)
    - **Development build:** `npm run build:ios|android -- --device` for HDMI playback
 
-4. **Offline preview account:** In every build, Release included, `admin` / `admin` opens a local Operator preview with no backend token, so the app runs without Metro or the API. This is memory-only, blocks API calls, and never becomes a real credential. Only dev builds prefill and mention it on the sign-in screen.
+4. **Offline preview account:** In every build, Release included, `admin` / `admin` opens a local Operator preview with no backend token, so the app runs without Metro or the API. The phone remembers the preview and its fixed 30-day deadline across restarts. Protected API calls remain blocked. Only dev builds prefill and mention it on the sign-in screen.
 
 ## Architecture
 
 ### Session & Authentication
-- **Session store:** Zustand (`src/auth/session.ts`) persists only token + expiry under `camioane.session.v1`
+- **Session store:** Zustand (`src/auth/session.ts`) persists regular-account credentials and their deadlines, or the offline preview and its deadline, under `camioane.session.v1`
 - **Storage:**
   - Native: `expo-secure-store` (iOS Keychain/Android Keystore) via `src/auth/storage.ts`
   - Web: `sessionStorage` via `src/auth/storage.web.ts`
-- **Flow:** `POST /users/login` → verify with `GET /users/me` → check on foreground return
-- **Sign-out triggers:** A 401 or manual sign-out ends every session. Expiry signs out unless a started playlist holds the screen open. While held after expiry, skip protected requests and foreground rechecks. A network failure after initial verification keeps the screens mounted.
-- **Session changes:** Every change aborts requests, clears query cache, bumps `revision`, persists changes
+- **Flow:** `POST /users/mobile/login` → verify with `GET /users/me` → renew access as needed until day 30 and recheck on foreground return
+- **Sign-out triggers:** Manual sign-out, rejected renewal, or a repeated 401 ends the session. Expiry signs out unless a started playlist holds the screen open. While held after expiry, skip protected requests and foreground rechecks. A network failure after initial verification keeps the screens mounted.
+- **Session changes:** Switching accounts or signing out aborts requests, clears the query cache, and bumps `revision`. Silent renewal preserves the current screen.
 
 ### API Client
 - **Single source:** `src/lib/api.ts` - typed fetch with runtime decoding
 - **Features:**
   - 15s timeout via `AbortSignal.timeout`
-  - Automatic 401 sign-out
+  - One renewal and retry for a rejected access token
   - Drops responses arriving after session changes
   - Preview mode blocks authenticated requests
-- **Endpoints:** Currently only `/users/login` and `/users/me`
+- **Endpoints:** Mobile sign-in, renewal, and sign-out use `/users/mobile/login`, `/users/mobile/refresh`, and `/users/mobile/logout`. Account verification uses `/users/me`.
 
 ### Routing & State
 - **Router:** Expo Router with file-based routes in `src/app/`
@@ -126,16 +126,16 @@ See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#p
   was interrupted is prepared again, not downloaded twice. Playback holds keep-awake on both platforms, so
   the operator dims the phone (Întunecă) instead of locking it.
   The first check only sets a starting point; MP4s uploaded after it are downloaded, prepared
-  and appended one per check, oldest first, with up to 3 attempts each. Each then plays at once
+  and appended one per check, oldest first, with up to 3 attempts each. Outside repeat-one mode each then plays at once
   (`startWith` makes the reload start on it), even before the first Play, unless Pause or Stop was pressed. Uploads made while
   the screen was closed are added by hand. Non-admins only see their own uploads.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
-  `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
-  `count`; an empty list clears playback, and Stop rewinds to item zero with black
+  `setRepeatMode(id, mode)`, `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
+  `count`; an empty list clears playback, and Stop rewinds the repeated clip (otherwise item zero) with black
   output. Calibration passes the native login deadline. Playlists pass null.
   First playing/buffering holds the session until the playlist loses focus, including
   across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
-  leaving then signs out. A 401 still ends playback immediately. List edits preserve the
+  leaving then signs out. A rejected renewal or a repeated 401 ends playback. List edits preserve the
   current item where possible. Edits and imports no longer pause: the truck keeps playing while clips download
   and render, native rebuilds only when the prepared files change, and a rebuild made while playing resumes
   at the start of the current clip. After Pause or Stop, Play is still required. Removal must await prepare
@@ -167,10 +167,12 @@ See the [truck LED reference](../hardware_docs/Truck-LED-Screens-and-Signal.md#p
 - `src/features/screen/` keeps only the rendering the playlist reuses (`renderVideo`,
   `screenLayout.ts`, `Preview`, `videoFiles`). The direct HDMI test and the
   **Ecrane camioane** editor were removed on 2026-12-03.
-- iOS preflights every asset, uses `AVPlayerLooper` for one item and replenishes an
-  `AVQueuePlayer` for several. Playlist files are readable after first unlock and
-  their directory is excluded from backup during preparation. Android loops with
-  Media3 `REPEAT_MODE_ALL`, a local wake lock, and `HdmiPlaybackService` (mediaPlayback
+- Repeat settings are stored per account in `repeat.json`. Repeat-one saves the selected clip ID
+  and its successors, so removal advances in playlist order. Server imports keep the repeated clip playing.
+  iOS preflights each asset, uses `AVPlayerLooper` for a single repeating item, and maintains
+  the `AVQueuePlayer` tail for the selected repeat mode. Playlist files are readable after first unlock and
+  their directory is excluded from backup during preparation. Android uses
+  the selected Media3 repeat mode, a local wake lock, and `HdmiPlaybackService` (mediaPlayback
   foreground service with an ongoing notification). API 30+ uses an independent
   display window context so switching apps can continue playback; older Android
   pauses in background. Pause, Stop, errors, display removal and release stop the

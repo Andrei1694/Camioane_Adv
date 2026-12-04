@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
+import { renewMobile, revokeMobile } from '../services/mobile-session.service.ts';
 import { AppError } from '../lib/app-error.ts';
-import { parseCreateUser, parseCredentials, parseRegistration, parseUpdateUser, parseUserId, parseSelfProfile } from '../lib/user-validation.ts';
+import { parseCreateUser, parseCredentials, parseRefreshToken, parseRegistration, parseUpdateUser, parseUserId, parseSelfProfile } from '../lib/user-validation.ts';
 import type { AvatarService } from '../services/avatar.service.ts';
 import { createUser, deleteUser, listUsers, loginUser, registerUser, updateUser, updateSelfProfile } from '../services/user.service.ts';
 import type { UserLocals } from '../types/user.ts';
@@ -14,6 +15,19 @@ function actor(res: UserResponse) {
 
 export async function login(req: Request, res: Response) {
   res.json(await loginUser(parseCredentials(req.body)));
+}
+
+export async function mobileLogin(req: Request, res: Response) {
+  res.json(await loginUser(parseCredentials(req.body), true));
+}
+
+export async function mobileRefresh(req: Request, res: Response) {
+  res.json(await renewMobile(parseRefreshToken(req.body)));
+}
+
+export async function mobileLogout(req: Request, res: Response) {
+  await revokeMobile(parseRefreshToken(req.body));
+  res.status(204).end();
 }
 
 export async function register(req: Request, res: Response) {

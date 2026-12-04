@@ -43,7 +43,7 @@ async function pickPhotos(): Promise<LocalVideo[]> {
 export function usePlaylist() {
   const user = useCurrentUser()
   const revision = useSession((state) => state.revision)
-  const preview = useSession((state) => state.preview)
+  const preview = useSession((state) => state.session?.kind === 'preview')
   const expired = useSession((state) => state.expired)
   const store = useMemo(() => createPlaylistStore(user.id, () => {
     if (useSession.getState().revision !== revision) throw abortError()
@@ -202,7 +202,7 @@ export function usePlaylist() {
   function remove(id: string) {
     return run('Se elimină…', async (signal) => {
       // Detachment is acknowledged by prepare before the store may delete the files.
-      await hdmi.replace(playable!.filter((item) => item.id !== id))
+      await hdmi.replace(playable!.filter((item) => item.id !== id), true)
       signal.throwIfAborted()
       const saved = await store.remove(id)
       if (!signal.aborted) setItems(saved)

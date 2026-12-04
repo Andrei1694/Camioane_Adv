@@ -175,6 +175,9 @@ Public users are `{ id, email, role, avatar, displayName, phone, status, created
 | `GET /` | Public | `{ "message": "Camioane API" }` |
 | `GET /health` | Public | `{ "status": "ok" }`; does not query the database |
 | `POST /users/login` | Public | Authentication response below |
+| `POST /users/mobile/login` | Email and password | Mobile sign-in with a fixed 30-day deadline |
+| `POST /users/mobile/refresh` | Mobile renewal credential | New access token, valid up to one hour |
+| `POST /users/mobile/logout` | Mobile renewal credential | Revoke renewal for this device and return `204` |
 | `GET /users/me` | Signed in | `{ user }` |
 | `GET /users` | Admin | `{ users }`, all accounts ordered by email |
 | `POST /users` | Admin | `201 { user }`; does not change the acting admin's session |
@@ -569,6 +572,8 @@ List pagination follows the files API: `limit` defaults to 50 (1–100), `offset
 ## Sessions and administrator safety
 
 JWTs use HS256, immutable user ID as `sub`, a private session-version claim, issuer `camioane-api`, audience `camioane-frontend`, and a one-hour lifetime. Middleware checks the account and session version against PostgreSQL on every request.
+
+Mobile login accepts the same credentials and shares the password sign-in rate limit. Its response adds an opaque `refreshToken` and an ISO 8601 `sessionExpiresAt`. Refresh and logout accept `{ refreshToken }`. Refresh returns `{ accessToken, tokenType, expiresIn }` after checking the account status, session version, and original deadline. Access tokens expire within one hour and at or before day 30. Only the SHA-256 digest of the random renewal token is stored in the database. Mobile logout revokes future renewals for the device. Already issued access tokens retain their bounded lifetime. Offline sign-out clears the phone immediately. A mobile login prunes expired renewal records for that account.
 
 Email, password, role, and account-status changes increment the session version, invalidating every existing token for that account. A no-op update does not. Deletion immediately invalidates access; recreating the same email receives a different ID. The user-management migration invalidates old email-based tokens, so existing clients must sign in again.
 

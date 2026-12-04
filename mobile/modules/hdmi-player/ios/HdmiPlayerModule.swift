@@ -20,6 +20,10 @@ public final class HdmiPlayerModule: Module {
       HdmiPlayback.shared.prepare(sessionId: sessionId, uris: uris, startIndex: startIndex ?? 0, promise: promise)
     }.runOnQueue(.main)
 
+    AsyncFunction("setRepeatMode") { (sessionId: String, mode: String, promise: Promise) in
+      HdmiPlayback.shared.setRepeatMode(sessionId: sessionId, mode: mode, promise: promise)
+    }.runOnQueue(.main)
+
     AsyncFunction("insertPrepared") { (sessionId: String, uri: String, index: Int, promise: Promise) in
       HdmiPlayback.shared.insertPrepared(sessionId: sessionId, uri: uri, at: index, promise: promise)
     }.runOnQueue(.main)
@@ -38,6 +42,14 @@ public final class HdmiPlayerModule: Module {
 
     AsyncFunction("skip") { (sessionId: String, index: Int) in
       HdmiPlayback.shared.skip(sessionId: sessionId, index: index)
+    }.runOnQueue(.main)
+
+    AsyncFunction("getProgress") { (sessionId: String, clipToken: Int) -> [String: Double]? in
+      HdmiPlayback.shared.progress(sessionId: sessionId, clipToken: clipToken)
+    }.runOnQueue(.main)
+
+    AsyncFunction("seek") { (sessionId: String, clipToken: Int, seconds: Double, promise: Promise) in
+      HdmiPlayback.shared.seek(sessionId: sessionId, clipToken: clipToken, seconds: seconds, promise: promise)
     }.runOnQueue(.main)
 
     AsyncFunction("play") { (sessionId: String) in

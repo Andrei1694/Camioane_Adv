@@ -7,6 +7,7 @@ import { createAuthenticationData } from '../lib/jwt.ts';
 import { prisma } from '../lib/prisma.ts';
 import { requireSelfOrAdministrator } from '../lib/access.ts';
 import { isRoleValid } from '../lib/role.ts';
+import { rememberMobileSession } from './mobile-session.service.ts';
 import type { StorageLocation } from '../types/file.ts';
 import type { CreateUserData, PublicUser, RoleName, SessionIdentity, SessionUser, UpdateUserData, UserCredentials, UserWithRole } from '../types/user.ts';
 
@@ -46,7 +47,7 @@ export async function updateSelfProfile(actor: SessionIdentity, data: { displayN
   });
 }
 
-export async function loginUser(credentials: UserCredentials) {
+export async function loginUser(credentials: UserCredentials, rememberMobile = false) {
   const user = await prisma.user.findUnique({
     where: { email: credentials.email },
     select: { ...sessionSelect, password: true },
@@ -54,14 +55,16 @@ export async function loginUser(credentials: UserCredentials) {
   const passwordMatches = await verify(user?.password ?? await getDummyHash(), credentials.password);
   if (!user || !passwordMatches || user.status !== 'ACTIVE') throw new AppError(401, 'Invalid email or password');
   // A reset or disable while Argon2 was running must not issue a fresh session.
-  const authenticated = await transaction(async (tx) => {
+  return transaction(async (tx) => {
     const current = await tx.user.findUnique({ where: { id: user.id }, select: sessionSelect });
     if (!current || current.status !== 'ACTIVE' || current.sessionVersion !== user.sessionVersion) {
       throw new AppError(401, 'Invalid email or password');
     }
-    return tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() }, select: sessionSelect });
+    const authenticated = await tx.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() }, select: sessionSelect });
+    const data = await createAuthenticationData({ ...publicUser(authenticated), sessionVersion: authenticated.sessionVersion });
+    if (!rememberMobile) return data;
+    return { ...data, ...await rememberMobileSession(tx, authenticated) };
   });
-  return createAuthenticationData({ ...publicUser(authenticated), sessionVersion: authenticated.sessionVersion });
 }
 
 export async function findSessionUser(id: string): Promise<SessionUser | null> {

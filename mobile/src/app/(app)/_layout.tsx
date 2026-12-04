@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query'
 import Button from '../../components/Button'
 import Screen from '../../components/Screen'
 import { UserContext } from '../../auth/currentUser'
-import { signOut, useSession } from '../../auth/session'
-import { api, errorMessage } from '../../lib/api'
+import { useSession } from '../../auth/session'
+import { api, errorMessage, logout } from '../../lib/api'
 import { colors, type } from '../../lib/theme'
 import { appRoles, roleLabels } from '../../lib/user'
 import type { User } from '../../lib/user'
@@ -41,7 +41,7 @@ function VerifiedApp({ revision }: { revision: number }) {
         <Text style={styles.error} accessibilityRole="alert">{errorMessage(current.error)}</Text>
         <View style={styles.actions}>
           <Button variant="filled" label={current.isFetching ? 'Se verifică…' : 'Reîncearcă'} disabled={current.isFetching} onPress={() => void current.refetch()} />
-          <Button label="Ieși din cont" onPress={() => signOut()} />
+          <Button label="Ieși din cont" onPress={logout} />
         </View>
       </Screen>
     )
@@ -55,7 +55,7 @@ function VerifiedApp({ revision }: { revision: number }) {
         <Text style={styles.body}>
           Ești autentificat cu {user.email}, cu rolul {roleLabels[user.role]}. Cere administratorului acces la aplicație.
         </Text>
-        <Button label="Ieși din cont" onPress={() => signOut()} />
+        <Button label="Ieși din cont" onPress={logout} />
       </Screen>
     )
   }
@@ -69,7 +69,7 @@ function VerifiedApp({ revision }: { revision: number }) {
 
 export default function AppLayout() {
   const signedIn = useSession((state) => state.session !== null)
-  const preview = useSession((state) => state.preview)
+  const preview = useSession((state) => state.session?.kind === 'preview')
   const revision = useSession((state) => state.revision)
   if (preview) {
     return (

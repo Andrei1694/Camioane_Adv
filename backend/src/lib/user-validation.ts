@@ -53,6 +53,11 @@ export function parseCredentials(body: unknown): UserCredentials {
   return { email: parseEmail(data.email), password: parsePassword(data.password) };
 }
 
+export function parseRefreshToken(body: unknown): string {
+  const data = parseBody(body);
+  return parse(z.string().regex(/^[A-Za-z0-9_-]{43}$/, { error: 'Invalid refresh token' }), data.refreshToken);
+}
+
 export function parseRegistration(body: unknown): UserCredentials {
   const data = parseBody(body);
   parse(allowedKeysSchema(['email', 'password'], 'Only email and password can be provided'), data);

@@ -3,17 +3,28 @@ import { create } from 'zustand'
 import { queryClient } from '../lib/queryClient'
 import * as storage from './storage'
 
-// Port of admin/src/auth/session.ts. The token lives in the Keychain (iOS) or the
-// Keystore (Android), or sessionStorage in the browser, behind an asynchronous API.
-interface Session {
+export interface AccessGrant {
   accessToken: string
+  expiresIn: number
+}
+
+interface AccountSession {
+  kind: 'account'
+  accessToken: string
+  accessExpiresAt: number
+  refreshToken?: string
   expiresAt: number
 }
 
+interface PreviewSession {
+  kind: 'preview'
+  expiresAt: number
+}
+
+type Session = AccountSession | PreviewSession
+
 interface SessionState {
   session: Session | null
-  /** Offline preview (admin / admin) is memory-only and never grants a backend session. */
-  preview: boolean
   held: boolean
   expired: boolean
   revision: number
@@ -24,18 +35,25 @@ interface SessionState {
 }
 
 const storageKey = 'camioane.session.v1'
+const previewLifetime = 30 * 24 * 60 * 60 * 1000
 const expiredMessage = 'Sesiunea a expirat. Autentifică-te din nou.'
 
 function parseSession(saved: string | null): Session | null {
   if (!saved) return null
   try {
     const value: unknown = JSON.parse(saved)
-    if (typeof value === 'object' && value !== null
-      && 'accessToken' in value && typeof value.accessToken === 'string' && value.accessToken
-      && 'expiresAt' in value && typeof value.expiresAt === 'number'
-      && Number.isFinite(value.expiresAt) && value.expiresAt > Date.now()) {
-      return { accessToken: value.accessToken, expiresAt: value.expiresAt }
-    }
+    if (typeof value !== 'object' || value === null || !('expiresAt' in value)
+      || typeof value.expiresAt !== 'number' || !Number.isFinite(value.expiresAt) || value.expiresAt <= Date.now()) return null
+    const expiresAt = value.expiresAt
+    if ('kind' in value && value.kind === 'preview') return { kind: 'preview', expiresAt }
+    if (!('accessToken' in value) || typeof value.accessToken !== 'string' || !value.accessToken) return null
+    const accessToken = value.accessToken
+    // Older builds saved one-hour accounts without a renewal credential.
+    if (!('kind' in value)) return { kind: 'account', accessToken, accessExpiresAt: expiresAt, expiresAt }
+    if (value.kind !== 'account' || !('accessExpiresAt' in value) || typeof value.accessExpiresAt !== 'number'
+      || !Number.isFinite(value.accessExpiresAt) || !('refreshToken' in value) || typeof value.refreshToken !== 'string'
+      || !value.refreshToken) return null
+    return { kind: 'account', accessToken, accessExpiresAt: value.accessExpiresAt, refreshToken: value.refreshToken, expiresAt }
   } catch {
     // Malformed or outdated saved sessions never authenticate a user.
   }
@@ -43,7 +61,7 @@ function parseSession(saved: string | null): Session | null {
 }
 
 export const useSession = create<SessionState>(() => ({
-  session: null, preview: false, held: false, expired: false, revision: 0, hydrated: false, notice: '', message: '',
+  session: null, held: false, expired: false, revision: 0, hydrated: false, notice: '', message: '',
 }))
 let requests = new AbortController()
 let writes = Promise.resolve()
@@ -83,13 +101,13 @@ export function hydrateSession() {
   return hydration
 }
 
-function replaceSession(session: Session | null, message = '', preview = false) {
+function replaceSession(session: Session | null, message = '') {
   requests.abort()
   requests = new AbortController()
   void queryClient.cancelQueries()
   queryClient.clear()
   persist(session)
-  useSession.setState((state) => ({ session, preview, held: false, expired: false, revision: state.revision + 1, message }))
+  useSession.setState((state) => ({ session, held: false, expired: false, revision: state.revision + 1, message }))
 }
 
 /**
@@ -98,11 +116,11 @@ function replaceSession(session: Session | null, message = '', preview = false) 
  */
 export function signInOffline(username: string, password: string) {
   if (username !== 'admin' || password !== 'admin') return false
-  replaceSession(null, '', true)
+  replaceSession({ kind: 'preview', expiresAt: Date.now() + previewLifetime })
   return true
 }
 
-export function signIn(accessToken: string, expiresIn: number) {
+function accessExpiry({ accessToken, expiresIn }: AccessGrant) {
   // JWT expiry is only a UI scheduling hint; /users/me verifies authenticity.
   let expiresAt = Date.now() + expiresIn * 1000
   try {
@@ -115,7 +133,21 @@ export function signIn(accessToken: string, expiresIn: number) {
   } catch {
     // The backend remains authoritative if a token cannot be decoded here.
   }
-  replaceSession({ accessToken, expiresAt })
+  return expiresAt
+}
+
+export function signIn(grant: AccessGrant & { refreshToken: string, sessionExpiresAt: number }) {
+  replaceSession({ kind: 'account', accessToken: grant.accessToken, accessExpiresAt: accessExpiry(grant),
+    refreshToken: grant.refreshToken, expiresAt: grant.sessionExpiresAt })
+}
+
+/** Replacing only the access token keeps the active playlist and outstanding requests mounted. */
+export function updateAccess(session: AccountSession, grant: AccessGrant) {
+  if (useSession.getState().session !== session || session.expiresAt <= Date.now()) return false
+  const updated = { ...session, accessToken: grant.accessToken, accessExpiresAt: accessExpiry(grant) }
+  persist(updated)
+  useSession.setState({ session: updated })
+  return true
 }
 
 export function signOut(message = '') {
@@ -142,7 +174,10 @@ export function startSessionSync() {
     const remaining = session.expiresAt - Date.now()
     if (remaining > 0 && !expired) timer = setTimeout(scheduleExpiry, Math.min(remaining, 2_147_483_647))
     else if (!held) signOut(expiredMessage)
-    else if (!expired) useSession.setState({ expired: true })
+    else if (!expired) {
+      requests.abort()
+      useSession.setState({ expired: true })
+    }
   }
   const unsubscribe = useSession.subscribe(scheduleExpiry)
   const appState = AppState.addEventListener('change', (state) => {

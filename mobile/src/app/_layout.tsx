@@ -12,7 +12,7 @@ void SplashScreen.preventAutoHideAsync()
 
 export default function RootLayout() {
   const hydrated = useSession((state) => state.hydrated)
-  const signedIn = useSession((state) => state.session !== null || state.preview)
+  const signedIn = useSession((state) => state.session !== null)
 
   useEffect(() => {
     void hydrateSession()

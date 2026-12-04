@@ -52,6 +52,8 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
   private var playback = "idle"
   private var error: String? = null
   private var index: Int? = null
+  private var clipToken = 0
+  private var repeatMode = Player.REPEAT_MODE_ALL
   private var count = 0
   private var placement = HdmiPlacement()
   private var videoWidth = 0.0
@@ -75,6 +77,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
 
     AsyncFunction("start") { id: String, expiresAt: Double? ->
       releasePlayer()
+      repeatMode = Player.REPEAT_MODE_ALL
       sessionId = id
       sessionExpiresAt = expiresAt
       scheduleExpiry()
@@ -95,6 +98,23 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
         } else prepareVideo(uris, startIndex ?: 0, promise)
       } else {
         promise.reject("ERR_HDMI_SESSION_ENDED", "The HDMI session has ended.", null)
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("setRepeatMode") { id: String, mode: String, promise: Promise ->
+      if (validateSession(id, promise)) {
+        val next = when (mode) {
+          "all" -> Player.REPEAT_MODE_ALL
+          "one" -> Player.REPEAT_MODE_ONE
+          "off" -> Player.REPEAT_MODE_OFF
+          else -> null
+        }
+        if (next == null) promise.reject("ERR_HDMI_REPEAT", "Unknown repeat mode.", null)
+        else {
+          repeatMode = next
+          player?.repeatMode = next
+          promise.resolve(player?.currentMediaItemIndex?.takeIf { it in 0 until count })
+        }
       }
     }.runOnQueue(Queues.MAIN)
 
@@ -155,11 +175,27 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       if (sessionId == id && !expireSessionIfNeeded()) {
         check(!releasing && !mediaCleanupFailed) { cleanupMessage }
         if (target in 0 until count && playback in listOf("ready", "playing", "buffering", "paused", "stopped")) {
+          clipToken += 1
           player?.seekTo(target, 0)
           index = target
           emitStatus()
         }
       }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("getProgress") { id: String, token: Int ->
+      currentClip(id, token)?.let { current ->
+        mapOf("position" to current.currentPosition.coerceIn(0L, current.duration) / 1000.0,
+          "duration" to current.duration / 1000.0)
+      }
+    }.runOnQueue(Queues.MAIN)
+
+    AsyncFunction("seek") { id: String, token: Int, seconds: Double ->
+      val current = currentClip(id, token)
+      if (current != null && seconds.isFinite()) {
+        current.seekTo((seconds * 1000).toLong().coerceIn(0L, current.duration - 1))
+        true
+      } else false
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("play") { id: String ->
@@ -184,17 +220,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
     AsyncFunction("stop") { id: String ->
       if (sessionId == id) {
         check(!releasing && !mediaCleanupFailed) { cleanupMessage }
-        wantsPlayback = false
-        if (playback in listOf("ready", "playing", "buffering", "paused", "stopped")) playback = "stopped"
-        presentation?.showVideo(false)
-        clearPattern()
-        player?.pause()
-        if (count > 0) {
-          player?.seekTo(0, 0)
-          index = 0
-        }
-        stopService()
-        emitStatus()
+        stopVideo()
       }
     }.runOnQueue(Queues.MAIN)
 
@@ -235,12 +261,18 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       "externalPlayback" to false,
       "error" to error,
       "index" to index,
+      "clipToken" to clipToken.takeIf { player != null && index != null && !mediaCleanupFailed },
       "count" to count,
       "video" to if (videoWidth > 0 && videoHeight > 0) mapOf("width" to videoWidth, "height" to videoHeight) else null,
       "placement" to mapOf("x" to placement.x, "y" to placement.y, "scale" to placement.scale),
       "modes" to (display?.supportedModes?.map { mapOf("width" to it.physicalWidth, "height" to it.physicalHeight) }?.distinct() ?: emptyList()),
       "pattern" to pattern
     )
+  }
+
+  private fun currentClip(id: String, token: Int): ExoPlayer? {
+    if (sessionId != id || releasing || mediaCleanupFailed || expireSessionIfNeeded() || clipToken != token) return null
+    return player?.takeIf { it.currentMediaItem != null && it.isCurrentMediaItemSeekable && it.duration > 0 }
   }
 
   private fun validateSession(id: String, promise: Promise): Boolean {
@@ -368,7 +400,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       val next = ExoPlayer.Builder(context).build()
       player = next
       next.volume = 0f
-      next.repeatMode = Player.REPEAT_MODE_ALL
+      next.repeatMode = repeatMode
       next.setWakeMode(C.WAKE_MODE_LOCAL)
       next.trackSelectionParameters = next.trackSelectionParameters.buildUpon()
         .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)
@@ -386,6 +418,7 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
           if (player !== next || generation != expectedGeneration) return
+          clipToken += 1
           index = next.currentMediaItemIndex.takeIf { mediaItem != null }
           emitStatus()
         }
@@ -400,6 +433,10 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
 
         override fun onPlaybackStateChanged(state: Int) {
           if (player !== next || generation != expectedGeneration) return
+          if (state == Player.STATE_ENDED && wantsPlayback && repeatMode == Player.REPEAT_MODE_OFF) {
+            stopVideo()
+            return
+          }
           if (state == Player.STATE_READY) {
             if (!next.currentTracks.groups.any { it.type == C.TRACK_TYPE_VIDEO && it.isSupported }) {
               fail("This file has no supported video track. Try an H.264 MP4 video.")
@@ -530,6 +567,22 @@ class HdmiPlayerModule : Module(), DisplayManager.DisplayListener {
       }
     }
     failure?.let { throw it }
+  }
+
+  private fun stopVideo() {
+    clipToken += 1
+    wantsPlayback = false
+    if (playback in listOf("ready", "playing", "buffering", "paused", "stopped")) playback = "stopped"
+    presentation?.showVideo(false)
+    clearPattern()
+    player?.pause()
+    if (count > 0) {
+      val target = if (repeatMode == Player.REPEAT_MODE_ONE) player?.currentMediaItemIndex ?: 0 else 0
+      player?.seekTo(target, 0)
+      index = target
+    }
+    stopService()
+    emitStatus()
   }
 
   private fun pauseVideo() {

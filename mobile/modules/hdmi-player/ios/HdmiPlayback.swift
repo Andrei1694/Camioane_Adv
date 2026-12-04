@@ -24,6 +24,8 @@ final class HdmiPlayback {
   private var sessionExpired = false
   private let expiryMessage = "Your session expired. Please sign in again."
   private var looper: AVPlayerLooper?
+  private enum RepeatMode: String { case off, one, all }
+  private var repeatMode = RepeatMode.all
   private var preparation: Task<Void, Never>?
   private var preparationPromise: Promise?
   private var preparingAssets: [AVURLAsset] = []
@@ -34,6 +36,8 @@ final class HdmiPlayback {
   private var generation = 0
   private var observations: [NSKeyValueObservation] = []
   private var itemObservation: NSKeyValueObservation?
+  private weak var observedItem: AVPlayerItem?
+  private var clipToken = 0
   private var sizeObservation: NSKeyValueObservation?
   private var videoSize = CGSize.zero
   private var placement = HdmiPlacement()
@@ -176,6 +180,7 @@ final class HdmiPlayback {
       "externalPlayback": player?.isExternalPlaybackActive ?? false,
       "error": error as Any? ?? NSNull(),
       "index": index as Any? ?? NSNull(),
+      "clipToken": observedItem != nil && observedItem === player?.currentItem ? clipToken as Any : NSNull(),
       "count": count,
       "video": videoSize.width > 0 && videoSize.height > 0
         ? ["width": Double(videoSize.width), "height": Double(videoSize.height)] as Any : NSNull(),
@@ -380,6 +385,34 @@ final class HdmiPlayback {
   }
 
   // Keep the current AVPlayerItem (including its position) while changing only the queued tail.
+  private func replaceTail(_ player: AVQueuePlayer, keeping item: AVPlayerItem, at current: Int) {
+    looper?.disableLooping()
+    looper = nil
+    for queued in player.items() where queued !== item { player.remove(queued) }
+    itemIndexes = [ObjectIdentifier(item): current]
+    index = current
+    replenishQueue(player)
+  }
+
+  func setRepeatMode(sessionId: String, mode: String, promise: Promise) {
+    guard validateSession(sessionId, promise: promise) else { return }
+    guard let next = RepeatMode(rawValue: mode) else {
+      promise.reject("ERR_HDMI_REPEAT", "Unknown repeat mode.")
+      return
+    }
+    if let player, let item = player.currentItem,
+       let current = assets.count == 1 ? 0 : itemIndexes[ObjectIdentifier(item)] {
+      if next != repeatMode {
+        repeatMode = next
+        replaceTail(player, keeping: item, at: current)
+      }
+      promise.resolve(current)
+    } else {
+      repeatMode = next
+      promise.resolve(index)
+    }
+  }
+
   func insertPrepared(sessionId: String, uri: String, at insertion: Int, promise: Promise) {
     guard self.sessionId == sessionId, !expireSessionIfNeeded(), let player,
           !assets.isEmpty, (0...assets.count).contains(insertion), player.currentItem != nil else {
@@ -404,15 +437,10 @@ final class HdmiPlayback {
           promise.resolve(false)
           return
         }
-        looper?.disableLooping()
-        looper = nil
-        for queued in player.items() where queued !== item { player.remove(queued) }
         assets.insert(asset, at: insertion)
         let current = oldIndex < insertion ? oldIndex : oldIndex + 1
-        itemIndexes = [ObjectIdentifier(item): current]
-        replenishQueue(player)
+        replaceTail(player, keeping: item, at: current)
         count = assets.count
-        index = current
         emitStatus()
         promise.resolve(true)
       } catch {
@@ -425,11 +453,14 @@ final class HdmiPlayback {
   // sending the end notification that a newly created AVPlayerItem would send.
   private func replenishQueue(_ player: AVQueuePlayer) {
     let queued = player.items()
-    guard assets.count > 1, let tail = queued.last, let tailIndex = itemIndexes[ObjectIdentifier(tail)] else { return }
+    guard looper == nil, !assets.isEmpty, let tail = queued.last, let tailIndex = itemIndexes[ObjectIdentifier(tail)] else { return }
     let active = Set(queued.map { ObjectIdentifier($0) })
     itemIndexes = itemIndexes.filter { active.contains($0.key) }
-    for offset in 0..<max(0, assets.count - queued.count) {
-      let next = (tailIndex + offset + 1) % assets.count
+    let capacity = repeatMode == .one ? 2 : max(2, assets.count)
+    for offset in 0..<max(0, capacity - queued.count) {
+      let following = tailIndex + offset + 1
+      if repeatMode == .off && following >= assets.count { break }
+      let next = repeatMode == .one ? tailIndex : following % assets.count
       let item = AVPlayerItem(asset: assets[next])
       itemIndexes[ObjectIdentifier(item)] = next
       player.insert(item, after: nil)
@@ -447,7 +478,7 @@ final class HdmiPlayback {
     itemIndexes.removeAll()
     player.removeAllItems()
     index = start
-    if assets.count == 1 {
+    if assets.count == 1 && repeatMode != .off {
       let loop = AVPlayerLooper(player: player, templateItem: AVPlayerItem(asset: assets[0]))
       looper = loop
       let expectedGeneration = generation
@@ -467,27 +498,44 @@ final class HdmiPlayback {
 
   func skip(sessionId: String, index: Int) {
     guard self.sessionId == sessionId, !expireSessionIfNeeded(), assets.indices.contains(index),
-          ["ready", "playing", "buffering", "paused", "stopped"].contains(playback) else { return }
+          ["ready", "playing", "buffering", "paused", "stopped"].contains(playback),
+          let player, let current = player.currentItem else { return }
     let resume = wantsPlayback
-    player?.pause()
+    clipToken += 1
     if assets.count == 1 {
-      player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
-    } else { rebuildQueue(from: index) }
+      player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+    } else {
+      // Advance with a successor already queued. Emptying a playing AVQueuePlayer pauses it.
+      for queued in player.items() where queued !== current { player.remove(queued) }
+      let selected = AVPlayerItem(asset: assets[index])
+      itemIndexes[ObjectIdentifier(selected)] = index
+      player.insert(selected, after: current)
+      player.advanceToNextItem()
+      self.index = index
+      replenishQueue(player)
+    }
     if resume {
       playback = "buffering"
-      player?.play()
+      player.play()
     }
     emitStatus()
   }
 
   private func observeItem(_ item: AVPlayerItem?, generation: Int) {
+    if observedItem !== item {
+      clipToken += 1
+      observedItem = item
+    }
     sizeObservation = nil
-    updateVideoSize(item?.presentationSize ?? .zero)
     if let item {
       index = assets.count == 1 ? 0 : itemIndexes[ObjectIdentifier(item)]
-      if assets.count > 1, let player { replenishQueue(player) }
+      if let player { replenishQueue(player) }
       emitStatus()
+    } else if repeatMode == .off, playback != "loading", let sessionId, !assets.isEmpty {
+      stop(sessionId: sessionId)
+      return
     }
+    updateVideoSize(item?.presentationSize ?? .zero)
     sizeObservation = item?.observe(\.presentationSize, options: [.initial, .new]) { [weak self, weak item] _, _ in
       DispatchQueue.main.async {
         guard let self, let item, self.generation == generation, self.player?.currentItem === item else { return }
@@ -519,8 +567,41 @@ final class HdmiPlayback {
     emitStatus()
   }
 
+  private func currentItem(sessionId: String, clipToken: Int) -> AVPlayerItem? {
+    guard self.sessionId == sessionId, !expireSessionIfNeeded(), self.clipToken == clipToken,
+          let item = observedItem, item === player?.currentItem, item.status == .readyToPlay,
+          item.duration.seconds.isFinite, item.duration.seconds > 0 else { return nil }
+    return item
+  }
+
+  func progress(sessionId: String, clipToken: Int) -> [String: Double]? {
+    guard let item = currentItem(sessionId: sessionId, clipToken: clipToken) else { return nil }
+    let position = item.currentTime().seconds
+    let duration = item.duration.seconds
+    guard position.isFinite else { return nil }
+    return ["position": min(max(0, position), duration), "duration": duration]
+  }
+
+  func seek(sessionId: String, clipToken: Int, seconds: Double, promise: Promise) {
+    guard seconds.isFinite, let item = currentItem(sessionId: sessionId, clipToken: clipToken) else {
+      promise.resolve(false)
+      return
+    }
+    // The duration itself is past the last frame. Keep an end-of-bar seek inside the clip.
+    let lastFrameTime = max(0, item.duration.seconds - 0.001)
+    let time = CMTime(seconds: min(max(0, seconds), lastFrameTime), preferredTimescale: 60000)
+    // Target the captured item so even an advance during this asynchronous seek can't move its successor.
+    item.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { finished in
+      promise.resolve(finished)
+    }
+  }
+
   private func reconcilePlayback(_ player: AVQueuePlayer) {
     guard sessionId != nil, !expireSessionIfNeeded() else { return }
+    if repeatMode == .off, wantsPlayback, player.currentItem == nil, let sessionId {
+      stop(sessionId: sessionId)
+      return
+    }
     guard wantsPlayback else {
       // A delayed native resume must not override Stop, Pause, or preparation.
       if player.timeControlStatus != .paused { player.pause() }
@@ -589,13 +670,14 @@ final class HdmiPlayback {
 
   func stop(sessionId: String) {
     guard self.sessionId == sessionId else { return }
+    clipToken += 1
     wantsPlayback = false
     if ["ready", "playing", "buffering", "paused", "stopped"].contains(playback) { playback = "stopped" }
     player?.pause()
     player?.allowsExternalPlayback = false
     controller?.showVideo(false)
     clearPattern()
-    if assets.count > 1 { rebuildQueue(from: 0) }
+    if assets.count > 1 || player?.currentItem == nil { rebuildQueue(from: repeatMode == .one ? index ?? 0 : 0) }
     else { player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero) }
     deactivateAudioSession()
     emitStatus()
@@ -632,6 +714,7 @@ final class HdmiPlayback {
     preparingAssets.forEach { $0.cancelLoading() }
     preparingAssets = []
     observations.removeAll()
+    observedItem = nil
     itemObservation = nil
     sizeObservation = nil
     videoSize = .zero
@@ -677,6 +760,7 @@ final class HdmiPlayback {
     accessoryRegistration = nil
     accessoryOwner = nil
     playback = "idle"
+    repeatMode = .all
     error = nil
     index = nil
     count = 0

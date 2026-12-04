@@ -1,5 +1,6 @@
 import type { LocalVideo } from '../screen/types'
 import type { PanelFits, Size } from '../truck-screen/profile'
+import type { RepeatPreference } from './repeatPreference'
 
 /** A copy of the clip composed for the truck's panels. Only these are ever played. */
 export interface PreparedClip extends Size {
@@ -27,6 +28,8 @@ export interface PlaylistStore {
   open(): Promise<PlaylistItem[]>
   load(): Promise<PlaylistItem[]>
   playbackHeld(): boolean
+  readRepeat(): RepeatPreference
+  saveRepeat(preference: RepeatPreference): void
   setPlaybackHeld(held: boolean): void
   original(item: PlaylistItem): LocalVideo
   /** The prepared copy's URI. */

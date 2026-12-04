@@ -1,4 +1,5 @@
 export type PlaybackState = 'idle' | 'loading' | 'ready' | 'playing' | 'buffering' | 'paused' | 'stopped' | 'error'
+export type RepeatMode = 'off' | 'one' | 'all'
 
 /** Offset and uniform scale in HDMI pixels, independent of the editor canvas. */
 export interface HdmiPlacement { x: number; y: number; scale: number }
@@ -19,6 +20,8 @@ export interface PatternPanel {
 
 export interface HdmiStatus {
   sessionId: string
+  /** Identifies this visit to a clip, including a new pass through a loop. */
+  clipToken?: number | null
   display: { name: string; width: number; height: number } | null
   /**
    * `loading` is initial preparation; `buffering` retains an explicit Play request.
@@ -57,10 +60,15 @@ export interface HdmiPlayer {
    * before their cached files may be deleted. Release cancels pending preparation.
    */
   prepare(sessionId: string, uris: string[], startIndex?: number): Promise<void>
+  /** Changes what happens at the end of the current clip and returns its index at the time of the change. */
+  setRepeatMode?(sessionId: string, mode: RepeatMode): Promise<number | null>
   /** Insert a prepared local clip without restarting the current clip. Older native builds use prepare. */
   insertPrepared?(sessionId: string, uri: string, index: number): Promise<boolean>
   /** Jump to an item, preserving the current play/pause intent. */
   skip(sessionId: string, index: number): Promise<void>
+  /** Times are in seconds. A replaced clip never accepts a read or a seek for its predecessor. */
+  getProgress(sessionId: string, clipToken: number): Promise<{ position: number; duration: number } | null>
+  seek(sessionId: string, clipToken: number, seconds: number): Promise<boolean>
   play(sessionId: string): Promise<void>
   pause(sessionId: string): Promise<void>
   stop(sessionId: string): Promise<void>

@@ -4,7 +4,7 @@ import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { createAvatarController } from '../controllers/avatar.controller.ts';
 import * as billing from '../controllers/billing.controller.ts';
 import * as billingProfiles from '../controllers/billing-profile.controller.ts';
-import { create, createRemoveUser, list, login, me, register, update, saveSelfProfile } from '../controllers/user.controller.ts';
+import { create, createRemoveUser, list, login, me, mobileLogin, mobileLogout, mobileRefresh, register, update, saveSelfProfile } from '../controllers/user.controller.ts';
 import { avatarMaxUploadBytes, renderAvatar } from '../lib/avatar-image.ts';
 import { imageUploadTypes } from '../lib/file-validation.ts';
 import { authenticate, requireAdmin, requireSelfOrAdmin } from '../middleware/authenticate.ts';
@@ -42,6 +42,9 @@ export function createUserRouter(storage: FileStorageRegistry, clientIpHeader: s
   });
 
   router.post('/login', authLimiter, parseJson, login);
+  router.post('/mobile/login', authLimiter, parseJson, mobileLogin);
+  router.post('/mobile/refresh', parseJson, mobileRefresh);
+  router.post('/mobile/logout', parseJson, mobileLogout);
   router.post('/register', authLimiter, parseJson, register);
   router.get('/me', authenticate, me);
   router.put('/me', authenticate, parseJson, saveSelfProfile);

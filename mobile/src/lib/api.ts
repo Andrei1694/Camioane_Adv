@@ -1,6 +1,6 @@
 import Constants from 'expo-constants'
 import { Platform } from 'react-native'
-import { sessionSignal, signOut, useSession } from '../auth/session'
+import { sessionSignal, signOut, updateAccess, useSession } from '../auth/session'
 import { isRole, isUserStatus } from './user'
 import type { Credentials, User } from './user'
 import type { FilePage, StoredFile } from './file'
@@ -43,12 +43,21 @@ function decodeUserResponse(value: unknown) {
   return decodeUser(value.user)
 }
 
-function decodeLogin(value: unknown) {
-  if (!record(value) || typeof value.accessToken !== 'string' || value.tokenType !== 'Bearer'
-    || typeof value.expiresIn !== 'number' || !Number.isFinite(value.expiresIn) || value.expiresIn <= 0) {
+function decodeAccess(value: unknown) {
+  if (!record(value) || typeof value.accessToken !== 'string' || !value.accessToken || value.tokenType !== 'Bearer'
+    || typeof value.expiresIn !== 'number' || !Number.isSafeInteger(value.expiresIn) || value.expiresIn <= 0) {
     throw new ApiError(0, 'Răspunsul de autentificare este nevalid.')
   }
-  return { user: decodeUser(value.user), accessToken: value.accessToken, expiresIn: value.expiresIn }
+  return { accessToken: value.accessToken, expiresIn: value.expiresIn }
+}
+
+function decodeLogin(value: unknown) {
+  if (!record(value) || typeof value.refreshToken !== 'string' || !value.refreshToken
+    || typeof value.sessionExpiresAt !== 'string' || !Number.isFinite(Date.parse(value.sessionExpiresAt))) {
+    throw new ApiError(0, 'Răspunsul de autentificare este nevalid.')
+  }
+  return { ...decodeAccess(value), user: decodeUser(value.user), refreshToken: value.refreshToken,
+    sessionExpiresAt: Date.parse(value.sessionExpiresAt) }
 }
 
 // In development the API usually runs on the computer that serves Metro, so reuse its address.
@@ -77,7 +86,6 @@ interface RequestOptions {
   method?: 'GET' | 'POST'
   body?: unknown
   signal?: AbortSignal
-  authenticated?: boolean
   /** Milliseconds before the request gives up. */
   timeout?: number
 }
@@ -88,16 +96,8 @@ interface RequestContext {
   globalSignal: AbortSignal
 }
 
-function begin(authenticated: boolean): RequestContext {
-  const state = useSession.getState()
-  if (authenticated && state.preview) {
-    throw new ApiError(0, 'Previzualizarea locală nu are acces la server. Ieși și autentifică-te cu propriul cont.')
-  }
-  // A foreground refetch can run before the expiry timer resumes.
-  if (authenticated && (state.expired || (state.session && state.session.expiresAt <= Date.now()))) {
-    throw new ApiError(0, 'Sesiunea a expirat. Autentifică-te din nou pentru acces la server.')
-  }
-  return { token: authenticated ? state.session?.accessToken : undefined, revision: state.revision, globalSignal: sessionSignal() }
+function requestContext(): RequestContext {
+  return { revision: useSession.getState().revision, globalSignal: sessionSignal() }
 }
 
 // React Native has no global DOMException, so cancellations are plain errors named AbortError.
@@ -107,21 +107,19 @@ function cancelled(message = 'Cererea a fost anulată') {
   return error
 }
 
-// Drops responses that arrive after a session change, signs out on 401, then decodes.
+// Drop late responses even if the underlying transport ignored cancellation.
 function settle<T>(context: RequestContext, status: number, data: unknown, decode: (value: unknown) => T): T {
   if (context.globalSignal.aborted || context.revision !== useSession.getState().revision) {
     throw cancelled('Sesiunea s-a schimbat')
   }
   if (status < 200 || status > 299) {
-    if (status === 401 && context.token) signOut('Sesiunea nu mai este validă. Autentifică-te din nou.')
     const message = record(data) && typeof data.error === 'string' ? data.error : 'Cererea a eșuat. Încearcă din nou.'
     throw new ApiError(status, message)
   }
   return decode(data)
 }
 
-async function request<T>(path: string, decode: (value: unknown) => T, options: RequestOptions = {}): Promise<T> {
-  const context = begin(options.authenticated !== false)
+async function request<T>(context: RequestContext, path: string, decode: (value: unknown) => T, options: RequestOptions = {}): Promise<T> {
   const timeout = AbortSignal.timeout(options.timeout ?? 15_000)
   const signal = AbortSignal.any([context.globalSignal, timeout, ...(options.signal ? [options.signal] : [])])
   try {
@@ -148,6 +146,70 @@ async function request<T>(path: string, decode: (value: unknown) => T, options: 
   }
 }
 
+let renewal: { revision: number, promise: Promise<string> } | undefined
+
+function accountFor(context: RequestContext) {
+  const { session, revision } = useSession.getState()
+  if (context.revision !== revision || context.globalSignal.aborted) throw cancelled()
+  if (session?.kind === 'preview') {
+    throw new ApiError(0, 'Previzualizarea locală nu are acces la server. Ieși și autentifică-te cu propriul cont.')
+  }
+  if (!session || session.expiresAt <= Date.now()) {
+    throw new ApiError(0, 'Sesiunea a expirat. Autentifică-te din nou pentru acces la server.')
+  }
+  return session
+}
+
+async function accessToken(context: RequestContext, rejectedToken?: string) {
+  const session = accountFor(context)
+  // Renew shortly before issuing a request, except when the grant already lasts to day 30.
+  const nearExpiry = session.accessExpiresAt < Math.min(Date.now() + 30_000, session.expiresAt)
+  if (!session.refreshToken || (!nearExpiry && session.accessToken !== rejectedToken)) return session.accessToken
+  if (renewal?.revision === context.revision) return renewal.promise
+  const promise = request(context, '/users/mobile/refresh', decodeAccess, {
+    method: 'POST', body: { refreshToken: session.refreshToken },
+  }).then((grant) => {
+    if (!updateAccess(session, grant)) throw cancelled()
+    return grant.accessToken
+  })
+  renewal = { revision: context.revision, promise }
+  try { return await promise } finally {
+    if (renewal?.promise === promise) renewal = undefined
+  }
+}
+
+async function withAccess<T>(run: (context: RequestContext) => Promise<T>) {
+  const context = requestContext()
+  try {
+    const token = await accessToken(context)
+    accountFor(context)
+    try { return await run({ ...context, token }) } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401) || !accountFor(context).refreshToken) throw error
+      // The server can expire a grant before the phone's clock does. Retry this read once.
+      const replacement = await accessToken(context, token)
+      accountFor(context)
+      return await run({ ...context, token: replacement })
+    }
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401) {
+      accountFor(context) // An old response must not sign out a new account or interrupt held playback at expiry.
+      signOut('Sesiunea nu mai este validă. Autentifică-te din nou.')
+    }
+    throw error
+  }
+}
+
+/** Clear the phone even when offline. When online, also revoke this device's renewal credential. */
+export function logout() {
+  const { session } = useSession.getState()
+  signOut()
+  if (session?.kind === 'account' && session.refreshToken) {
+    void request(requestContext(), '/users/mobile/logout', () => undefined, {
+      method: 'POST', body: { refreshToken: session.refreshToken },
+    }).catch(() => {})
+  }
+}
+
 function decodeFile(value: unknown): StoredFile {
   if (!record(value) || typeof value.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(value.id)
     || (value.ownerId !== null && typeof value.ownerId !== 'string')
@@ -167,11 +229,10 @@ function decodeFilePage(value: unknown): FilePage {
 }
 
 interface TransferOptions { signal: AbortSignal; onProgress?: (fraction: number) => void }
-async function transfer<T>(options: TransferOptions, run: (context: RequestContext, signal: AbortSignal) => Promise<T>) {
-  const context = begin(true)
+async function transfer<T>(context: RequestContext, options: TransferOptions, run: (signal: AbortSignal) => Promise<T>) {
   const timeout = AbortSignal.timeout(10 * 60_000)
   const signal = AbortSignal.any([context.globalSignal, timeout, options.signal])
-  try { return await run(context, signal) } catch (error) {
+  try { return await run(signal) } catch (error) {
     if (context.globalSignal.aborted || options.signal.aborted) throw cancelled()
     if (timeout.aborted) throw new ApiError(0, 'Transferul a durat prea mult. Încearcă din nou.')
     if (error instanceof ApiError) throw error
@@ -180,11 +241,13 @@ async function transfer<T>(options: TransferOptions, run: (context: RequestConte
 }
 
 export const api = {
-  login: (credentials: Credentials) => request('/users/login', decodeLogin, { method: 'POST', body: credentials, authenticated: false }),
-  me: (signal: AbortSignal) => request('/users/me', decodeUserResponse, { signal }),
-  files: (offset: number, signal: AbortSignal, limit = 50) => request(`/files?limit=${limit}&offset=${offset}`, decodeFilePage, { signal }),
-  fleetFiles: (offset: number, signal: AbortSignal) => request(`/files/fleet?limit=100&offset=${offset}`, decodeFilePage, { signal }),
-  downloadFile: (file: StoredFile, options: TransferOptions) => transfer(options, async (context, signal) => {
+  login: (credentials: Credentials) => request(requestContext(), '/users/mobile/login', decodeLogin, { method: 'POST', body: credentials }),
+  me: (signal: AbortSignal) => withAccess((context) => request(context, '/users/me', decodeUserResponse, { signal })),
+  files: (offset: number, signal: AbortSignal, limit = 50) => withAccess((context) =>
+    request(context, `/files?limit=${limit}&offset=${offset}`, decodeFilePage, { signal })),
+  fleetFiles: (offset: number, signal: AbortSignal) => withAccess((context) =>
+    request(context, `/files/fleet?limit=100&offset=${offset}`, decodeFilePage, { signal })),
+  downloadFile: (file: StoredFile, options: TransferOptions) => withAccess((context) => transfer(context, options, async (signal) => {
     // Validate even caller-provided metadata before attaching a bearer token.
     const path = decodeFile(file).downloadUrl
     const result = await downloadVideo(apiBase() + path, file.originalName, {
@@ -200,7 +263,7 @@ export const api = {
       if (result.video) await deleteVideo(result.video)
       throw error
     }
-  }),
+  })),
 }
 
 export function errorMessage(error: unknown) {

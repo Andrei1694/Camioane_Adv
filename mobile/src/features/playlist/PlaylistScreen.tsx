@@ -22,6 +22,7 @@ import { useScreenDim } from '../../lib/useScreenDim'
 import { formatSize, lostPanels, panels, profileProblem, sameSize } from '../truck-screen/profile'
 import PanelLosses from '../truck-screen/PanelLosses'
 import ClipPreview from './ClipPreview'
+import PlaybackProgress from './PlaybackProgress'
 import PlaybackSign from './PlaybackSign'
 import ProgressBar from './ProgressBar'
 import { usePlaylist } from './usePlaylist'
@@ -32,6 +33,7 @@ const labels: Record<PlaybackState, string> = {
   playing: 'Redare pe HDMI', buffering: 'Se încarcă…', paused: 'În pauză', stopped: 'Redare oprită', error: 'Eroare de redare',
 }
 const fitOptions = [{ id: 'cover', label: 'Umple' }, { id: 'contain', label: 'Încape tot' }] as const
+const repeatOptions = [{ id: 'off', label: 'Fără repetare' }, { id: 'one', label: 'Videoclip' }, { id: 'all', label: 'Playlist' }] as const
 type Menu = { kind: 'source' } | { kind: 'clip' | 'fit' | 'preview'; id: string } | { kind: 'library' }
 interface Action { label: string; run: () => void; disabled?: boolean; destructive?: boolean }
 
@@ -135,6 +137,9 @@ function NativePlaylist() {
         <Text style={styles.status}>{stateLabel}{suffix}</Text>
         {current ? <Text style={styles.clip}>{current.name}</Text> : <Text style={styles.body}>{items?.length ? 'Pregătește clipurile pentru panouri.' : 'Adaugă primul videoclip din Poze sau Fișiere.'}</Text>}
       </Animated.View>
+      {current && prepared && hdmiPlayer && status.clipToken != null && !dimmed ?
+        <PlaybackProgress key={`${status.sessionId}-${status.clipToken}`} player={hdmiPlayer} sessionId={status.sessionId}
+          clipToken={status.clipToken} playing={hdmi.active} disabled={locked} /> : null}
       {clipFirst ? sign : null}
       <View style={playable?.length && fontScale <= 1.3 ? styles.transport : styles.block}>
         {playable?.length ? <Button label={hdmi.active ? 'Pauză' : 'Redă'} icon={hdmi.active ? 'pause.fill' : 'play.fill'} variant="filled"
@@ -147,6 +152,11 @@ function NativePlaylist() {
           {dimScreen !== null ? <TransportKey name="moon.fill" label="Întunecă" disabled={locked || status.playback !== 'playing'} onPress={() => void dim()} /> : null}
         </View>
       </View>
+      {hdmiPlayer?.setRepeatMode ? <View style={styles.block}>
+        <Text style={styles.status}>Repetare</Text>
+        <SegmentedControl label="Repetare" options={repeatOptions} value={hdmi.repeatMode} disabled={!editable}
+          onChange={(mode) => { if (mode !== hdmi.repeatMode) void hdmi.changeRepeat(mode) }} />
+      </View> : <Text style={styles.foot}>Actualizează aplicația pentru opțiunile de repetare.</Text>}
       {status.playback === 'error' && editable ? <Button label="Reîncearcă pregătirea" onPress={() => void hdmi.replace([...(playable ?? [])]).catch(() => {})} /> : null}
     </View>
     {profile && !profile.confirmed ? <Notice message="Calibrare neconfirmată. Verifică poziția panourilor pe dubă." /> : null}
@@ -167,10 +177,12 @@ function NativePlaylist() {
         current={current?.id === entry.id} disabled={!editable} onPress={() => showActions(entry.name, clipActions(entry), { kind: 'clip', id: entry.id })} />)}
     </ListSection>
     {!!pending.length && !!playable?.length ? <Button label={`Pregătește pentru ecrane (${pending.length})`} disabled={!editable || !!problem} onPress={() => void playlist.preparePending()} /> : null}
-    {playlist.expired ? <Notice message="Sesiunea a expirat. Poți continua redarea locală. Autentifică-te din nou pentru fișierele de pe server." />
+    {playlist.expired ? <Notice message="Sesiunea a expirat. Redarea locală poate continua. Când ieși din playlist, va trebui să te autentifici din nou." />
       : playlist.preview ? <Text style={styles.foot}>Fișierele de pe server necesită un cont conectat.</Text>
-      : <Text style={styles.foot}>Cât timp aplicația e deschisă, verificăm serverul la fiecare 5 secunde. Un videoclip MP4 nou din Fișiere se adaugă la sfârșitul listei și pornește imediat ce e pregătit. După Pauză sau Oprește, așteaptă Redă. În timpul redării telefonul nu se blochează singur: folosește Întunecă.</Text>}
-    <Text style={styles.foot}>Redare în buclă, fără sunet. Deconectarea HDMI pune clipul pe pauză. Redarea se oprește când deschizi Calibrare ecrane sau ieși din cont.</Text>
+      : <Text style={styles.foot}>Cât timp aplicația e deschisă, verificăm serverul la fiecare 5 secunde. {hdmi.repeatMode === 'one'
+        ? 'Videoclipurile noi se adaugă în playlist. Videoclipul ales continuă să se repete.'
+        : 'Un MP4 nou din Fișiere pornește imediat ce e pregătit. După Pauză sau Oprește, așteaptă Redă.'} În timpul redării telefonul nu se blochează singur: folosește Întunecă.</Text>}
+    <Text style={styles.foot}>Redare fără sunet. Deconectarea HDMI pune clipul pe pauză. Redarea se oprește când deschizi Calibrare ecrane sau ieși din cont.</Text>
     <Text style={styles.foot}>{Platform.OS === 'ios' ? iosLockHint : 'Pe Android 10 sau anterior, ține aplicația deschisă. Blocarea telefonului poate stinge HDMI.'}</Text>
     {menu?.kind === 'source' || (menu?.kind === 'clip' && item) ? <PhoneActions
       title={item?.name ?? 'Adaugă videoclipuri'} actions={item ? clipActions(item) : sources} onClose={close} /> : null}

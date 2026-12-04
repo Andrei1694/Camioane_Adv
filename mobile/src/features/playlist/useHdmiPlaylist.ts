@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useFocusEffect } from 'expo-router'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { hdmiPlayer } from '../../../modules/hdmi-player'
-import type { HdmiPlacement, HdmiStatus } from '../../../modules/hdmi-player'
+import type { HdmiPlacement, HdmiStatus, RepeatMode } from '../../../modules/hdmi-player'
 import { holdSession, useSession } from '../../auth/session'
 import type { PlaylistItem, PlaylistStore } from './types'
+import { defaultRepeat, repeatIndex, repeatPreference } from './repeatPreference'
+import type { RepeatPreference } from './repeatPreference'
 import type { Size } from '../truck-screen/profile'
 import { useProfileMode } from '../truck-screen/useProfileMode'
 
@@ -29,6 +31,10 @@ interface Session {
   held: boolean
   /** Select this clip when the next prepared list is ready. */
   startWith: string | null
+  repeat: RepeatPreference
+  savedRepeat: RepeatPreference
+  /** While deletion detaches a reader, React still has the list from before the edit. */
+  replacing: PlaylistItem[] | null
   status: HdmiStatus
 }
 function detached(error: unknown) {
@@ -38,13 +44,14 @@ function detached(error: unknown) {
 function playing(status: HdmiStatus) {
   return status.playback === 'playing' || status.playback === 'buffering'
 }
-function sameFiles(held: string[] | null, next: string[]) {
+function sameOrder(held: string[] | null, next: string[]) {
   return !!held && held.length === next.length && held.every((uri, index) => uri === next[index])
 }
 
 /** Plays prepared clips only. They are composed in HDMI pixels, so they always start at 0,0 and 1:1. */
 export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistStore, frame: Size | null) {
   const [status, setStatus] = useState(initialStatus)
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('all')
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -57,21 +64,40 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
   const latestItems = useRef(items)
   useEffect(() => { latestItems.current = items }, [items])
 
-  const prepare = useCallback(async (current: Session, next: PlaylistItem[]) => {
+  const remember = useCallback((current: Session, choice: RepeatPreference) => {
+    if (!current.alive) return
+    current.repeat = choice
+    setRepeatMode(choice.mode)
+    if (choice.mode === current.savedRepeat.mode && sameOrder(current.savedRepeat.clipOrder, choice.clipOrder)) return
+    try {
+      store.saveRepeat(choice)
+      current.savedRepeat = choice
+    } catch {
+      setError('Modul de repetare nu a putut fi salvat pe telefon.')
+    }
+  }, [store])
+
+  const prepare = useCallback(async (current: Session, next: PlaylistItem[], removing = false) => {
     if (!hdmiPlayer || !current.alive || !current.ready || current.busy) throw new Error('Așteaptă pregătirea HDMI.')
     if (current.items === next && !current.startWith) return
     const uris = next.map(store.uri)
+    const repeatOne = current.repeat.mode === 'one'
+    const target = repeatOne ? repeatIndex(current.repeat.clipOrder, next) : 0
+    function rememberTarget() {
+      if (repeatOne && next.length && !removing) remember(current, repeatPreference('one', next, target))
+    }
     // Store reloads and unprepared additions keep the same files. Rebuilding would blank HDMI
     // and restart the clip. After an error native holds nothing, so retry always rebuilds.
-    if (!current.startWith && current.status.playback !== 'error' && sameFiles(current.uris, uris)) {
+    if (!current.startWith && current.status.playback !== 'error' && sameOrder(current.uris, uris)) {
       current.items = next
+      rememberTarget()
       return
     }
     const wanted = next.findIndex((item) => item.id === current.startWith)
     current.startWith = null
     const currentId = current.items?.[current.status.index ?? 0]?.id
     const found = next.findIndex((item) => item.id === currentId)
-    const startIndex = wanted >= 0 ? wanted
+    const startIndex = repeatOne ? target : wanted >= 0 ? wanted
       : found >= 0 ? found : Math.min(current.status.index ?? 0, Math.max(0, next.length - 1))
     // An edit made during playback keeps the truck playing, and a requested clip starts playing even
     // before the first Play. After Pause or Stop it only becomes the clip Play starts with.
@@ -86,12 +112,13 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     setFailedName('')
     try {
       // Catch-up imports add one prepared clip at a time. Leave the playing clip at its current frame.
-      if (wanted < 0 && previous?.length && uris.length === previous.length + 1 && hdmiPlayer.insertPrepared) {
+      if (wanted < 0 && (!repeatOne || found === target) && previous?.length && uris.length === previous.length + 1 && hdmiPlayer.insertPrepared) {
         const insertAt = uris.findIndex((uri, index) => previous[index] !== uri)
         if (previous.every((uri, index) => uri === uris[index < insertAt ? index : index + 1])) {
           try {
             if (await hdmiPlayer.insertPrepared(current.id, uris[insertAt], insertAt)) {
               current.uris = uris
+              rememberTarget()
               return
             }
           } catch {
@@ -102,6 +129,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       }
       current.uris = uris
       await hdmiPlayer.prepare(current.id, uris, startIndex)
+      rememberTarget()
       // A cable pulled during preparation leaves nothing to play on.
       if (resume && current.alive && current.status.display) {
         current.resuming = true
@@ -127,7 +155,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
         if (!current.resuming) setResuming(false)
       }
     }
-  }, [store])
+  }, [remember, store])
 
   useFocusEffect(useCallback(() => {
     const player = hdmiPlayer
@@ -135,6 +163,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
     const current: Session = {
       id: `playlist-${Date.now()}-${++nextSession}`, alive: true, ready: false, busy: false, items: null, uris: null, resuming: false,
       held: store.playbackHeld(), startWith: null, status: initialStatus,
+      repeat: defaultRepeat, savedRepeat: defaultRepeat, replacing: null,
     }
     session.current = current
     setStatus(initialStatus)
@@ -163,6 +192,17 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       current.status = next
       setStatus(next)
       await player.setPlacement(current.id, playlistPlacement.x, playlistPlacement.y, playlistPlacement.scale)
+      if (!current.alive) return
+      current.repeat = store.readRepeat()
+      current.savedRepeat = current.repeat
+      setRepeatMode(current.repeat.mode)
+      if (current.repeat.mode !== 'all') {
+        if (!player.setRepeatMode) {
+          setError('Actualizează aplicația pentru a folosi modul de repetare salvat.')
+          return
+        }
+        await player.setRepeatMode(current.id, current.repeat.mode)
+      }
       if (!current.alive) return
       current.ready = true
       setReady(true)
@@ -200,7 +240,8 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
 
   useEffect(() => {
     const current = session.current
-    if (items && current?.alive && current.ready && !current.busy && current.items !== items) {
+    if (items && current?.alive && current.ready && !current.busy && current.items !== items && current.replacing !== items) {
+      current.replacing = null
       void prepare(current, items).catch(() => {})
     }
     // busy: a list that changed during a transport action is prepared once the action ends.
@@ -234,13 +275,31 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
   /** The next list change starts on this clip and plays it, unless Pause or Stop was pressed. */
   function startWith(id: string) {
     const current = session.current
-    if (current?.alive) current.startWith = id
+    if (current?.alive && !(current.repeat.mode === 'one' && current.items?.length)) current.startWith = id
   }
-  async function replace(next: PlaylistItem[]) {
+  async function replace(next: PlaylistItem[], removing = false) {
     const current = session.current
     if (!current?.alive) throw new Error('Sesiunea HDMI s-a încheiat.')
-    await prepare(current, next)
+    if (removing) current.replacing = latestItems.current
+    await prepare(current, next, removing)
     if (!current.alive) throw new Error('Sesiunea HDMI s-a încheiat.')
+  }
+  async function changeRepeat(mode: RepeatMode) {
+    const current = session.current
+    if (!hdmiPlayer?.setRepeatMode || !current?.alive || !current.ready || current.busy) return
+    current.busy = true
+    setBusy(true)
+    setError('')
+    try {
+      const index = await hdmiPlayer.setRepeatMode(current.id, mode)
+      if (mode === 'one') current.startWith = null
+      remember(current, repeatPreference(mode, current.items ?? [], index ?? 0))
+    } catch {
+      if (current.alive) setError('Modul de repetare nu a putut fi schimbat.')
+    } finally {
+      current.busy = false
+      if (current.alive) setBusy(false)
+    }
   }
   async function control(action: 'play' | 'pause' | 'stop' | 'next' | 'previous') {
     const current = session.current
@@ -253,6 +312,7 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
         const count = current.items.length
         const index = ((current.status.index ?? 0) + (action === 'next' ? 1 : -1) + count) % count
         await hdmiPlayer.skip(current.id, index)
+        if (current.repeat.mode === 'one') remember(current, repeatPreference('one', current.items, index))
       } else {
         await hdmiPlayer[action](current.id)
         current.held = action !== 'play'
@@ -265,6 +325,6 @@ export function useHdmiPlaylist(items: PlaylistItem[] | null, store: PlaylistSto
       if (current.alive) setBusy(false)
     }
   }
-  return { status, ready, busy, active, failedName, startWith, replace, control,
+  return { status, ready, busy, active, failedName, startWith, replace, control, repeatMode, changeRepeat,
     error: status.error || error || (keepAwake ? wakeWarning : '') }
 }

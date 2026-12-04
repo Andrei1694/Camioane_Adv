@@ -125,6 +125,17 @@ enum UserStatus {
   DISABLED
 }
 
+model MobileSession {
+  tokenHash      String   @id @db.Char(64)
+  userId         String   @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  expiresAt      DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model User {
   id                        String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email                     String              @unique @db.VarChar(254)
@@ -133,6 +144,7 @@ model User {
   roleId                    String              @db.Uuid
   role                      Role                @relation(fields: [roleId], references: [id], onDelete: Restrict)
   sessionVersion            Int                 @default(0)
+  mobileSessions            MobileSession[]
   displayName               String              @default("") @db.VarChar(200)
   phone                     String?             @db.VarChar(32)
   status                    UserStatus          @default(ACTIVE)

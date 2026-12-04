@@ -51,16 +51,16 @@ following the package-specific rules as well.
   was interrupted is prepared again, not downloaded twice. Playback holds keep-awake on both platforms, so
   the operator dims the phone (Întunecă) instead of locking it.
   The first check only sets a starting point; MP4s uploaded after it are downloaded, prepared
-  and appended one per check, oldest first, with up to 3 attempts each. Each then plays at once
+  and appended one per check, oldest first, with up to 3 attempts each. Outside repeat-one mode each then plays at once
   (`startWith` makes the reload start on it), even before the first Play, unless Pause or Stop was pressed. Uploads made while
   the screen was closed are added by hand. Non-admins only see their own uploads.
 - HDMI's native API is `start(id, expiresAt)`, `prepare(id, uris, startIndex?)`,
-  `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
-  `count`; an empty list clears playback, and Stop rewinds to item zero with black
+  `setRepeatMode(id, mode)`, `skip(id, index)`, `play/pause/stop/release(id)`. Status includes `index` and
+  `count`; an empty list clears playback, and Stop rewinds the repeated clip (otherwise item zero) with black
   output. Calibration passes the native login deadline. Playlists pass null.
   First playing/buffering holds the session until the playlist loses focus, including
   across pauses, Stop, HDMI removal and calls. Expiry blocks server access and
-  leaving then signs out. A 401 still ends playback immediately. List edits preserve the
+  leaving then signs out. A rejected renewal or a repeated 401 ends playback. List edits preserve the
   current item where possible. Edits and imports no longer pause: the truck keeps playing while clips download
   and render, native rebuilds only when the prepared files change, and a rebuild made while playing resumes
   at the start of the current clip. After Pause or Stop, Play is still required. Removal must await prepare
@@ -89,10 +89,12 @@ following the package-specific rules as well.
 - Playlists always call `setPlacement` with 0,0 and 100% after start, because prepared
   clips are already in HDMI pixels. The calibration grid stays in HDMI coordinates,
   hides video, is never persisted, and clears on Stop/error/expiry.
-- iOS preflights every asset, uses `AVPlayerLooper` for one item and replenishes an
-  `AVQueuePlayer` for several. Playlist files are readable after first unlock and
-  their directory is excluded from backup during preparation. Android loops with
-  Media3 `REPEAT_MODE_ALL`, a local wake lock, and `HdmiPlaybackService` (mediaPlayback
+- Repeat settings are stored per account in `repeat.json`. Repeat-one saves the selected clip ID
+  and its successors, so removal advances in playlist order. Server imports keep the repeated clip playing.
+  iOS preflights each asset, uses `AVPlayerLooper` for a single repeating item, and maintains
+  the `AVQueuePlayer` tail for the selected repeat mode. Playlist files are readable after first unlock and
+  their directory is excluded from backup during preparation. Android uses
+  the selected Media3 repeat mode, a local wake lock, and `HdmiPlaybackService` (mediaPlayback
   foreground service with an ongoing notification). API 30+ uses an independent
   display window context so switching apps can continue playback; older Android
   pauses in background. Pause, Stop, errors, display removal and release stop the
@@ -109,10 +111,10 @@ following the package-specific rules as well.
   readers before deleting files.
 - Use npm. `package.json` and `package-lock.json` are authoritative for versions.
   Keep them in sync.
-- In every build, Release included, `admin` / `admin` signs in offline to an
-  in-memory Operator preview (`signInOffline`), so the app works without Metro or
+- In every build, Release included, `admin` / `admin` signs in offline to a
+  local Operator preview (`signInOffline`), so the app works without Metro or
   the API. It has no access token, skips the server session check, blocks
-  protected API calls, and ends on sign-out or a full reload. Only development
+  protected API calls, and persists its original 30-day deadline across reloads. Sign-out clears it. Only development
   builds prefill and mention these values on the sign-in screen. Never turn them
   into real backend credentials.
   Playlist phone imports and HDMI work in this preview; server Files access does not.
@@ -244,21 +246,20 @@ above ran.
 
 ## State and data
 
-- Zustand (`src/auth/session.ts`) owns session state. Only the token and its
-  expiry persist, under `camioane.session.v1`. `src/auth/storage.ts` uses
+- Zustand (`src/auth/session.ts`) owns session state. Regular accounts persist short-lived access, a renewal credential and the fixed 30-day deadline. Preview persists only its mode and deadline under the same key, `camioane.session.v1`. `src/auth/storage.ts` uses
   `expo-secure-store` on native; `storage.web.ts` uses the browser tab's
-  `sessionStorage`. Every session change goes through `replaceSession`, which
+  `sessionStorage`. Account switches and sign-out go through `replaceSession`, which
   aborts the global request signal, clears the TanStack Query cache, bumps
   `revision`, and persists the change. Storage writes are chained so they land
   in order on every platform.
 - `startSessionSync` checks expiry at the deadline and on foreground return. A
-  started playlist defers sign-out until it loses focus. Only token and expiry persist.
+  started playlist defers sign-out until it loses focus. Silent access renewal preserves the session revision and ongoing playback.
 - TanStack Query owns server data. Don't copy it into Zustand. `focusManager`
   treats the app becoming active as focus, so the session check refetches while the token is valid.
-  Keep verified screens mounted on a failed network recheck. A 401 signs the user out.
+  Keep verified screens mounted on a failed network recheck. A rejected renewal or a repeated 401 signs the user out.
 - `src/lib/api.ts` is the single typed fetch client. It runtime-decodes every
   response, times out after 15 s (10 minutes for file transfers), drops responses that arrive after a session
-  change, and signs out on a 401. Mirror changes to the web client's shared
+  change, and signs out if renewal is rejected or the retried read still returns 401. Mirror changes to the web client's shared
   logic (`../admin/src/lib/api.ts`, `../admin/src/auth/session.ts`) when
   they apply here.
 - `EXPO_PUBLIC_API_BASE_URL` points to `https://camioaneadv-production.up.railway.app`

@@ -37,7 +37,7 @@ export default function SignInScreen() {
     try {
       const result = await login.mutateAsync({ email: normalized, password })
       setPassword('')
-      signIn(result.accessToken, result.expiresIn)
+      signIn(result)
     } catch (error) {
       setFailure(errorMessage(error))
     } finally {
@@ -101,21 +101,29 @@ interface FieldProps extends TextInputProps {
   ref?: Ref<TextInputInstance>
 }
 
-function Field({ label, error, ref, editable = true, onFocus, onBlur, ...input }: FieldProps) {
+function Field({ label, error, ref, editable = true, secureTextEntry, onFocus, onBlur, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false)
+  const [passwordVisible, setPasswordVisible] = useState(false)
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput
-        ref={ref}
-        accessibilityLabel={label}
-        accessibilityHint={error}
-        editable={editable}
-        style={[styles.input, focused && styles.inputFocused, error ? styles.inputInvalid : null, !editable && styles.inputDisabled]}
-        onFocus={(event) => { setFocused(true); onFocus?.(event) }}
-        onBlur={(event) => { setFocused(false); onBlur?.(event) }}
-        {...input}
-      />
+      <View style={[styles.inputRow, focused && styles.inputFocused, error ? styles.inputInvalid : null, !editable && styles.inputDisabled]}>
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          accessibilityHint={error}
+          editable={editable}
+          secureTextEntry={secureTextEntry && !passwordVisible}
+          style={styles.input}
+          onFocus={(event) => { setFocused(true); onFocus?.(event) }}
+          onBlur={(event) => { setFocused(false); onBlur?.(event) }}
+          {...input}
+        />
+        {secureTextEntry && (
+          <Button variant="plain" label={passwordVisible ? 'Ascunde parola' : 'Arată parola'}
+            onPress={() => setPasswordVisible((visible) => !visible)} />
+        )}
+      </View>
       {error ? <Text style={styles.fieldError} accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>
   )
@@ -152,16 +160,22 @@ const styles = StyleSheet.create({
     ...type.label,
     color: colors.ink,
   },
-  input: {
-    ...type.input,
-    minHeight: touchTarget,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     borderWidth: 1,
     borderColor: colors.outline,
     borderRadius: radius.control,
-    color: colors.ink,
     backgroundColor: colors.surface,
+  },
+  input: {
+    ...type.input,
+    flex: 1,
+    minWidth: 0,
+    minHeight: touchTarget,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    color: colors.ink,
   },
   inputFocused: {
     borderColor: colors.tint,

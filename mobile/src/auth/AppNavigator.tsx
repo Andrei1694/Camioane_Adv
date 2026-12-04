@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Stack } from 'expo-router'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { useCurrentUser } from './currentUser'
-import { signOut, useSession } from './session'
+import { useSession } from './session'
+import { logout } from '../lib/api'
 import { roleLabels } from '../lib/user'
 import { colors, type } from '../lib/theme'
 import Button from '../components/Button'
@@ -13,7 +14,7 @@ import Sheet from '../components/Sheet'
 export default function AppNavigator() {
   const [account, setAccount] = useState(false)
   const user = useCurrentUser()
-  const preview = useSession((state) => state.preview)
+  const preview = useSession((state) => state.session?.kind === 'preview')
   function accountButton() {
     return <Pressable accessibilityRole="button" accessibilityLabel="Cont" onPress={() => setAccount(true)} style={styles.account}>
       <Icon name="person.crop.circle" size={27} fixedSize /></Pressable>
@@ -29,7 +30,7 @@ export default function AppNavigator() {
     {account ? <Sheet title="Cont" onClose={() => setAccount(false)}>
       <ListSection><ListRow label={user.email} detail={preview ? 'Operator · Previzualizare locală' : roleLabels[user.role]} /></ListSection>
       <Text style={styles.note}>Traseele și turele nu sunt încă disponibile în aplicație.</Text>
-      <Button label="Ieși din cont" variant="destructive" onPress={() => signOut()} />
+      <Button label="Ieși din cont" variant="destructive" onPress={logout} />
     </Sheet> : null}
   </>
 }
